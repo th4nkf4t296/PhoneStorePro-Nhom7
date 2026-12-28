@@ -1,0 +1,6 @@
+{
+  "SmtpHost": "smtp.gmail.com",
+  "SmtpPort": 587,
+  "SmtpEmail": "your-email@gmail.com",
+  "SmtpAppPassword": "your-gmail-app-password"
+}

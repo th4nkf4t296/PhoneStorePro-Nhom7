@@ -1,0 +1,91 @@
+@model Đồ_án_nhóm_7.Models.KhachHang
+@{
+    ViewBag.Title = "Hồ Sơ Cá Nhân - " + Model.HoTen;
+    string soThichHienTai = Model.SoThich ?? "";
+}
+
+<div class="container mt-4">
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="bg-white rounded-4 shadow-sm border p-4 text-center">
+                <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-primary text-white fw-bold mb-3" style="width:84px;height:84px;font-size:2rem;">
+                    @Model.HoTen.Substring(0, 1).ToUpper()
+                </div>
+                <h5 class="fw-bold mb-1">@Model.HoTen</h5>
+                <p class="small text-muted mb-2">Tài khoản: <strong>@Model.TaiKhoan</strong></p>
+                <div class="p-3 rounded-3 bg-warning-subtle text-dark border mb-3">
+                    <div class="small">Điểm thưởng tích lũy</div>
+                    <div class="fs-4 fw-bold text-primary"><i class="fa-solid fa-coins text-warning me-1"></i>@Model.DiemTichLuy điểm</div>
+                </div>
+                <a href="@Url.Action("LichSuDonHang", "GioHang")" class="btn btn-outline-primary rounded-pill w-100 fw-semibold">
+                    <i class="fa-solid fa-box-open me-1"></i>Xem Lịch Sử Đơn Hàng
+                </a>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="bg-white rounded-4 shadow-sm border p-4">
+                <h5 class="fw-bold border-bottom pb-2 mb-3">Cập Nhật Thông Tin Tài Khoản</h5>
+                @if (ViewBag.Error != null)
+                {
+                    <div class="alert alert-danger small">@ViewBag.Error</div>
+                }
+
+                <form action="@Url.Action("ThongTinCaNhan", "TaiKhoan")" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Họ và tên</label>
+                            <input type="text" name="HoTen" class="form-control" value="@Model.HoTen" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Số điện thoại</label>
+                            <input type="text" name="DienThoai" class="form-control" value="@Model.DienThoai" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Email</label>
+                            <input type="email" name="Email" class="form-control" value="@Model.Email" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold d-block">Giới tính</label>
+                            <div class="d-flex gap-3 pt-2">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="GioiTinh" value="Nam" @(Model.GioiTinh == "Nam" ? "checked" : "") />
+                                    <label class="form-check-label">Nam</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="GioiTinh" value="Nữ" @(Model.GioiTinh == "Nữ" ? "checked" : "") />
+                                    <label class="form-check-label">Nữ</label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-bold">Địa chỉ giao hàng</label>
+                            <input type="text" name="DiaChi" class="form-control" value="@Model.DiaChi" />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-bold">Sở thích công nghệ</label>
+                            <div class="d-flex flex-wrap gap-3 p-2 bg-light rounded border">
+                                @foreach (var st in new[] { "iPhone / iOS", "Samsung Galaxy AI", "Gaming cấu hình cao", "Nhiếp ảnh Camera Zoom", "Điện thoại màn hình gập" })
+                                {
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="SoThichChon" value="@st" @(soThichHienTai.Contains(st) ? "checked" : "") />
+                                        <label class="form-check-label small">@st</label>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-bold">Đổi mật khẩu mới (Để trống nếu giữ nguyên)</label>
+                            <input type="password" name="MatKhauMoi" class="form-control" placeholder="Nhập mật khẩu mới nếu muốn thay đổi..." />
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4 mt-3 fw-bold">
+                        <i class="fa-solid fa-floppy-disk me-1"></i>Lưu Thay Đổi
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+

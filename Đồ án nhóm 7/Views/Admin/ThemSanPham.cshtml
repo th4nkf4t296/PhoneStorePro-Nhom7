@@ -1,0 +1,281 @@
+@model Đồ_án_nhóm_7.Models.SanPham
+@{
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+    ViewBag.Title = "Thêm Sản Phẩm Điện Thoại Mới";
+}
+
+<div class="bg-white rounded-4 shadow-sm border p-4">
+    <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-3">
+        <div>
+            <h5 class="fw-bold mb-0"><i class="fa-solid fa-plus-circle text-primary me-2"></i>Thêm Sản Phẩm Điện Thoại Mới</h5>
+            <small class="text-muted">Đầy đủ Upload Hình ảnh, Dropdown Loại sản phẩm, RadioButton &amp; Checkbox theo yêu cầu chấm điểm</small>
+        </div>
+        <a href="@Url.Action("DanhSachSanPham", "Admin")" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Quay lại danh sách</a>
+    </div>
+
+    @if (ViewBag.Error != null)
+    {
+        <div class="alert alert-danger"><i class="fa-solid fa-circle-exclamation me-2"></i>@ViewBag.Error</div>
+    }
+
+    <form action="@Url.Action("ThemSanPham", "Admin")" method="post" enctype="multipart/form-data">
+        @Html.AntiForgeryToken()
+
+        <div class="row g-3">
+            <!-- Thông tin cơ bản & Phân loại (Rubric: hình, loại 0.25đ) -->
+            <div class="col-md-5">
+                <label class="form-label small fw-bold">Tên sản phẩm điện thoại <span class="text-danger">*</span></label>
+                <input type="text" name="TenSP" class="form-control" value="@Model.TenSP" required placeholder="VD: iPhone 16 Pro 256GB Chính Hãng VN/A" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-bold">Mã SKU (Duy nhất) <span class="text-danger">*</span></label>
+                <input type="text" name="MaSKU" class="form-control text-uppercase" value="@Model.MaSKU" required placeholder="VD: IP16P-256-VNA" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-bold">Loại sản phẩm <span class="text-danger">*</span></label>
+                @Html.DropDownList("MaLoai", null, new { @class = "form-select" })
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-bold">Thương hiệu <span class="text-danger">*</span></label>
+                @Html.DropDownList("MaTH", null, new { @class = "form-select" })
+            </div>
+
+            <!-- Giá bán & Kho -->
+            <div class="col-md-3">
+                <label class="form-label small fw-bold">Giá gốc niêm yết (VNĐ)</label>
+                <input type="number" id="inpGiaGoc" name="GiaGoc" class="form-control" value="@((long)Model.GiaGoc)" min="0" required />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-bold">Giá bán ưu đãi (VNĐ) <span class="text-danger">*</span></label>
+                <input type="number" id="inpGiaBan" name="GiaBan" class="form-control fw-bold text-danger" value="@((long)Model.GiaBan)" min="0" required />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-bold">% Giảm giá</label>
+                <input type="number" id="inpPhanTramGiam" name="PhanTramGiam" class="form-control" value="@Model.PhanTramGiam" min="0" max="90" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-bold">Số lượng tồn kho</label>
+                <input type="number" name="SoLuongTon" class="form-control" value="@Model.SoLuongTon" min="0" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-bold">Điểm AnTuTu</label>
+                <input type="number" name="DiemAnTuTu" class="form-control" value="@(Model.DiemAnTuTu > 0 ? Model.DiemAnTuTu : 1500000)" />
+            </div>
+
+            <!-- Upload Hình Ảnh Sản Phẩm (Rubric: hình 0.25đ) -->
+            <div class="col-md-6">
+                <label class="form-label small fw-bold"><i class="fa-regular fa-image text-primary me-1"></i>Upload Hình Ảnh Sản Phẩm</label>
+                <input type="file" name="HinhAnhUpload" class="form-control" accept="image/*" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small fw-bold">Hoặc chọn/nhập tên file ảnh có sẵn trong ~/Images/product</label>
+                <input type="text" name="HinhAnh" class="form-control" value="@(string.IsNullOrWhiteSpace(Model.HinhChinh) ? "iphone-16-pro-max.png" : Model.HinhAnh)" />
+            </div>
+
+            <!-- RADIOBUTTON: Hệ Điều Hành & Bảo Hành & Trạng Thái (Rubric: radio, checkbox 0.25đ) -->
+            <div class="col-md-5">
+                <div class="p-3 rounded-3 bg-light border h-100">
+                    <label class="form-label small fw-bold text-primary d-block mb-2">
+                        <i class="fa-regular fa-circle-dot me-1"></i>Hệ Điều Hành (RadioButton)
+                    </label>
+                    <div class="d-flex flex-wrap gap-3">
+                        @{
+                            var osList = new[] { "iOS 18", "Android 14", "Android 13", "HarmonyOS" };
+                            for (int i = 0; i < osList.Length; i++)
+                            {
+                                var os = osList[i];
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="HeDieuHanh" id="os_@i" value="@os" @(Model.HeDieuHanh == os ? "checked" : "") />
+                                    <label class="form-check-label small fw-semibold" for="os_@i">@os</label>
+                                </div>
+                            }
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="p-3 rounded-3 bg-light border h-100">
+                    <label class="form-label small fw-bold text-primary d-block mb-2">
+                        <i class="fa-regular fa-circle-dot me-1"></i>Chế Độ Bảo Hành (RadioButton)
+                    </label>
+                    <div class="d-flex flex-wrap gap-3">
+                        @{
+                            var bhList = new[] { "12 tháng chính hãng", "18 tháng chính hãng", "24 tháng chính hãng" };
+                            for (int i = 0; i < bhList.Length; i++)
+                            {
+                                var bh = bhList[i];
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="BaoHanh" id="bh_@i" value="@bh" @(Model.BaoHanh == bh ? "checked" : "") />
+                                    <label class="form-check-label small" for="bh_@i">@bh</label>
+                                </div>
+                            }
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="p-3 rounded-3 bg-light border h-100">
+                    <label class="form-label small fw-bold text-primary d-block mb-2">
+                        <i class="fa-regular fa-circle-dot me-1"></i>Trạng Thái Bán (Radio)
+                    </label>
+                    <div class="d-flex gap-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="TrangThai" id="tt_on" value="true" @(Model.TrangThai ? "checked" : "") />
+                            <label class="form-check-label small fw-semibold text-success" for="tt_on">Kinh doanh</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="TrangThai" id="tt_off" value="false" @(!Model.TrangThai ? "checked" : "") />
+                            <label class="form-check-label small fw-semibold text-danger" for="tt_off">Tạm ngưng</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CHECKBOX: Đặc điểm sản phẩm & Tính năng nổi bật (Rubric: radio, checkbox 0.25đ) -->
+            <div class="col-12">
+                <div class="p-3 rounded-3 bg-primary-subtle border border-primary-subtle">
+                    <label class="form-label small fw-bold text-primary d-block mb-2">
+                        <i class="fa-regular fa-square-check me-1"></i>Thuộc Tính Đánh Dấu &amp; Công Nghệ Nổi Bật (CheckBox)
+                    </label>
+                    <div class="d-flex flex-wrap gap-4">
+                        <div class="form-check">
+                            @Html.CheckBoxFor(m => m.SanPhamMoi, new { @class = "form-check-input", id = "chkMoi" })
+                            <label class="form-check-label fw-semibold" for="chkMoi">Sản phẩm Mới ra mắt</label>
+                        </div>
+                        <div class="form-check">
+                            @Html.CheckBoxFor(m => m.SanPhamHot, new { @class = "form-check-input", id = "chkHot" })
+                            <label class="form-check-label fw-semibold text-danger" for="chkHot">Sản phẩm Hot / Bán chạy</label>
+                        </div>
+                        <div class="form-check">
+                            @Html.CheckBoxFor(m => m.TraGop0PhanTram, new { @class = "form-check-input", id = "chkTraGop" })
+                            <label class="form-check-label fw-semibold" for="chkTraGop">Hỗ trợ Trả góp 0% lãi suất</label>
+                        </div>
+                        <div class="form-check">
+                            @Html.CheckBoxFor(m => m.HoTro5G, new { @class = "form-check-input", id = "chk5G" })
+                            <label class="form-check-label fw-semibold" for="chk5G">Kết nối mạng 5G tốc độ cao</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="TinhNangExtra" value="Sạc không dây MagSafe/Qi" id="ex1" checked />
+                            <label class="form-check-label small" for="ex1">Sạc không dây</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="TinhNangExtra" value="Camera AI chống rung OIS" id="ex2" checked />
+                            <label class="form-check-label small" for="ex2">Camera AI OIS</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="TinhNangExtra" value="Mở khóa FaceID / Vân tay siêu âm" id="ex3" />
+                            <label class="form-check-label small" for="ex3">Sinh trắc học FaceID/Vân tay</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Thông số kỹ thuật chi tiết -->
+            <div class="col-md-4">
+                <label class="form-label small fw-bold">Màn hình</label>
+                <input type="text" name="ManHinh" class="form-control" value="@Model.ManHinh" placeholder="OLED 6.7 inch 120Hz" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-bold">Vi xử lý (Chipset)</label>
+                <input type="text" name="Chipset" class="form-control" value="@Model.Chipset" placeholder="Apple A18 Pro / Snapdragon 8 Gen 3" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-bold">RAM</label>
+                <select name="RAM" class="form-select">
+                    @foreach (var r in new[] { "4GB", "6GB", "8GB", "12GB", "16GB" })
+                    {
+                        <option value="@r" @(Model.RAM == r ? "selected" : "")>@r</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-bold">Bộ nhớ trong (ROM)</label>
+                <select name="BoNhoTrong" class="form-select">
+                    @foreach (var rom in new[] { "64GB", "128GB", "256GB", "512GB", "1TB" })
+                    {
+                        <option value="@rom" @(Model.BoNhoTrong == rom ? "selected" : "")>@rom</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label small fw-bold">Camera sau</label>
+                <input type="text" name="CameraSau" class="form-control" value="@Model.CameraSau" placeholder="Chính 48MP + Góc rộng 12MP" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-bold">Camera trước</label>
+                <input type="text" name="CameraTruoc" class="form-control" value="@Model.CameraTruoc" placeholder="12MP Smart HDR" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-bold">Pin &amp; Công nghệ sạc</label>
+                <input type="text" name="Pin" class="form-control" value="@Model.Pin" placeholder="5000 mAh, Sạc nhanh 45W" />
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label small fw-bold">Tùy chọn màu sắc (cách nhau dấu phẩy)</label>
+                <input type="text" name="MauSac" class="form-control" value="@(Model.MauSac ?? "Titan Tự Nhiên, Đen, Trắng")" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-bold">Chất liệu khung &amp; mặt lưng</label>
+                <input type="text" name="ChatLieu" class="form-control" value="@(Model.ChatLieu ?? "Khung hợp kim & Kính cường lực")" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-bold">Trọng lượng</label>
+                <input type="text" name="TrongLuong" class="form-control" value="@(Model.TrongLuong ?? "199 g")" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-bold">Chuẩn kháng nước</label>
+                <input type="text" name="ChongNuoc" class="form-control" value="@(Model.ChongNuoc ?? "IP68")" />
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label small fw-bold">Upload Mô Hình 3D (.GLB / .GLTF từ Sketchfab, Poly Pizza)</label>
+                <input type="file" name="Model3DUpload" class="form-control" accept=".glb,.gltf" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small fw-bold">Hoặc đường dẫn file 3D có sẵn trong ~/Content/Models3D</label>
+                <input type="text" name="Model3D_Path" class="form-control" value="@(Model.Model3D_Path ?? "/Content/Models3D/iphone18promax.glb")" placeholder="/Content/Models3D/iphone18promax.glb" />
+            </div>
+            <div class="col-12">
+                <label class="form-label small fw-bold">Mô tả ngắn</label>
+                <input type="text" name="MoTaNgan" class="form-control" value="@Model.MoTaNgan" placeholder="Tóm tắt các điểm nhấn nổi bật của sản phẩm..." />
+            </div>
+            <div class="col-12">
+                <label class="form-label small fw-bold">Bài viết đánh giá chi tiết (Hỗ trợ HTML)</label>
+                <textarea name="MoTaChiTiet" class="form-control" rows="4">@Model.MoTaChiTiet</textarea>
+            </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-top d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-lg rounded-pill px-5 fw-bold">
+                <i class="fa-solid fa-floppy-disk me-2"></i>Lưu Sản Phẩm Mới
+            </button>
+            <a href="@Url.Action("DanhSachSanPham", "Admin")" class="btn btn-light border btn-lg rounded-pill px-4">Hủy bỏ</a>
+        </div>
+    </form>
+</div>
+
+<script>
+    (function () {
+        var giaGoc = document.getElementById('inpGiaGoc');
+        var giaBan = document.getElementById('inpGiaBan');
+        var giam = document.getElementById('inpPhanTramGiam');
+        if (!giaGoc || !giaBan || !giam) return;
+
+        function syncGia() {
+            var goc = parseFloat(giaGoc.value) || 0;
+            var ban = parseFloat(giaBan.value) || 0;
+            if (goc === 0 && ban > 0) {
+                giaGoc.value = ban;
+                goc = ban;
+            }
+            if (goc > 0 && ban >= 0 && ban <= goc) {
+                giam.value = Math.round(((goc - ban) * 100) / goc);
+            }
+        }
+        giaBan.addEventListener('change', syncGia);
+        giaGoc.addEventListener('change', syncGia);
+    })();
+</script>

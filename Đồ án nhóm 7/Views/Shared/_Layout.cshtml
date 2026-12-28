@@ -1,0 +1,3931 @@
+@using Đồ_án_nhóm_7.Models
+@{
+    var kh = Session["KhachHang"] as KhachHang;
+    var nv = Session["NhanVien"] as NhanVien;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>@(ViewBag.Title ?? "PhoneStore Pro - Hệ Thống Bán Lẻ Điện Thoại Di Động Chính Hãng")</title>
+    <link rel="icon" type="image/svg+xml" href="@Url.Content("~/Images/brand/phonestore-pro-mark.svg")" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="@Url.Content("~/Content/bootstrap-icons.min.css")" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <link href="@Url.Content("~/Content/fontawesome/css/all.min.css")" rel="stylesheet" />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+    <link href="@Url.Content("~/Content/responsive-master.css")" rel="stylesheet" />
+    <style>
+        :root {
+            color-scheme: light;
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --primary-glow: #38bdf8;
+            --navy: #070b14;
+            --navy-surface: #0f172a;
+            --accent: #e11d48;
+            --accent-bright: #f43f5e;
+            --gold: #f59e0b;
+            --emerald: #059669;
+            --bg-light: #f3f6fc;
+            --text-main: #0f172a;
+            --text-secondary: #334155;
+            --text-muted-accessible: #475569;
+            --card-border: rgba(148, 163, 184, 0.32);
+            --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+            --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        html {
+            font-size: 100%;
+            scroll-behavior: smooth;
+            scroll-padding-top: 7.5rem;
+            scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+        }
+
+        body {
+            font-family: 'Be Vietnam Pro', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            font-size: 0.9375rem;
+            line-height: 1.55;
+            text-align: start;
+            overflow-wrap: break-word;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            background-color: #f8fafc;
+            color: var(--text-main);
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Modern Fluid Typography Scale & Balanced Wrapping (Max <= 2.5x Min for Zoom 200%) */
+        h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
+            font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            line-height: 1.24;
+            color: #090d16;
+            text-wrap: balance;
+        }
+
+        h2, .h2 { font-size: clamp(1.35rem, 1.1rem + 0.9vw, 1.85rem); }
+        h3, .h3 { font-size: clamp(1.18rem, 1.0rem + 0.7vw, 1.55rem); }
+        h4, .h4 { font-size: clamp(1.06rem, 0.96rem + 0.45vw, 1.32rem); }
+        h5, .h5 { font-size: clamp(0.98rem, 0.92rem + 0.25vw, 1.12rem); }
+        h6, .h6 { font-size: 0.94rem; }
+
+        p {
+            text-wrap: pretty;
+        }
+
+        small, .small {
+            font-size: 0.84rem;
+            line-height: 1.45;
+        }
+
+        .text-muted, .text-secondary {
+            color: var(--text-muted-accessible) !important;
+        }
+
+        /* Vibrant Modern Gradient Buttons & UI Controls */
+        .btn {
+            font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+            font-size: 0.88rem;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            transition: transform 0.22s var(--ease-out-expo), box-shadow 0.22s ease, filter 0.22s ease, background-color 0.22s ease;
+        }
+
+        .btn-sm {
+            font-size: 0.82rem;
+            padding: 0.38rem 0.85rem;
+            font-weight: 700;
+        }
+
+        .btn-lg {
+            font-size: 0.96rem;
+            padding: 0.65rem 1.4rem;
+            font-weight: 800;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 55%, #0284c7 100%);
+            border-color: #1d4ed8;
+            color: #ffffff !important;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 8px 20px -4px rgba(37, 99, 235, 0.45);
+        }
+
+        .btn-primary:hover, .btn-primary:focus {
+            background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 55%, #0369a1 100%);
+            border-color: #1e40af;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 12px 26px -4px rgba(37, 99, 235, 0.58);
+            transform: translateY(-2px);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #f43f5e 0%, #e11d48 55%, #be123c 100%);
+            border-color: #e11d48;
+            color: #ffffff !important;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 8px 20px -4px rgba(225, 29, 72, 0.42);
+        }
+
+        .btn-danger:hover, .btn-danger:focus {
+            background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+            box-shadow: 0 12px 26px -4px rgba(225, 29, 72, 0.55);
+            transform: translateY(-2px);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+            border-color: #f59e0b;
+            color: #090d16 !important;
+            font-weight: 800;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 8px 22px -4px rgba(245, 158, 11, 0.45);
+        }
+
+        .btn-warning:hover, .btn-warning:focus {
+            filter: brightness(1.05);
+            transform: translateY(-2px);
+            box-shadow: 0 12px 28px -4px rgba(245, 158, 11, 0.58);
+        }
+
+        .btn-outline-primary {
+            color: #1d4ed8;
+            border: 2px solid #3b82f6;
+            font-weight: 700;
+        }
+
+        .btn-outline-primary:hover {
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            border-color: #1d4ed8;
+            color: #ffffff !important;
+            box-shadow: 0 8px 20px -4px rgba(37, 99, 235, 0.35);
+            transform: translateY(-1px);
+        }
+
+        /* Scroll Progress Bar */
+        .scroll-progress-track {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            z-index: 2000;
+            background: transparent;
+            pointer-events: none;
+        }
+
+        .scroll-progress-bar {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #2563eb, #06b6d4, #f43f5e, #f59e0b);
+            transform-origin: 0 50%;
+            transform: scaleX(0);
+            box-shadow: 0 0 14px rgba(6, 182, 212, 0.7);
+        }
+
+        /* Top Promo Bar */
+        .top-promo-bar {
+            background: linear-gradient(90deg, #060a12 0%, #172554 35%, #1e3a8a 65%, #060a12 100%);
+            color: #f8fafc;
+            font-size: 0.8rem;
+            font-weight: 600;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.12);
+            position: relative;
+            z-index: 1035;
+        }
+
+        .top-promo-bar a {
+            color: #7dd3fc;
+            text-decoration: none;
+            font-weight: 700;
+            transition: color 0.2s ease;
+        }
+
+        .top-promo-bar a:hover {
+            color: #ffffff;
+            text-decoration: underline;
+        }
+
+        /* Main Header - Liquid Glass Web Approximation */
+        .main-header {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(24px) saturate(190%);
+            -webkit-backdrop-filter: blur(24px) saturate(190%);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.8),
+                0 10px 32px rgba(15, 23, 42, 0.07);
+            position: sticky;
+            top: 0;
+            z-index: 1030;
+            transition: background 0.3s var(--ease-out-expo), box-shadow 0.3s var(--ease-out-expo);
+        }
+
+        .main-header.header-scrolled {
+            background: rgba(255, 255, 255, 0.96);
+            box-shadow: 0 14px 38px rgba(15, 23, 42, 0.13);
+        }
+
+        @@media (prefers-reduced-transparency: reduce) {
+            .main-header {
+                background: #ffffff;
+                backdrop-filter: none;
+                -webkit-backdrop-filter: none;
+            }
+        }
+
+        .brand-logo {
+            font-size: clamp(1.12rem, 0.95rem + 0.5vw, 1.45rem);
+            font-weight: 800;
+            color: var(--navy);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            letter-spacing: -0.03em;
+            perspective: 600px;
+        }
+
+        .brand-logo .logo-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            background: transparent;
+            color: #fff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.34);
+            transition: transform 0.45s var(--ease-spring);
+        }
+
+        .pixelfx-loop-host {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .pixelfx-loop-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .btn-cta-orb {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: rgba(7, 11, 20, 0.14);
+            margin-left: 4px;
+            transition: transform 0.25s cubic-bezier(0.32, 0.72, 0, 1);
+        }
+
+        .btn:hover .btn-cta-orb {
+            transform: translateX(3px) scale(1.06);
+        }
+
+        .brand-logo:hover .logo-icon {
+            transform: rotateY(18deg) rotateX(-12deg) scale(1.08);
+        }
+
+        /* Search Box - High Contrast 3:1+ Boundary */
+        .header-search-form .input-group {
+            border: 2px solid #94a3b8;
+            border-radius: 999px;
+            overflow: hidden;
+            transition: transform 0.25s var(--ease-out-expo), box-shadow 0.25s var(--ease-out-expo), border-color 0.25s ease;
+            background: #ffffff;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+        }
+
+        .header-search-form .input-group:focus-within {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.18), 0 10px 24px rgba(37, 99, 235, 0.12);
+            background: #fff;
+            transform: translateY(-1px);
+        }
+
+        .header-search-form input {
+            border: none;
+            background: transparent;
+            padding: 8px 14px;
+            font-size: 0.88rem;
+            font-weight: 500;
+            color: #0f172a;
+        }
+
+        .header-search-form input::placeholder {
+            color: #64748b;
+        }
+
+        .header-search-form input:focus {
+            box-shadow: none;
+            background: transparent;
+        }
+
+        .header-search-form button {
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 60%, #0284c7 100%);
+            color: #fff;
+            border: none;
+            padding: 0 16px;
+            font-size: 0.86rem;
+            font-weight: 700;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: filter 0.2s ease;
+        }
+
+        .header-search-form button:hover {
+            filter: brightness(1.1);
+        }
+
+        /* Live Search Autocomplete Dropdown */
+        .live-search-dropdown {
+            max-height: 420px;
+            overflow-y: auto;
+            border-color: #cbd5e1 !important;
+            box-shadow: 0 16px 36px -4px rgba(15, 23, 42, 0.16), 0 8px 16px -4px rgba(15, 23, 42, 0.08) !important;
+            backdrop-filter: blur(12px);
+            background: rgba(255, 255, 255, 0.98) !important;
+        }
+        .live-search-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 12px;
+            border-radius: 10px;
+            text-decoration: none;
+            color: #1e293b;
+            transition: background 0.18s ease, transform 0.18s ease;
+        }
+        .live-search-item:hover, .live-search-item:focus {
+            background: #f1f5f9;
+            transform: translateX(3px);
+            color: #0f172a;
+        }
+        .live-search-thumb {
+            width: 44px;
+            height: 44px;
+            object-fit: contain;
+            background: #f8fafc;
+            border-radius: 8px;
+            padding: 2px;
+            border: 1px solid #e2e8f0;
+            flex-shrink: 0;
+        }
+        .live-search-info {
+            flex: 1;
+            min-width: 0;
+        }
+        .live-search-title {
+            font-size: 0.88rem;
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 2px;
+        }
+        .live-search-meta {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8rem;
+        }
+        .live-search-price {
+            color: #dc2626;
+            font-weight: 700;
+        }
+        .live-search-badge {
+            font-size: 0.72rem;
+            background: #e0f2fe;
+            color: #0284c7;
+            padding: 1px 7px;
+            border-radius: 999px;
+            font-weight: 600;
+        }
+
+        /* 2-Level Navigation Menu (Rubric: Menu 2 cấp 0.25đ) */
+        .nav-2level-bar {
+            background: linear-gradient(90deg, #070b14 0%, #0f172a 35%, #172554 70%, #090d16 100%);
+            border-top: 1px solid rgba(255,255,255,0.1);
+            box-shadow: 0 6px 20px rgba(7, 11, 20, 0.18);
+        }
+
+        .menu-level-1 {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 1px;
+            row-gap: 0;
+            width: 100%;
+        }
+
+        .menu-level-1 > li {
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .menu-level-1 > li > a {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            padding: 9px 10px;
+            color: #f1f5f9;
+            text-decoration: none;
+            font-size: 0.82rem;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            white-space: nowrap;
+            transition: background 0.2s ease, color 0.2s ease;
+            position: relative;
+        }
+
+        @@media (max-width: 1399.98px) and (min-width: 1200px) {
+            .menu-level-1 {
+                flex-wrap: nowrap;
+            }
+            .menu-level-1 > li > a {
+                padding: 9px 6px;
+                font-size: 0.75rem;
+                gap: 4px;
+            }
+        }
+
+        @@media (max-width: 1199.98px) and (min-width: 992px) {
+            .menu-level-1 > li > a {
+                padding: 7px 8px;
+                font-size: 0.77rem;
+            }
+        }
+
+        @@media (max-width: 991.98px) {
+            .menu-level-1 {
+                flex-wrap: wrap;
+                justify-content: flex-start;
+            }
+            .menu-level-1 > li > a {
+                padding: 9px 10px;
+                font-size: 0.84rem;
+            }
+        }
+
+        .menu-level-1 > li:last-child .menu-level-2,
+        .menu-level-2.flyout-left {
+            left: auto;
+            right: 0;
+        }
+
+        .menu-level-1 > li > a::after {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: 16px;
+            right: 16px;
+            height: 3px;
+            border-radius: 3px 3px 0 0;
+            background: linear-gradient(90deg, #38bdf8, #60a5fa);
+            transform: scaleX(0);
+            transition: transform 0.25s var(--ease-out-expo);
+        }
+
+        .menu-level-1 > li:hover > a,
+        .menu-level-1 > li > a.active {
+            background: rgba(56, 189, 248, 0.18);
+            color: #ffffff;
+        }
+
+        .menu-level-1 > li:hover > a::after,
+        .menu-level-1 > li > a.active::after {
+            transform: scaleX(1);
+        }
+
+        /* Submenu Level 2 - Pure CSS Dropdown with display: none for clean DOM */
+        .menu-level-2 {
+            display: none;
+            position: absolute;
+            top: 100%;
+            left: 0;
+            min-width: 280px;
+            background: #ffffff;
+            border-radius: 0 0 14px 14px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+            border: 1px solid #e2e8f0;
+            list-style: none;
+            padding: 8px;
+            margin: 0;
+            z-index: 1050;
+        }
+
+        .menu-level-1 > li:hover > .menu-level-2 {
+            display: block;
+        }
+
+        .menu-level-2 > li {
+            position: relative;
+        }
+
+        .menu-level-2 > li > a {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 9px 13px;
+            border-radius: 8px;
+            color: #1e293b;
+            text-decoration: none;
+            font-size: 0.92rem;
+            font-weight: 600;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+
+        .menu-level-2 > li:hover > a {
+            background: #eff6ff;
+            color: var(--primary);
+        }
+
+        /* Submenu Level 3 - Flyout đa cấp hiển thị sản phẩm */
+        .menu-level-3 {
+            display: none;
+            position: absolute;
+            top: -4px;
+            left: 100%;
+            min-width: 300px;
+            max-width: 340px;
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+            border: 1px solid #e2e8f0;
+            list-style: none;
+            padding: 8px;
+            margin: 0;
+            margin-left: 6px;
+            z-index: 1060;
+        }
+
+        .menu-level-2 > li:hover > .menu-level-3 {
+            display: block;
+        }
+
+        /* Flyout sang trái cho menu ở góc phải màn hình (Thương hiệu) */
+        .menu-level-2.flyout-left .menu-level-3 {
+            left: auto;
+            right: 100%;
+            margin-left: 0;
+            margin-right: 6px;
+        }
+
+        .menu-header-badge {
+            padding: 7px 10px;
+            font-size: 0.76rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #475569;
+            background: #f8fafc;
+            border-radius: 8px;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border: 1px solid #f1f5f9;
+        }
+
+        .menu-level-3 li a {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 7px 10px;
+            border-radius: 8px;
+            color: #334155;
+            text-decoration: none;
+            font-size: 0.88rem;
+            font-weight: 500;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+
+        .menu-level-3 li a:hover {
+            background: #f0fdf4;
+            color: #16a34a;
+        }
+
+        .menu-level-3 .menu-footer-link a {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #2563eb;
+            background: #eff6ff;
+            text-align: center;
+            justify-content: center;
+            border-radius: 6px;
+            padding: 6px 10px;
+            margin-top: 6px;
+        }
+
+        .menu-level-3 .menu-footer-link a:hover {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+
+        /* =====================================================================
+           3D PERSPECTIVE TILT & SPOTLIGHT PRODUCT CARD
+           (Rubric: định dạng css: tô màu, chữ, hover 0.5đ)
+           ===================================================================== */
+        .phone-card {
+            --mouse-x: 50%;
+            --mouse-y: 50%;
+            --rotate-x: 0deg;
+            --rotate-y: 0deg;
+            background: #ffffff;
+            border-radius: 16px;
+            border: 1.5px solid var(--card-border);
+            overflow: hidden;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            transform: none;
+            transition: transform 0.35s var(--ease-out-expo), box-shadow 0.35s var(--ease-out-expo), border-color 0.35s ease;
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.9),
+                0 4px 12px rgba(15, 23, 42, 0.04),
+                0 12px 28px -8px rgba(15, 23, 42, 0.08);
+        }
+
+        .phone-card.is-tilting,
+        .phone-card:hover {
+            transform-style: preserve-3d;
+            transform: perspective(1000px) rotateX(var(--rotate-x)) rotateY(var(--rotate-y)) translateY(-4px);
+        }
+
+        .phone-card.is-tilting {
+            transition: box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+
+        /* Dynamic Cursor Spotlight Glare */
+        .phone-card::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(
+                440px circle at var(--mouse-x) var(--mouse-y),
+                rgba(37, 99, 235, 0.15),
+                transparent 60%
+            );
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+            z-index: 3;
+        }
+
+        /* Holographic Rim Light */
+        .phone-card::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: 16px;
+            padding: 2px;
+            background: radial-gradient(
+                320px circle at var(--mouse-x) var(--mouse-y),
+                rgba(37, 99, 235, 0.7),
+                rgba(6, 182, 212, 0.35) 45%,
+                transparent 72%
+            );
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+            z-index: 4;
+        }
+
+        .phone-card:hover {
+            box-shadow:
+                0 26px 54px -12px rgba(37, 99, 235, 0.24),
+                0 10px 24px -6px rgba(15, 23, 42, 0.1);
+            border-color: #60a5fa;
+        }
+
+        .phone-card:hover::before,
+        .phone-card:hover::after {
+            opacity: 1;
+        }
+
+        .phone-card .img-wrap {
+            height: 196px;
+            padding: 34px 14px 14px;
+            background:
+                radial-gradient(circle at 50% 60%, rgba(219, 234, 254, 0.72) 0%, rgba(224, 242, 254, 0.35) 55%, #ffffff 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: visible;
+            transform-style: preserve-3d;
+        }
+
+        /* 3D Floor Shadow under the phone */
+        .phone-card .img-wrap::after {
+            content: "";
+            position: absolute;
+            bottom: 8px;
+            width: 52%;
+            height: 13px;
+            background: radial-gradient(ellipse at center, rgba(15, 23, 42, 0.22) 0%, transparent 75%);
+            border-radius: 50%;
+            transform: scale(0.85);
+            transition: transform 0.45s var(--ease-out-expo), opacity 0.45s ease;
+            pointer-events: none;
+        }
+
+        .phone-card .img-wrap img {
+            max-height: 156px;
+            max-width: 100%;
+            object-fit: contain;
+            transform: translateZ(0) scale(1);
+            transition: transform 0.5s var(--ease-spring), filter 0.5s ease;
+            filter: drop-shadow(0 12px 18px rgba(15, 23, 42, 0.14));
+            z-index: 2;
+        }
+
+        .phone-card:hover .img-wrap img {
+            transform: translateY(-8px) scale(1.08) rotate(-1.5deg);
+            filter: drop-shadow(0 22px 28px rgba(37, 99, 235, 0.26));
+        }
+
+        .phone-card:hover .img-wrap::after {
+            transform: scale(1.15);
+            opacity: 0.7;
+        }
+
+        .badge-discount {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
+            color: #fff;
+            font-size: 0.72rem;
+            font-weight: 800;
+            padding: 3px 9px;
+            border-radius: 999px;
+            z-index: 5;
+            box-shadow: 0 6px 14px rgba(225, 29, 72, 0.38);
+        }
+
+        .badge-tragop {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(239, 246, 255, 0.96);
+            backdrop-filter: blur(8px);
+            color: #1d4ed8;
+            border: 1.5px solid #93c5fd;
+            font-size: 0.72rem;
+            font-weight: 800;
+            padding: 3px 9px;
+            border-radius: 999px;
+            z-index: 5;
+        }
+
+        .phone-card .img-wrap > a {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            text-decoration: none;
+        }
+
+        .phone-card .img-wrap .btn-quick-view-float {
+            position: absolute;
+            right: 10px;
+            bottom: 10px;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(8px);
+            color: #334155;
+            border: 1px solid #cbd5e1;
+            box-shadow: 0 6px 14px rgba(15, 23, 42, 0.14);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            z-index: 6;
+            cursor: pointer;
+            transition: transform 0.2s ease, background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+        }
+
+        .phone-card .img-wrap .btn-quick-view-float:hover {
+            background: #2563eb;
+            color: #ffffff;
+            border-color: #2563eb;
+            transform: scale(1.08);
+        }
+
+        .phone-card .card-action-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            width: 100%;
+            min-width: 0;
+        }
+
+        .phone-card .card-action-row .btn {
+            min-width: 0;
+            min-height: 34px;
+            font-size: 0.78rem;
+            padding: 0.25rem 0.65rem;
+        }
+
+        .phone-card .card-body {
+            padding: 13px 14px 14px;
+            display: flex;
+            flex-direction: column;
+            flex-grow: 1;
+            background: #ffffff;
+            position: relative;
+            z-index: 2;
+        }
+
+        .phone-card .phone-title {
+            font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+            font-size: 0.93rem;
+            font-weight: 700;
+            color: #090d16;
+            text-decoration: none;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            min-height: 2.65em;
+            line-height: 1.35;
+            margin-bottom: 8px;
+            transition: color 0.2s ease;
+        }
+
+        .phone-card:hover .phone-title {
+            color: var(--primary);
+        }
+
+        .spec-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-bottom: 10px;
+        }
+
+        .spec-pill {
+            font-family: 'Space Grotesk', 'Be Vietnam Pro', sans-serif;
+            font-size: 0.73rem;
+            background: #eff6ff;
+            color: #1e3a8a;
+            padding: 2px 8px;
+            border-radius: 8px;
+            font-weight: 700;
+            border: 1px solid #bfdbfe;
+        }
+
+        .price-current {
+            font-family: 'Space Grotesk', 'Be Vietnam Pro', sans-serif;
+            font-size: 1.08rem;
+            font-weight: 800;
+            color: var(--accent);
+            letter-spacing: -0.02em;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        .price-old {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: #64748b;
+            text-decoration: line-through;
+            margin-left: 6px;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        /* Forced Colors Mode Accessibility Fallbacks */
+        @@media (forced-colors: active) {
+            .phone-card, .btn, .menu-level-2, .header-search-form .input-group {
+                border: 1px solid CanvasText;
+            }
+        }
+
+        /* Tactile Button Push Feedback */
+        .btn {
+            transition: transform 0.2s var(--ease-out-expo), box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+        }
+
+        .btn:active {
+            transform: scale(0.97) translateY(1px);
+        }
+
+        /* Keep product cards razor-sharp and 100% opaque at all scroll positions */
+        .scroll-reveal-3d,
+        .phone-card {
+            opacity: 1 !important;
+            filter: none !important;
+        }
+
+        /* Floating AI Chatbot Widget with 3D Pulse Ring */
+        .ai-chat-fab {
+            position: fixed;
+            bottom: 18px;
+            right: 18px;
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #2563eb, #0ea5e9);
+            color: #fff;
+            border: 2px solid rgba(255, 255, 255, 0.6);
+            box-shadow: 0 12px 30px rgba(37, 99, 235, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            cursor: pointer;
+            z-index: 1060;
+            transition: transform 0.3s var(--ease-spring), box-shadow 0.3s ease;
+        }
+
+        .ai-chat-fab::before {
+            content: "";
+            position: absolute;
+            inset: -6px;
+            border-radius: 50%;
+            border: 2px solid rgba(56, 189, 248, 0.55);
+            animation: fabPulse 2.4s infinite ease-out;
+            pointer-events: none;
+        }
+
+        @@keyframes fabPulse {
+            0% { transform: scale(0.95); opacity: 0.9; }
+            100% { transform: scale(1.32); opacity: 0; }
+        }
+
+        .ai-chat-fab:hover {
+            transform: scale(1.1) translateY(-3px);
+            box-shadow: 0 16px 36px rgba(14, 165, 233, 0.55);
+        }
+
+        .ai-chat-window {
+            position: fixed;
+            bottom: 82px;
+            right: 18px;
+            width: min(370px, calc(100dvw - 24px));
+            height: min(500px, calc(100dvh - 104px));
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(20px);
+            border-radius: 22px;
+            box-shadow: 0 25px 60px rgba(15, 23, 42, 0.28);
+            border: 1px solid rgba(203, 213, 225, 0.9);
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            z-index: 1060;
+            transform-origin: bottom right;
+        }
+
+        .ai-chat-window.open {
+            display: flex;
+            animation: chatPopIn 0.32s var(--ease-spring) forwards;
+        }
+
+        @@keyframes chatPopIn {
+            from { opacity: 0; transform: scale(0.86) translateY(20px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .ai-chat-header {
+            background: linear-gradient(135deg, #090d16, #1d4ed8);
+            color: #fff;
+            padding: 15px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .ai-chat-messages {
+            flex: 1;
+            padding: 14px;
+            overflow-y: auto;
+            background: #f8fafc;
+            font-size: 0.88rem;
+        }
+
+        .ai-msg-bubble {
+            max-width: 88%;
+            padding: 10px 14px;
+            border-radius: 14px;
+            margin-bottom: 10px;
+            line-height: 1.45;
+        }
+
+        .ai-msg-bot {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            color: #1e293b;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+        }
+
+        .ai-msg-user {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: #ffffff;
+            margin-left: auto;
+            border-bottom-right-radius: 4px;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+        }
+
+        /* =====================================================================
+           LUCKY SPIN WHEEL & VOUCHER SYSTEM (Design DNA + GSAP + Cyberpunk Vibe)
+           ===================================================================== */
+        .lucky-spin-fab-wrap {
+            position: fixed;
+            bottom: 18px;
+            left: 16px;
+            z-index: 1040;
+        }
+
+        .lucky-spin-fab {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            background: linear-gradient(135deg, #090d16 0%, #1e1b4b 50%, #4338ca 100%);
+            border: 2px solid rgba(139, 92, 246, 0.65);
+            border-radius: 999px;
+            padding: 6px 14px 6px 7px;
+            color: #ffffff;
+            cursor: pointer;
+            box-shadow: 0 12px 32px rgba(124, 58, 237, 0.4), 0 0 18px rgba(56, 189, 248, 0.25);
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            outline: none;
+        }
+
+        .lucky-spin-fab:hover {
+            transform: translateY(-4px) scale(1.04);
+            border-color: #38bdf8;
+            box-shadow: 0 18px 40px rgba(124, 58, 237, 0.55), 0 0 28px rgba(56, 189, 248, 0.45);
+        }
+
+        .lucky-spin-fab-pulse {
+            position: absolute;
+            inset: -5px;
+            border-radius: 999px;
+            border: 2px solid rgba(168, 85, 247, 0.75);
+            animation: luckyPulseRing 2.4s infinite cubic-bezier(0.25, 0, 0, 1);
+            pointer-events: none;
+        }
+
+        @@keyframes luckyPulseRing {
+            0% { transform: scale(0.96); opacity: 0.95; }
+            100% { transform: scale(1.22); opacity: 0; }
+        }
+
+        .lucky-spin-fab-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 1.05rem;
+            box-shadow: 0 4px 14px rgba(239, 68, 68, 0.4);
+            animation: giftWobble 3s infinite ease-in-out;
+        }
+
+        @@keyframes giftWobble {
+            0%, 100% { transform: rotate(0deg) scale(1); }
+            20% { transform: rotate(-12deg) scale(1.08); }
+            40% { transform: rotate(12deg) scale(1.08); }
+            60% { transform: rotate(-6deg) scale(1.04); }
+            80% { transform: rotate(6deg) scale(1.04); }
+        }
+
+        .lucky-spin-fab-badge {
+            font-size: 0.64rem;
+            font-weight: 800;
+            letter-spacing: 0.05em;
+            color: #fbbf24;
+            text-transform: uppercase;
+        }
+
+        .lucky-spin-fab-title {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #ffffff;
+            white-space: nowrap;
+        }
+
+        /* Modal styling */
+        .lucky-wheel-modal .modal-content {
+            background: linear-gradient(145deg, #070b14 0%, #0f172a 60%, #1e1b4b 100%);
+            border: 1px solid rgba(139, 92, 246, 0.45);
+            border-radius: 28px;
+            box-shadow: 0 25px 70px rgba(0, 0, 0, 0.75), 0 0 50px rgba(99, 102, 241, 0.25);
+            backdrop-filter: blur(20px);
+            color: #ffffff;
+        }
+
+        .lucky-wheel-header {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+            background: rgba(15, 23, 42, 0.65);
+            border-top-left-radius: 28px;
+            border-top-right-radius: 28px;
+        }
+
+        .lucky-wheel-icon-pill {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background: rgba(251, 191, 36, 0.15);
+            border: 1px solid rgba(251, 191, 36, 0.4);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        .lucky-nav-pills .nav-link {
+            color: #94a3b8;
+            font-weight: 700;
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            background: rgba(15, 23, 42, 0.5);
+            transition: all 0.2s ease;
+        }
+
+        .lucky-nav-pills .nav-link.active {
+            background: linear-gradient(135deg, #2563eb, #7c3aed);
+            color: #ffffff;
+            border-color: #38bdf8;
+            box-shadow: 0 4px 16px rgba(37, 99, 235, 0.35);
+        }
+
+        /* Wheel Stage & Canvas */
+        .wheel-stage-wrapper {
+            width: 380px;
+            height: 380px;
+            max-width: 90vw;
+            max-height: 90vw;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .wheel-led-ring {
+            position: absolute;
+            inset: -14px;
+            border-radius: 50%;
+            border: 4px solid #1e293b;
+            box-shadow: 0 0 24px rgba(124, 58, 237, 0.35), inset 0 0 20px rgba(0, 0, 0, 0.6);
+            background: radial-gradient(circle, #0b1120 60%, #1e1b4b 100%);
+            pointer-events: none;
+        }
+
+        .wheel-led-bulb {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #cbd5e1;
+            box-shadow: 0 0 6px rgba(255, 255, 255, 0.6);
+            transform: translate(-50%, -50%);
+            transition: background 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .wheel-led-bulb.active {
+            background: #fbbf24;
+            box-shadow: 0 0 12px #fbbf24, 0 0 20px #f59e0b;
+        }
+
+        .wheel-canvas {
+            width: 360px;
+            height: 360px;
+            max-width: 86vw;
+            max-height: 86vw;
+            border-radius: 50%;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            position: relative;
+            z-index: 2;
+        }
+
+        /* Ticker Needle */
+        .wheel-ticker {
+            position: absolute;
+            top: -14px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            pointer-events: none;
+            transform-origin: 50% 12px;
+            filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.6));
+        }
+
+        .wheel-ticker-arrow {
+            width: 0;
+            height: 0;
+            border-left: 15px solid transparent;
+            border-right: 15px solid transparent;
+            border-top: 34px solid #fbbf24;
+            position: relative;
+        }
+
+        .wheel-ticker-arrow::after {
+            content: "";
+            position: absolute;
+            top: -36px;
+            left: -8px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #d97706;
+            border: 2px solid #fef3c7;
+        }
+
+        /* Center Spin Button */
+        .btn-spin-hub {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #ffffff 0%, #f59e0b 45%, #b45309 100%);
+            border: 4px solid #ffffff;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5), 0 0 20px rgba(245, 158, 11, 0.5);
+            color: #0f172a;
+            font-weight: 900;
+            cursor: pointer;
+            z-index: 5;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            line-height: 1.05;
+            transition: transform 0.2s var(--ease-spring), box-shadow 0.2s ease;
+            outline: none;
+        }
+
+        .btn-spin-hub:hover:not(:disabled) {
+            transform: translate(-50%, -50%) scale(1.08);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6), 0 0 30px rgba(245, 158, 11, 0.8);
+        }
+
+        .btn-spin-hub:active:not(:disabled) {
+            transform: translate(-50%, -50%) scale(0.95);
+        }
+
+        .btn-spin-hub:disabled {
+            opacity: 0.85;
+            cursor: not-allowed;
+            filter: grayscale(0.2);
+        }
+
+        .spin-text {
+            font-size: 1.05rem;
+            letter-spacing: 0.04em;
+        }
+
+        .spin-sub {
+            font-size: 0.68rem;
+            font-weight: 800;
+            color: #78350f;
+        }
+
+        /* Winner Result Card */
+        .winner-result-card {
+            background: linear-gradient(135deg, rgba(30, 41, 59, 0.85) 0%, rgba(15, 23, 42, 0.95) 100%);
+            border: 2px solid #fbbf24;
+            box-shadow: 0 12px 36px rgba(251, 191, 36, 0.25);
+            backdrop-filter: blur(12px);
+        }
+
+        .congrats-tag {
+            color: #fbbf24;
+            font-weight: 800;
+            font-size: 0.9rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        /* Voucher History Card */
+        .voucher-hist-item {
+            background: rgba(30, 41, 59, 0.6);
+            border: 1px dashed rgba(148, 163, 184, 0.35);
+            border-radius: 14px;
+            padding: 12px 16px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            transition: background 0.2s ease;
+        }
+
+        .voucher-hist-item:hover {
+            background: rgba(30, 41, 59, 0.9);
+            border-color: #38bdf8;
+        }
+
+        footer.site-footer {
+            background: linear-gradient(180deg, #070b14 0%, #090d16 100%);
+            color: #e2e8f0;
+            margin-top: auto;
+            padding: 58px 0 30px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 0.96rem;
+        }
+
+        footer.site-footer .text-secondary,
+        footer.site-footer a.text-secondary {
+            color: #cbd5e1 !important;
+            transition: color 0.2s ease, transform 0.2s ease;
+        }
+
+        footer.site-footer a.text-secondary:hover {
+            color: #38bdf8 !important;
+        }
+
+        /* Antigravity Floating Particle Stage (Sprite-Cached Canvas 2D) */
+        .antigravity-stage {
+            position: relative;
+            overflow: hidden;
+            border-radius: 28px;
+            padding: 2.5rem 1rem;
+            background: radial-gradient(circle at 50% 0%, rgba(219, 234, 254, 0.58) 0%, rgba(248, 250, 252, 0.94) 72%);
+            border: 1px solid rgba(148, 163, 184, 0.24);
+            box-shadow: 0 18px 50px rgba(15, 23, 42, 0.06);
+        }
+
+        .antigravity-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            display: block;
+        }
+
+        .antigravity-content {
+            position: relative;
+            z-index: 2;
+        }
+
+        .antigravity-card {
+            background: rgba(255, 255, 255, 0.92) !important;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        .ag-check-wrap {
+            width: 82px;
+            height: 82px;
+            border-radius: 50%;
+            background: #e8f0fe;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1rem;
+            box-shadow: 0 10px 26px rgba(37, 99, 235, 0.18);
+            animation: agPopIn 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        .ag-check-wrap.is-success {
+            background: #dcfce7;
+            box-shadow: 0 10px 26px rgba(16, 185, 129, 0.22);
+        }
+
+        .ag-check-svg {
+            width: 40px;
+            height: 40px;
+            fill: none;
+            stroke: #1967d2;
+            stroke-width: 3.2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            stroke-dasharray: 40;
+            stroke-dashoffset: 40;
+            animation: agDrawCheck 0.55s ease 0.35s forwards;
+        }
+
+        .ag-check-wrap.is-success .ag-check-svg {
+            stroke: #059669;
+        }
+
+        @@keyframes agPopIn {
+            from { transform: scale(0); }
+            to { transform: scale(1); }
+        }
+
+        @@keyframes agDrawCheck {
+            from { stroke-dashoffset: 40; opacity: 0.2; }
+            to { stroke-dashoffset: 0; opacity: 1; }
+        }
+
+        /* PixelFX Overlay Canvas & Fly-To-Cart Ghost */
+        #pixelFxCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 2150;
+        }
+
+        .fly-cart-clone {
+            position: fixed;
+            z-index: 2120;
+            pointer-events: none;
+            object-fit: contain;
+            background: rgba(255, 255, 255, 0.94);
+            border: 2px solid #38bdf8;
+            border-radius: 16px;
+            padding: 6px;
+            box-shadow: 0 18px 40px rgba(37, 99, 235, 0.38);
+            will-change: transform, opacity;
+        }
+
+        .brand-svg-mark {
+            width: 24px;
+            height: 24px;
+            display: block;
+            filter: drop-shadow(0 2px 6px rgba(2, 132, 199, 0.35));
+        }
+
+        .btn-quick-view {
+            position: relative;
+            z-index: 5;
+        }
+
+        /* =====================================================================
+           SLIDE-OVER MINI-CART DRAWER (<dialog>) — Top-Layer Motion
+           ===================================================================== */
+        .ps-cart-drawer {
+            --drawer-w: min(440px, 92dvw);
+            inset: 0 0 0 auto;
+            width: var(--drawer-w);
+            height: 100svh;
+            max-width: none;
+            max-height: none;
+            margin: 0 0 0 auto;
+            padding: 0;
+            border: 0;
+            border-left: 1px solid rgba(148, 163, 184, 0.3);
+            background: #ffffff;
+            color: #0f172a;
+            box-shadow: -24px 0 60px rgba(15, 23, 42, 0.25);
+            display: none;
+            flex-direction: column;
+            opacity: 0;
+            overflow: hidden;
+            transition-property: opacity, transform, display, overlay;
+            transition-duration: 0.32s;
+            transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+            transition-behavior: allow-discrete;
+        }
+
+        @@media (prefers-reduced-motion: no-preference) {
+            .ps-cart-drawer {
+                transform: translate3d(100%, 0, 0);
+            }
+        }
+
+        .ps-cart-drawer[open]:where(:not([data-closing])) {
+            display: flex;
+            opacity: 1;
+            @@starting-style {
+                opacity: 0;
+            }
+        }
+
+        @@media (prefers-reduced-motion: no-preference) {
+            .ps-cart-drawer[open]:where(:not([data-closing])) {
+                transform: translate3d(0, 0, 0);
+                @@starting-style {
+                    transform: translate3d(100%, 0, 0);
+                }
+            }
+        }
+
+        .ps-cart-drawer::backdrop {
+            background-color: rgba(7, 11, 20, 0);
+            backdrop-filter: blur(0px);
+            transition-property: background-color, backdrop-filter, display, overlay;
+            transition-duration: 0.3s;
+            transition-timing-function: ease-out;
+            transition-behavior: allow-discrete;
+        }
+
+        .ps-cart-drawer[open]:where(:not([data-closing]))::backdrop {
+            background-color: rgba(7, 11, 20, 0.56);
+            backdrop-filter: blur(4px);
+            @@starting-style {
+                background-color: rgba(7, 11, 20, 0);
+                backdrop-filter: blur(0px);
+            }
+        }
+
+        .ps-drawer-header {
+            padding: 16px 20px;
+            background: linear-gradient(135deg, #070b14 0%, #172554 100%);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .ps-freeship-bar {
+            padding: 10px 18px;
+            background: #eff6ff;
+            border-bottom: 1px solid #dbeafe;
+            font-size: 0.82rem;
+        }
+
+        .ps-freeship-track {
+            height: 7px;
+            border-radius: 999px;
+            background: #dbeafe;
+            overflow: hidden;
+            margin-top: 6px;
+        }
+
+        .ps-freeship-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #2563eb, #10b981);
+            transition: width 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .ps-drawer-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 14px 18px;
+            background: #f8fafc;
+        }
+
+        .ps-drawer-item {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 11px;
+            display: flex;
+            gap: 11px;
+            align-items: flex-start;
+            margin-bottom: 10px;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+            transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+
+        .ps-drawer-item:hover {
+            border-color: #93c5fd;
+        }
+
+        .ps-drawer-thumb {
+            width: 58px;
+            height: 58px;
+            border-radius: 12px;
+            background: #f1f5f9;
+            padding: 4px;
+            object-fit: contain;
+            border: 1px solid #e2e8f0;
+            flex-shrink: 0;
+        }
+
+        .ps-qty-stepper {
+            display: inline-flex;
+            align-items: center;
+            border: 1px solid #cbd5e1;
+            border-radius: 999px;
+            overflow: hidden;
+            background: #f8fafc;
+        }
+
+        .ps-qty-stepper button {
+            border: 0;
+            background: transparent;
+            width: 28px;
+            height: 28px;
+            font-weight: 800;
+            color: #0f172a;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .ps-qty-stepper button:hover {
+            background: #e2e8f0;
+        }
+
+        .ps-qty-stepper span {
+            min-width: 26px;
+            text-align: center;
+            font-weight: 800;
+            font-size: 0.84rem;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .ps-drawer-footer {
+            padding: 14px 18px calc(14px + env(safe-area-inset-bottom, 0px));
+            background: #ffffff;
+            border-top: 1px solid #e2e8f0;
+            box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.06);
+        }
+
+        /* =====================================================================
+           QUICK-VIEW PRODUCT DIALOG (<dialog>)
+           ===================================================================== */
+        .ps-quickview-dialog {
+            width: min(820px, calc(100dvw - 24px));
+            max-width: none;
+            max-height: 90dvh;
+            margin: auto;
+            padding: 0;
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            border-radius: 24px;
+            background: #ffffff;
+            color: #0f172a;
+            box-shadow: 0 28px 70px rgba(7, 11, 20, 0.35);
+            overflow-y: auto;
+            opacity: 0;
+            transition-property: opacity, transform, display, overlay;
+            transition-duration: 0.28s;
+            transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+            transition-behavior: allow-discrete;
+        }
+
+        @@media (prefers-reduced-motion: no-preference) {
+            .ps-quickview-dialog {
+                transform: scale(0.94) translateY(14px);
+            }
+        }
+
+        .ps-quickview-dialog[open]:where(:not([data-closing])) {
+            opacity: 1;
+            @@starting-style {
+                opacity: 0;
+            }
+        }
+
+        @@media (prefers-reduced-motion: no-preference) {
+            .ps-quickview-dialog[open]:where(:not([data-closing])) {
+                transform: scale(1) translateY(0);
+                @@starting-style {
+                    transform: scale(0.94) translateY(14px);
+                }
+            }
+        }
+
+        .ps-quickview-dialog::backdrop {
+            background-color: rgba(7, 11, 20, 0);
+            transition-property: background-color, display, overlay;
+            transition-duration: 0.25s;
+            transition-behavior: allow-discrete;
+        }
+
+        .ps-quickview-dialog[open]:where(:not([data-closing]))::backdrop {
+            background-color: rgba(7, 11, 20, 0.62);
+            @@starting-style {
+                background-color: rgba(7, 11, 20, 0);
+            }
+        }
+
+        /* =====================================================================
+           ACCESSIBLE PERSISTENT TOAST NOTIFICATIONS (popover="manual")
+           ===================================================================== */
+        #psToastRegion {
+            position: fixed;
+            top: 84px;
+            right: 18px;
+            z-index: 2140;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            pointer-events: none;
+            max-width: min(375px, calc(100dvw - 24px));
+        }
+
+        .ps-toast-card {
+            pointer-events: auto;
+            position: relative;
+            inset: auto;
+            margin: 0;
+            width: min(370px, calc(100dvw - 24px));
+            background: rgba(15, 23, 42, 0.96);
+            color: #f8fafc;
+            border: 1px solid rgba(56, 189, 248, 0.45);
+            border-radius: 16px;
+            padding: 12px 14px;
+            box-shadow: 0 18px 42px rgba(7, 11, 20, 0.36);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            opacity: 0;
+            transition-property: opacity, transform, display, overlay;
+            transition-duration: 0.28s;
+            transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+            transition-behavior: allow-discrete;
+        }
+
+        [popover].ps-toast-card {
+            position: fixed;
+            top: var(--toast-top, 84px);
+            right: 18px;
+            left: auto;
+            bottom: auto;
+        }
+
+        @@media (prefers-reduced-motion: no-preference) {
+            .ps-toast-card {
+                transform: translate3d(24px, 0, 0);
+            }
+        }
+
+        .ps-toast-card:is(:popover-open, .is-toast-open):where(:not([data-closing])) {
+            opacity: 1;
+            @@starting-style {
+                opacity: 0;
+            }
+        }
+
+        @@media (prefers-reduced-motion: no-preference) {
+            .ps-toast-card:is(:popover-open, .is-toast-open):where(:not([data-closing])) {
+                transform: translate3d(0, 0, 0);
+                @@starting-style {
+                    transform: translate3d(24px, 0, 0);
+                }
+            }
+        }
+
+        .ps-toast-card.is-error {
+            border-color: rgba(244, 63, 94, 0.65);
+        }
+
+        .ps-toast-thumb {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            background: #ffffff;
+            object-fit: contain;
+            padding: 3px;
+            flex-shrink: 0;
+        }
+
+        .ps-toast-close {
+            border: 0;
+            background: rgba(255, 255, 255, 0.12);
+            color: #e2e8f0;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+
+        .ps-toast-close:hover {
+            background: rgba(255, 255, 255, 0.24);
+            color: #ffffff;
+        }
+
+        @@media (prefers-reduced-motion: reduce) {
+            html {
+                scroll-behavior: auto;
+            }
+            .phone-card {
+                transform: none !important;
+                transition-property: border-color, box-shadow;
+                transition-duration: 0.15s;
+            }
+            .ai-chat-fab::before,
+            .lucky-spin-fab-pulse,
+            .lucky-spin-fab-icon,
+            .hero-3d-phone-img {
+                animation: none !important;
+            }
+            .ps-cart-drawer,
+            .ps-quickview-dialog,
+            .ps-toast-card {
+                transition-duration: 0.1s;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Inline Optical Brandmark SVG Sprite (logo-design-skill) -->
+    <svg width="0" height="0" style="position:absolute;overflow:hidden;" aria-hidden="true">
+        <defs>
+            <linearGradient id="psMarkBg" x1="4" y1="3" x2="44" y2="45" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#0b1329"/>
+                <stop offset="52%" stop-color="#1d4ed8"/>
+                <stop offset="100%" stop-color="#06b6d4"/>
+            </linearGradient>
+            <linearGradient id="psMarkRim" x1="6" y1="2" x2="42" y2="46" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.55"/>
+                <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.18"/>
+            </linearGradient>
+        </defs>
+        <symbol id="ps-brandmark" viewBox="0 0 48 48">
+            <rect x="2" y="2" width="44" height="44" rx="12" fill="url(#psMarkBg)"/>
+            <rect x="2.75" y="2.75" width="42.5" height="42.5" rx="11.25" stroke="url(#psMarkRim)" stroke-width="1.5"/>
+            <path d="M16.5 13V35.5" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round"/>
+            <circle cx="24" cy="20.5" r="7.5" stroke="#ffffff" stroke-width="4.2" fill="none"/>
+            <circle cx="24" cy="20.5" r="2.7" fill="#38bdf8"/>
+            <circle cx="34.5" cy="13.5" r="2.4" fill="#e0f2fe"/>
+        </symbol>
+    </svg>
+
+    <!-- Scroll Progress Indicator -->
+    <div class="scroll-progress-track" aria-hidden="true">
+        <div class="scroll-progress-bar" id="scrollProgressBar"></div>
+    </div>
+
+    <!-- Top Promo Bar -->
+    <div class="top-promo-bar">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <span class="me-3"><i class="fa-solid fa-bolt text-warning me-1"></i> Nhập mã <strong>TECH200K</strong> giảm ngay 200K</span>
+                <span class="d-none d-md-inline"><i class="fa-solid fa-truck-fast text-info me-1"></i> Miễn phí giao hàng toàn quốc đơn từ 5 triệu</span>
+            </div>
+            <div class="d-flex align-items-center gap-3">
+                <a href="@Url.Action("GopYHeThong", "CuaHang")"><i class="fa-regular fa-comment-dots me-1"></i>Góp ý trải nghiệm</a>
+                <a href="@Url.Action("Index", "Admin")"><i class="fa-solid fa-user-shield me-1"></i>Kênh Người Bán / Admin</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Sticky Header -->
+    <header class="main-header">
+        <div class="container py-2">
+            <div class="row align-items-center g-2 g-lg-3 flex-wrap flex-lg-nowrap">
+                <!-- Brand Logo & Mobile Menu Toggle -->
+                <div class="col-auto d-flex align-items-center flex-shrink-0">
+                    <button class="btn btn-outline-secondary d-lg-none rounded-3 px-2 py-1 me-2 flex-shrink-0" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileNavOffcanvas" aria-controls="mobileNavOffcanvas" aria-label="Mở menu điều hướng">
+                        <i class="fa-solid fa-bars fs-5"></i>
+                    </button>
+                    <a href="@Url.Action("TrangChu", "CuaHang")" class="brand-logo text-nowrap">
+                        <span class="logo-icon flex-shrink-0" aria-hidden="true">
+                            <svg width="38" height="38" aria-hidden="true"><use href="#ps-brandmark"></use></svg>
+                        </span>
+                        <div>
+                            <div>PhoneStore<span class="text-primary">Pro</span></div>
+                            <span class="text-muted fw-semibold d-none d-xl-block" style="font-size:0.68rem;margin-top:-2px;letter-spacing:0;">Flagship &amp; AI Authorized Reseller</span>
+                        </div>
+                    </a>
+                </div>
+
+                <!-- Search Form (Rubric: tìm kiếm 0.25đ) -->
+                <div class="col-12 col-lg order-3 order-lg-2" style="min-width: 0;">
+                    <form action="@Url.Action("DanhSachSanPham", "CuaHang")" method="get" class="header-search-form position-relative">
+                        <div class="input-group">
+                            <input type="text" name="tuKhoa" id="mainSearchInput" class="form-control" value="@ViewBag.TuKhoa" placeholder="Tìm iPhone 18 Pro Max..." autocomplete="off" />
+                            <button type="submit"><i class="fa-solid fa-magnifying-glass"></i> Tìm kiếm</button>
+                        </div>
+                        <!-- Live Search Autocomplete Dropdown -->
+                        <div id="liveSearchResults" class="live-search-dropdown shadow-lg border rounded-4 bg-white d-none position-absolute w-100 mt-2 p-2" style="z-index: 1050; left: 0; top: 100%;">
+                        </div>
+                    </form>
+                </div>
+
+                <!-- User Account & Shopping Cart -->
+                <div class="col-auto order-2 order-lg-3 ms-auto ms-lg-0 d-flex justify-content-end align-items-center gap-1 gap-sm-2 flex-nowrap flex-shrink-0">
+                    @if (kh != null)
+                    {
+                        <div class="dropdown">
+                            <button class="btn btn-outline-primary rounded-pill dropdown-toggle px-2 px-sm-3 py-2 fw-semibold text-nowrap d-inline-flex align-items-center gap-1" type="button" data-bs-toggle="dropdown">
+                                <i class="fa-solid fa-circle-user"></i> <span class="d-none d-sm-inline text-truncate" style="max-width: 125px;">@kh.HoTen</span>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-3 mt-2">
+                                <li class="px-3 py-2 border-bottom bg-light">
+                                    <div class="small text-muted">Điểm tích lũy</div>
+                                    <div class="fw-bold text-primary"><i class="fa-solid fa-coins text-warning me-1"></i>@kh.DiemTichLuy điểm</div>
+                                </li>
+                                <li><a class="dropdown-item py-2" href="@Url.Action("ThongTinCaNhan", "TaiKhoan")"><i class="fa-regular fa-id-card me-2 text-primary"></i>Hồ sơ cá nhân</a></li>
+                                <li><a class="dropdown-item py-2" href="@Url.Action("LichSuDonHang", "GioHang")"><i class="fa-solid fa-box-open me-2 text-success"></i>Đơn hàng của tôi</a></li>
+                                <li><hr class="dropdown-divider" /></li>
+                                <li><a class="dropdown-item py-2 text-danger" href="@Url.Action("DangXuat", "TaiKhoan")"><i class="fa-solid fa-right-from-bracket me-2"></i>Đăng xuất</a></li>
+                            </ul>
+                        </div>
+                    }
+                    else
+                    {
+                        <a href="@Url.Action("DangNhap", "TaiKhoan")" class="btn btn-outline-primary rounded-pill px-2 px-sm-3 py-2 fw-semibold text-nowrap d-inline-flex align-items-center gap-1 flex-shrink-0">
+                            <i class="fa-regular fa-user"></i> <span class="d-none d-sm-inline">Đăng nhập</span>
+                        </a>
+                        <a href="@Url.Action("DangKy", "TaiKhoan")" class="btn btn-light border rounded-pill px-3 py-2 fw-semibold d-none d-xl-inline-flex align-items-center gap-1 text-nowrap flex-shrink-0">
+                            <i class="fa-solid fa-user-plus text-primary"></i> <span>Đăng ký</span>
+                        </a>
+                    }
+
+                    @Html.Action("GioHangPartial", "GioHang")
+                </div>
+            </div>
+        </div>
+
+        <!-- 2-Level Navigation Menu (Rubric: Menu 2 cấp 0.25đ) -->
+        <nav class="nav-2level-bar">
+            <div class="container px-0 px-lg-3">
+                @Html.Action("MenuPartial", "CuaHang")
+            </div>
+        </nav>
+    </header>
+
+    <!-- Flash Notifications -->
+    <div class="container mt-3">
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show shadow-sm border-0 rounded-3" role="alert">
+                <i class="fa-solid fa-circle-check me-2"></i><strong>Thành công!</strong> @TempData["Success"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show shadow-sm border-0 rounded-3" role="alert">
+                <i class="fa-solid fa-triangle-exclamation me-2"></i><strong>Thông báo:</strong> @TempData["Error"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+    </div>
+
+    <!-- Main Content -->
+    <main class="flex-grow-1 pb-5">
+        @RenderBody()
+    </main>
+
+    <!-- Floating AI Chatbot Widget -->
+    <button type="button" class="ai-chat-fab" id="btnToggleAIChat" title="Trợ lý AI tư vấn chọn điện thoại" aria-label="Mở trợ lý AI tư vấn điện thoại">
+        <i class="fa-solid fa-robot" aria-hidden="true"></i>
+    </button>
+
+    <div class="ai-chat-window" id="aiChatWindow">
+        <div class="ai-chat-header">
+            <div class="d-flex align-items-center gap-2">
+                <i class="fa-solid fa-robot fs-4 text-info" aria-hidden="true"></i>
+                <div>
+                    <div class="fw-bold" style="font-size:0.95rem;">Trợ Lý AI PhoneStore Pro</div>
+                    <small class="text-light opacity-75" style="font-size:0.74rem;">Tư vấn cấu hình, giá &amp; mã giảm giá 24/7</small>
+                </div>
+            </div>
+            <button type="button" class="btn btn-sm text-white" id="btnCloseAIChat" aria-label="Đóng khung chat AI"><i class="fa-solid fa-xmark fs-5" aria-hidden="true"></i></button>
+        </div>
+        <div class="ai-chat-messages" id="aiChatMessages">
+            <div class="ai-msg-bubble ai-msg-bot">
+                Xin chào! 👋 Mình là <strong>Trợ lý AI của PhoneStore Pro</strong>.<br />
+                Bạn cần tìm điện thoại theo tầm giá, chơi game, chụp ảnh hay lấy mã giảm giá? Hãy bấm gợi ý hoặc nhập câu hỏi bên dưới nhé!
+            </div>
+            <div class="d-flex flex-wrap gap-1 mb-2">
+                <button type="button" class="btn btn-xs btn-outline-primary rounded-pill py-1 px-2 small quick-ai-btn" data-q="Tầm 15 triệu nên mua máy nào?">💰 Tầm 15 triệu</button>
+                <button type="button" class="btn btn-xs btn-outline-primary rounded-pill py-1 px-2 small quick-ai-btn" data-q="Điện thoại nào chơi game mạnh nhất?">🎮 Chơi game</button>
+                <button type="button" class="btn btn-xs btn-outline-primary rounded-pill py-1 px-2 small quick-ai-btn" data-q="Tư vấn máy chụp ảnh đẹp">📸 Chụp ảnh</button>
+                <button type="button" class="btn btn-xs btn-outline-danger rounded-pill py-1 px-2 small quick-ai-btn" data-q="Cho mình xin mã khuyến mãi">🎁 Mã giảm giá</button>
+            </div>
+        </div>
+        <div class="p-2 border-top bg-white">
+            <div class="input-group">
+                <input type="text" id="txtAICauHoi" class="form-control form-control-sm rounded-start-pill ps-3" placeholder="Nhập câu hỏi tư vấn điện thoại..." />
+                <button type="button" id="btnSendAI" class="btn btn-primary btn-sm rounded-end-pill px-3" aria-label="Gửi câu hỏi AI">
+                    <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Lucky Spin Voucher FAB (Design DNA + GSAP + PixelFX) -->
+    <div class="lucky-spin-fab-wrap" id="luckySpinFabWrap">
+        <button type="button" class="lucky-spin-fab pixelfx-loop-host" id="btnOpenLuckySpin" title="Vòng Quay May Mắn Trúng Voucher Đến 500K" aria-label="Mở Vòng Quay May Mắn trúng Voucher">
+            <canvas class="pixelfx-loop-canvas" data-pixelfx-loop="ambientEmber" aria-hidden="true"></canvas>
+            <span class="lucky-spin-fab-pulse"></span>
+            <div class="lucky-spin-fab-icon">
+                <i class="fa-solid fa-gift" aria-hidden="true"></i>
+            </div>
+            <div class="lucky-spin-fab-content d-none d-xxl-flex flex-column text-start">
+                <span class="lucky-spin-fab-badge">QUAY LÀ TRÚNG 100%</span>
+                <span class="lucky-spin-fab-title">Vòng Quay Voucher 500K</span>
+            </div>
+        </button>
+    </div>
+
+    <!-- Lucky Spin Wheel Modal -->
+    <div class="modal fade lucky-wheel-modal" id="luckySpinModal" tabindex="-1" aria-labelledby="luckySpinModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content lucky-wheel-content border-0">
+                <!-- Header -->
+                <div class="lucky-wheel-header d-flex justify-content-between align-items-center p-3 px-4">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="lucky-wheel-icon-pill"><i class="fa-solid fa-dharmachakra fa-spin text-warning"></i></span>
+                        <div>
+                            <h5 class="modal-title fw-bold text-white mb-0" id="luckySpinModalTitle">
+                                VÒNG QUAY MAY MẮN • PHONESTORE PRO
+                            </h5>
+                            <span class="text-info small fw-semibold">Quay 100% trúng Voucher lên tới 500.000₫ và FreeShip toàn quốc!</span>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-light rounded-pill btn-wheel-sound" id="btnToggleWheelSound" title="Bật/Tắt âm thanh">
+                            <i class="fa-solid fa-volume-high" id="wheelSoundIcon"></i>
+                        </button>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                    </div>
+                </div>
+
+                <!-- Body -->
+                <div class="modal-body p-4 p-md-5 text-center position-relative overflow-hidden">
+                    <canvas class="antigravity-canvas" id="luckyWheelAgCanvas" data-ag-count="40" data-ag-speed="0.7" data-ag-gravity="-0.06" data-ag-shape="mixed" data-ag-pattern="false" data-ag-colors="#fbbf24,#38bdf8,#f43f5e,#a855f7,#34d399" data-ag-opacity="0.72" aria-hidden="true"></canvas>
+                    <!-- Nav Tabs: Vòng quay & Lịch sử nhận mã -->
+                    <ul class="nav nav-pills justify-content-center mb-4 lucky-nav-pills position-relative" style="z-index:2;" id="wheelTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active rounded-pill px-4" id="spin-tab" data-bs-toggle="pill" data-bs-target="#tabSpin" type="button" role="tab">
+                                <i class="fa-solid fa-gift me-1"></i>Vòng Quay May Mắn
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link rounded-pill px-4" id="history-tab" data-bs-toggle="pill" data-bs-target="#tabHistory" type="button" role="tab">
+                                <i class="fa-solid fa-ticket me-1"></i>Kho Voucher Của Bạn (<span id="userVoucherCount">0</span>)
+                            </button>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content position-relative" style="z-index:2;" id="wheelTabContent">
+                        <!-- Tab 1: Vòng quay -->
+                        <div class="tab-pane fade show active" id="tabSpin" role="tabpanel">
+                            <!-- Wheel Stage Container -->
+                            <div class="wheel-stage-wrapper position-relative mx-auto my-3">
+                                <!-- Marquee LED lights ring -->
+                                <div class="wheel-led-ring" id="wheelLedRing"></div>
+
+                                <!-- The Pointer / Ticker -->
+                                <div class="wheel-ticker" id="wheelTicker">
+                                    <div class="wheel-ticker-arrow"></div>
+                                </div>
+
+                                <!-- Canvas Wheel -->
+                                <canvas id="wheelCanvas" width="400" height="400" class="wheel-canvas"></canvas>
+
+                                <!-- Center Spin Button -->
+                                <button type="button" class="btn-spin-hub" id="btnSpinWheel" title="Bấm để quay">
+                                    <span class="spin-text">QUAY</span>
+                                    <span class="spin-sub">NGAY</span>
+                                </button>
+                            </div>
+
+                            <!-- Live Turns Remaining & Hint -->
+                            <div class="mt-3">
+                                <span class="badge bg-primary-subtle text-primary border border-primary px-3 py-2 rounded-pill fw-bold">
+                                    <i class="fa-solid fa-rotate me-1 text-warning"></i>Số lượt quay còn lại: <span id="spinTurnsCount">3</span> lượt miễn phí
+                                </span>
+                            </div>
+
+                            <!-- Winner Result Banner (Hidden until won) -->
+                            <div class="winner-result-card d-none mt-4 p-4 rounded-4" id="winnerResultCard">
+                                <div class="congrats-tag mb-2">🎉 XIN CHÚC MỪNG BẠN!</div>
+                                <h4 class="fw-bold text-white mb-2" id="winPrizeName">Voucher 500.000₫ Flagship VIP</h4>
+                                <div class="d-inline-flex align-items-center gap-2 bg-dark p-2 px-3 rounded-pill border border-warning my-2">
+                                    <span class="text-secondary small fw-bold">MÃ GIẢM:</span>
+                                    <code class="fs-5 fw-bold text-warning" id="winVoucherCode">LUCKYSPIN500K</code>
+                                    <button type="button" class="btn btn-warning btn-sm rounded-pill px-3 fw-bold btn-copy-win-code" id="btnCopyWinCode">
+                                        <i class="fa-solid fa-copy me-1"></i>Sao chép
+                                    </button>
+                                </div>
+                                <div class="small text-light opacity-80 mt-1" id="winPrizeDesc">Áp dụng cho mọi đơn hàng điện thoại tại PhoneStore Pro</div>
+                                <div class="mt-3 d-flex justify-content-center gap-2 flex-wrap">
+                                    <a href="@Url.Action("XemGioHang", "GioHang")" class="btn btn-danger rounded-pill px-4 fw-bold">
+                                        <i class="fa-solid fa-cart-shopping me-1"></i>Áp dụng vào giỏ hàng ngay
+                                    </a>
+                                    <button type="button" class="btn btn-outline-light rounded-pill px-3" id="btnSpinAgain">
+                                        Quay tiếp (<span id="spinAgainTurns">2</span> lượt)
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tab 2: Lịch sử voucher đã trúng -->
+                        <div class="tab-pane fade" id="tabHistory" role="tabpanel">
+                            <div id="voucherHistoryList" class="voucher-history-container py-3">
+                                <div class="text-muted small py-4">Bạn chưa quay thưởng mã nào. Hãy thử vận may ngay!</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Footer Note -->
+                <div class="lucky-wheel-footer p-3 text-center border-top border-secondary border-opacity-25 text-light opacity-75 small">
+                    <i class="fa-solid fa-shield-halved text-success me-1"></i>Voucher hợp lệ 100%, tích hợp trực tiếp vào giỏ hàng và áp dụng ngay khi đặt hàng.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Global PixelFX Overlay, Toast Stack, Slide-Over Mini-Cart Drawer & Quick-View Dialog -->
+    <canvas id="pixelFxCanvas" aria-hidden="true"></canvas>
+    <p class="visually-hidden">Thông báo trạng thái giỏ hàng</p>
+    <div id="psAriaLive" class="visually-hidden" aria-live="polite"></div>
+    <div id="psToastRegion" role="region" aria-label="Thông báo giỏ hàng"></div>
+
+    <dialog id="miniCartDrawer" class="ps-cart-drawer" aria-labelledby="miniCartTitle">
+        <div class="ps-drawer-header">
+            <div class="d-flex align-items-center gap-2">
+                <i class="fa-solid fa-bag-shopping text-info fs-5" aria-hidden="true"></i>
+                <div>
+                    <h5 class="modal-title fw-bold mb-0 text-white fs-6" id="miniCartTitle">Giỏ Hàng Nhanh (<span id="drawerCartCount">0</span>)</h5>
+                    <small class="text-info opacity-75" style="font-size:0.74rem;">Cập nhật mượt không tải lại trang</small>
+                </div>
+            </div>
+            <button type="button" id="btnCloseMiniCart" class="btn btn-sm btn-outline-light rounded-circle" style="width:34px;height:34px;" aria-label="Đóng giỏ hàng nhanh" autofocus>
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+        </div>
+
+        <div class="ps-freeship-bar" id="drawerFreeShipBar">
+            <div class="d-flex justify-content-between align-items-center fw-semibold text-dark">
+                <span id="drawerFreeShipText"><i class="fa-solid fa-truck-fast text-primary me-1"></i>Miễn phí vận chuyển cho đơn từ 5.000.000₫</span>
+                <span id="drawerFreeShipPct" class="text-primary fw-bold">0%</span>
+            </div>
+            <div class="ps-freeship-track">
+                <div class="ps-freeship-fill" id="drawerFreeShipFill"></div>
+            </div>
+        </div>
+
+        <div class="ps-drawer-body" id="miniCartBody">
+            <div class="text-center text-muted py-5">Đang tải giỏ hàng...</div>
+        </div>
+
+        <div class="ps-drawer-footer">
+            <form id="frmDrawerVoucher" class="input-group input-group-sm mb-2">
+                <input type="text" id="txtDrawerVoucher" class="form-control text-uppercase fw-bold" placeholder="Mã giảm giá (VD: TECH200K)" autocomplete="off" />
+                <button type="submit" class="btn btn-outline-primary fw-bold">Áp dụng</button>
+            </form>
+            <div id="drawerVoucherBadgeWrap" class="d-none justify-content-between align-items-center small bg-success-subtle text-success-emphasis border border-success-subtle rounded-3 px-2 py-1 mb-2">
+                <span><i class="fa-solid fa-ticket me-1"></i>Đang dùng mã: <strong id="drawerActiveCode"></strong> (<span id="drawerDiscountAmount">-0₫</span>)</span>
+                <button type="button" id="btnDrawerRemoveVoucher" class="btn btn-link btn-sm p-0 text-danger fw-bold text-decoration-none">Gỡ</button>
+            </div>
+            <div class="d-flex justify-content-between align-items-baseline mb-3">
+                <span class="text-secondary fw-semibold">Tạm tính thanh toán:</span>
+                <span class="fs-5 fw-extrabold text-danger" id="drawerGrandTotal" style="font-family:'Space Grotesk',sans-serif;font-variant-numeric:tabular-nums;">0 ₫</span>
+            </div>
+            <div class="d-grid gap-2">
+                <a href="@Url.Action("DatHang", "GioHang")" id="btnDrawerCheckout" class="btn btn-danger rounded-pill fw-bold py-2">
+                    Tiến hành đặt hàng <i class="fa-solid fa-arrow-right ms-1"></i>
+                </a>
+                <a href="@Url.Action("XemGioHang", "GioHang")" class="btn btn-outline-primary btn-sm rounded-pill fw-semibold">
+                    Mở trang giỏ hàng đầy đủ
+                </a>
+            </div>
+        </div>
+    </dialog>
+
+    <dialog id="quickViewDialog" class="ps-quickview-dialog" aria-labelledby="qvTitle">
+        <div class="d-flex justify-content-between align-items-center px-4 py-3 border-bottom bg-light">
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-1 fw-bold">
+                    <i class="fa-solid fa-bolt me-1"></i>Quick View • Web API
+                </span>
+                <h5 class="mb-0 fw-bold fs-6 text-dark" id="qvTitle">Thông số nhanh sản phẩm</h5>
+            </div>
+            <button type="button" id="btnCloseQuickView" class="btn btn-sm btn-outline-secondary rounded-circle" style="width:32px;height:32px;" aria-label="Đóng xem nhanh" autofocus>
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+        </div>
+        <div id="quickViewBody" class="p-4">
+            <div class="text-center text-muted py-5"><i class="fa-solid fa-spinner fa-spin me-2"></i>Đang tải dữ liệu từ <code>/api/SanPham</code>...</div>
+        </div>
+    </dialog>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+        <div class="container">
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <h2 class="h5 text-white fw-bold mb-3 d-flex align-items-center gap-2">
+                        <svg width="26" height="26" aria-hidden="true"><use href="#ps-brandmark"></use></svg>
+                        <span>PhoneStore Pro</span>
+                    </h2>
+                    <p class="small text-secondary">
+                        Hệ thống bán lẻ điện thoại di động chính hãng Apple, Samsung, Xiaomi, OPPO, Google Pixel, Vivo, Realme, Nokia. Tích hợp trải nghiệm xoay 3D tương tác & Trợ lý AI tư vấn thông minh.
+                    </p>
+                    <div class="small">
+                        <div class="mb-1"><i class="fa-solid fa-location-dot text-primary me-2"></i>140 Lê Trọng Tấn, Quận Tân Phú, TP. Hồ Chí Minh</div>
+                        <div class="mb-1"><i class="fa-solid fa-phone text-primary me-2"></i>Hotline: 1900 6868 (8:00 - 22:00)</div>
+                        <div><i class="fa-solid fa-envelope text-primary me-2"></i>support@phonestorepro.vn</div>
+                    </div>
+                </div>
+                <div class="col-lg-2 col-6">
+                    <h3 class="h6 text-white fw-bold mb-3">Danh Mục</h3>
+                    <ul class="list-unstyled small space-y-2">
+                        <li class="mb-2"><a href="@Url.Action("DanhSachSanPham", "CuaHang", new { maLoai = 5 })" class="text-secondary text-decoration-none">iPhone (iOS)</a></li>
+                        <li class="mb-2"><a href="@Url.Action("DanhSachSanPham", "CuaHang", new { maLoai = 6 })" class="text-secondary text-decoration-none">Android Flagship</a></li>
+                        <li class="mb-2"><a href="@Url.Action("DanhSachSanPham", "CuaHang", new { maLoai = 7 })" class="text-secondary text-decoration-none">Gaming Phone</a></li>
+                        <li class="mb-2"><a href="@Url.Action("DanhSachSanPham", "CuaHang", new { maLoai = 8 })" class="text-secondary text-decoration-none">Điện thoại Gập</a></li>
+                    </ul>
+                </div>
+                <div class="col-lg-3 col-6">
+                    <h3 class="h6 text-white fw-bold mb-3">Tiện Ích Khách Hàng</h3>
+                    <ul class="list-unstyled small">
+                        <li class="mb-2"><a href="@Url.Action("XemGioHang", "GioHang")" class="text-secondary text-decoration-none">Giỏ hàng &amp; Khuyến mãi</a></li>
+                        <li class="mb-2"><a href="@Url.Action("TraCuuDonHang", "CuaHang")" class="text-secondary text-decoration-none">Tra cứu vận đơn (Web API)</a></li>
+                        <li class="mb-2"><a href="@Url.Action("SoSanhSanPham", "CuaHang")" class="text-secondary text-decoration-none">So sánh thông số máy</a></li>
+                        <li class="mb-2"><a href="@Url.Action("TraCuuWebApi", "CuaHang")" class="text-secondary text-decoration-none">Trung tâm Web API &amp; Tỷ giá</a></li>
+                        <li class="mb-2"><a href="@Url.Action("LichSuDonHang", "GioHang")" class="text-secondary text-decoration-none">Lịch sử đơn hàng cá nhân</a></li>
+                        <li class="mb-2"><a href="@Url.Action("GopYHeThong", "CuaHang")" class="text-secondary text-decoration-none">Gửi góp ý &amp; Khảo sát thực tế</a></li>
+                        <li class="mb-2"><a href="@Url.Action("Index", "Admin")" class="text-info text-decoration-none">Trang quản trị Người bán hàng</a></li>
+                    </ul>
+                </div>
+                <div class="col-lg-3">
+                    <h3 class="h6 text-white fw-bold mb-3">Cam Kết Chính Hãng</h3>
+                    <div class="p-3 rounded-3" style="background:rgba(255,255,255,0.05);">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <i class="fa-solid fa-shield-halved text-success fs-4"></i>
+                            <span class="small text-white fw-semibold">Bảo hành 12 - 24 tháng chính hãng VN/A</span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="fa-solid fa-rotate text-warning fs-4"></i>
+                            <span class="small text-white fw-semibold">Lỗi 1 đổi 1 trong 30 ngày đầu tiên</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <hr class="border-secondary my-4" />
+            <div class="text-center small text-secondary">
+                &copy; @DateTime.Now.Year Khoa CNTT - Trường Đại học Công Thương TP.HCM (HUIT) | <strong>Đồ Án Nhóm 7 - Quản Lý Cửa Hàng Điện Thoại Di Động</strong>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    <script src="@Url.Content("~/Scripts/phonestore-pixelfx.js")"></script>
+    <script>
+        $(function () {
+            const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+            // 1. Scroll Progress Indicator & Header State
+            const progressBar = document.getElementById('scrollProgressBar');
+            const mainHeader = document.querySelector('.main-header');
+            let ticking = false;
+            window.addEventListener('scroll', function () {
+                if (!ticking) {
+                    window.requestAnimationFrame(function () {
+                        const scrollTop = window.scrollY || document.documentElement.scrollTop;
+                        const docHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+                        if (progressBar && docHeight > 0) {
+                            const ratio = Math.min(1, Math.max(0, scrollTop / docHeight));
+                            progressBar.style.transform = `scaleX(${ratio})`;
+                        }
+                        if (mainHeader) {
+                            mainHeader.classList.toggle('header-scrolled', scrollTop > 30);
+                        }
+                        ticking = false;
+                    });
+                    ticking = true;
+                }
+            }, { passive: true });
+
+            // 2. 3D Perspective Tilt + Dynamic Cursor Spotlight on Product Cards & 3D Tilt Cards
+            if (!prefersReducedMotion) {
+                $(document).on('pointermove', '.phone-card, .card-3d-tilt', function (e) {
+                    const el = this;
+                    const rect = el.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+                    const centerX = rect.width / 2;
+                    const centerY = rect.height / 2;
+                    const rotateX = ((y - centerY) / centerY) * -7.5;
+                    const rotateY = ((x - centerX) / centerX) * 7.5;
+
+                    el.classList.add('is-tilting');
+                    el.style.setProperty('--mouse-x', `${x}px`);
+                    el.style.setProperty('--mouse-y', `${y}px`);
+                    el.style.setProperty('--rotate-x', `${rotateX.toFixed(2)}deg`);
+                    el.style.setProperty('--rotate-y', `${rotateY.toFixed(2)}deg`);
+                });
+
+                $(document).on('pointerleave', '.phone-card, .card-3d-tilt', function () {
+                    const el = this;
+                    el.classList.remove('is-tilting');
+                    el.style.setProperty('--rotate-x', '0deg');
+                    el.style.setProperty('--rotate-y', '0deg');
+                });
+
+                // 3. GSAP ScrollTrigger Choreography & quickTo Magnetic Physics
+                if (window.gsap && window.ScrollTrigger) {
+                    gsap.registerPlugin(ScrollTrigger);
+                    const mm = gsap.matchMedia();
+                    mm.add('(prefers-reduced-motion: no-preference)', function () {
+                        document.querySelectorAll('.btn-magnetic').forEach(function (btn) {
+                            const xTo = gsap.quickTo(btn, 'x', { duration: 0.35, ease: 'power3.out' });
+                            const yTo = gsap.quickTo(btn, 'y', { duration: 0.35, ease: 'power3.out' });
+                            btn.addEventListener('pointermove', function (e) {
+                                const r = btn.getBoundingClientRect();
+                                const dx = (e.clientX - r.left - r.width / 2) * 0.25;
+                                const dy = (e.clientY - r.top - r.height / 2) * 0.25;
+                                xTo(dx);
+                                yTo(dy);
+                            });
+                            btn.addEventListener('pointerleave', function () {
+                                xTo(0);
+                                yTo(0);
+                            });
+                        });
+                    });
+                }
+
+                window.refreshPhoneStoreMotion = function (scope) {
+                    if (prefersReducedMotion || !window.gsap || !window.ScrollTrigger) return;
+                    const root = scope || document;
+                    const cards = root.querySelectorAll('.phone-card:not([data-motion-ready]), .bento-3d-card:not([data-motion-ready]), .brand-3d-tile:not([data-motion-ready])');
+                    if (cards.length > 0) {
+                        cards.forEach(function (c) { c.setAttribute('data-motion-ready', '1'); });
+                        ScrollTrigger.batch(cards, {
+                            interval: 0.08,
+                            batchMax: 6,
+                            start: 'top 92%',
+                            once: true,
+                            onEnter: function (batch) {
+                                gsap.fromTo(batch,
+                                    { y: 18 },
+                                    { y: 0, duration: 0.48, stagger: 0.05, ease: 'power3.out', clearProps: 'transform' }
+                                );
+                            }
+                        });
+                    }
+                    ScrollTrigger.refresh();
+                };
+                window.refreshPhoneStoreMotion(document);
+            } else {
+                window.refreshPhoneStoreMotion = function () { };
+            }
+
+            // =================================================================
+            // 4B. PERSISTENT POPOVER TOAST & AJAX MINI-CART DRAWER (PixelFX in phonestore-pixelfx.js)
+            // =================================================================
+
+            window.PhoneStoreToast = (function () {
+                const region = document.getElementById('psToastRegion');
+                const ariaLive = document.getElementById('psAriaLive');
+                const supportsPopover = Object.prototype.hasOwnProperty.call(HTMLElement.prototype, 'popover');
+
+                function repositionPopovers() {
+                    if (!region || !supportsPopover) return;
+                    let topOffset = 84;
+                    region.querySelectorAll('.ps-toast-card').forEach(function (card) {
+                        card.style.setProperty('--toast-top', topOffset + 'px');
+                        topOffset += (card.offsetHeight || 64) + 10;
+                    });
+                }
+
+                function announce(text) {
+                    if (typeof document.ariaNotify === 'function') {
+                        try { document.ariaNotify(text); return; } catch (e) { }
+                    }
+                    if (ariaLive) {
+                        ariaLive.textContent = '';
+                        window.setTimeout(function () { ariaLive.textContent = text; }, 30);
+                    }
+                }
+
+                function dismissToast(toastEl, returnFocusEl) {
+                    if (!toastEl || toastEl.dataset.closing === '1') return;
+                    toastEl.dataset.closing = '1';
+                    const wasFocused = toastEl.contains(document.activeElement);
+                    window.setTimeout(function () {
+                        if (supportsPopover) {
+                            try { toastEl.hidePopover(); } catch (e) { }
+                        } else {
+                            toastEl.classList.remove('is-toast-open');
+                        }
+                        toastEl.remove();
+                        repositionPopovers();
+                        if (wasFocused) {
+                            const nextToastBtn = region.querySelector('.ps-toast-close');
+                            if (nextToastBtn) nextToastBtn.focus();
+                            else if (returnFocusEl && typeof returnFocusEl.focus === 'function') returnFocusEl.focus();
+                        }
+                    }, prefersReducedMotion ? 50 : 220);
+                }
+
+                return {
+                    show: function (opts) {
+                        if (!region) return;
+                        const priorFocus = document.activeElement;
+                        const o = opts || {};
+                        const card = document.createElement('div');
+                        card.className = 'ps-toast-card' + (o.type === 'error' ? ' is-error' : '');
+                        if (supportsPopover) card.setAttribute('popover', 'manual');
+
+                        if (o.image) {
+                            const img = document.createElement('img');
+                            img.src = o.image;
+                            img.alt = '';
+                            img.className = 'ps-toast-thumb';
+                            card.appendChild(img);
+                        } else {
+                            const iconWrap = document.createElement('div');
+                            iconWrap.className = 'd-inline-flex align-items-center justify-content-center rounded-3 flex-shrink-0';
+                            iconWrap.style.cssText = 'width:40px;height:40px;background:' + (o.type === 'error' ? 'rgba(244,63,94,0.22)' : 'rgba(16,185,129,0.22)');
+                            iconWrap.innerHTML = o.type === 'error'
+                                ? '<i class="fa-solid fa-triangle-exclamation text-danger fs-5" aria-hidden="true"></i>'
+                                : '<i class="fa-solid fa-circle-check text-success fs-5" aria-hidden="true"></i>';
+                            card.appendChild(iconWrap);
+                        }
+
+                        const textCol = document.createElement('div');
+                        textCol.className = 'flex-grow-1 min-w-0 small';
+                        const titleDiv = document.createElement('div');
+                        titleDiv.className = 'fw-bold text-white text-truncate';
+                        titleDiv.textContent = o.title || (o.type === 'error' ? 'Thông báo' : 'Thành công');
+                        const msgDiv = document.createElement('div');
+                        msgDiv.className = 'text-light opacity-75';
+                        msgDiv.style.fontSize = '0.78rem';
+                        msgDiv.textContent = o.message || '';
+                        textCol.appendChild(titleDiv);
+                        textCol.appendChild(msgDiv);
+
+                        if (o.actionLabel && typeof o.onAction === 'function') {
+                            const actBtn = document.createElement('button');
+                            actBtn.type = 'button';
+                            actBtn.className = 'btn btn-xs btn-info text-dark fw-bold rounded-pill px-2 py-0 mt-1';
+                            actBtn.style.fontSize = '0.73rem';
+                            actBtn.textContent = o.actionLabel;
+                            actBtn.addEventListener('click', function () {
+                                dismissToast(card, priorFocus);
+                                o.onAction();
+                            });
+                            textCol.appendChild(actBtn);
+                        }
+                        card.appendChild(textCol);
+
+                        const closeBtn = document.createElement('button');
+                        closeBtn.type = 'button';
+                        closeBtn.className = 'ps-toast-close';
+                        closeBtn.setAttribute('aria-label', 'Đóng thông báo');
+                        closeBtn.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
+                        closeBtn.addEventListener('click', function () { dismissToast(card, priorFocus); });
+                        card.appendChild(closeBtn);
+
+                        region.appendChild(card);
+                        if (supportsPopover) {
+                            try { card.showPopover(); } catch (e) { }
+                        } else {
+                            card.classList.add('is-toast-open');
+                        }
+                        repositionPopovers();
+                        announce((o.title ? o.title + '. ' : '') + (o.message || ''));
+
+                        let timerId = null;
+                        function scheduleHide() {
+                            clearTimeout(timerId);
+                            timerId = window.setTimeout(function () {
+                                if (card.contains(document.activeElement)) return;
+                                dismissToast(card, null);
+                            }, 4200);
+                        }
+                        card.addEventListener('mouseenter', function () { clearTimeout(timerId); });
+                        card.addEventListener('mouseleave', scheduleHide);
+                        card.addEventListener('focusin', function () { clearTimeout(timerId); });
+                        card.addEventListener('focusout', scheduleHide);
+                        scheduleHide();
+                    }
+                };
+            })();
+
+            window.PhoneStoreCart = (function () {
+                const drawer = document.getElementById('miniCartDrawer');
+                const openBtn = document.getElementById('headerCartBtn');
+                const closeBtn = document.getElementById('btnCloseMiniCart');
+                const qvDialog = document.getElementById('quickViewDialog');
+                const qvCloseBtn = document.getElementById('btnCloseQuickView');
+                let supportsDispTrans;
+
+                function canTransitionDisplay() {
+                    if (supportsDispTrans !== undefined) return supportsDispTrans;
+                    if (!window.CSS || !CSS.supports || !CSS.supports('transition-behavior', 'allow-discrete') || !document.body) {
+                        supportsDispTrans = false;
+                        return false;
+                    }
+                    const probe = document.createElement('div');
+                    probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block;';
+                    document.body.appendChild(probe);
+                    window.getComputedStyle(probe).display;
+                    probe.style.display = 'none';
+                    supportsDispTrans = window.getComputedStyle(probe).display === 'block';
+                    probe.remove();
+                    return supportsDispTrans;
+                }
+
+                function supportsTopLayerExit() {
+                    return !!(window.CSS && CSS.supports && CSS.supports('overlay', 'auto') && canTransitionDisplay());
+                }
+
+                function closeTopLayerDialog(dlg, onDone) {
+                    if (!dlg || !dlg.open) return;
+                    if (!supportsTopLayerExit()) {
+                        dlg.setAttribute('data-closing', '');
+                        const anims = typeof dlg.getAnimations === 'function' ? dlg.getAnimations({ subtree: true }) : [];
+                        if (anims.length > 0) {
+                            Promise.race([
+                                Promise.allSettled(anims.map(function (a) { return a.finished; })),
+                                new Promise(function (r) { window.setTimeout(r, 450); })
+                            ]).then(function () {
+                                if (!dlg.hasAttribute('data-closing')) return;
+                                dlg.removeAttribute('data-closing');
+                                dlg.close();
+                                if (onDone) onDone();
+                            });
+                            return;
+                        }
+                        dlg.removeAttribute('data-closing');
+                    }
+                    dlg.close();
+                    if (onDone) onDone();
+                }
+
+                function fmtVnd(n) {
+                    return Math.round(Number(n) || 0).toLocaleString('vi-VN') + ' ₫';
+                }
+
+                function esc(s) {
+                    return String(s || '')
+                        .replace(/&/g, '&amp;')
+                        .replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;')
+                        .replace(/"/g, '&quot;');
+                }
+
+                function renderDrawer(cart) {
+                    if (!cart) return;
+                    const count = Number(cart.tongSoLuong) || 0;
+                    const selectedQty = Number(cart.tongSoLuongDaChon) || 0;
+                    const selectedRows = Number(cart.soDongDaChon) || 0;
+                    $('#headerCartBadge').text(count);
+                    $('#drawerCartCount').text(count);
+
+                    const pct = Math.min(100, Math.max(0, Number(cart.freeShipPercent) || 0));
+                    $('#drawerFreeShipFill').css('width', pct + '%');
+                    $('#drawerFreeShipPct').text(pct + '%');
+                    if (pct >= 100 && selectedRows > 0) {
+                        $('#drawerFreeShipText').html('<i class="fa-solid fa-circle-check text-success me-1"></i>Đơn hàng đã đạt <strong>Miễn phí vận chuyển</strong>!');
+                    } else if (selectedRows === 0 && count > 0) {
+                        $('#drawerFreeShipText').html('<i class="fa-regular fa-square-check text-primary me-1"></i>Hãy tích chọn sản phẩm để tính FreeShip');
+                    } else {
+                        $('#drawerFreeShipText').html('<i class="fa-solid fa-truck-fast text-primary me-1"></i>Mua thêm <strong class="text-danger">' + fmtVnd(cart.conThieuFreeShip || 5000000) + '</strong> để FreeShip');
+                    }
+
+                    if (cart.maCodeKM) {
+                        $('#drawerActiveCode').text(cart.maCodeKM);
+                        $('#drawerDiscountAmount').text('-' + fmtVnd(cart.soTienGiam));
+                        $('#drawerVoucherBadgeWrap').removeClass('d-none').addClass('d-flex');
+                    } else {
+                        $('#drawerVoucherBadgeWrap').addClass('d-none').removeClass('d-flex');
+                    }
+
+                    $('#drawerGrandTotal').text(fmtVnd(cart.tongThanhToan));
+                    $('#btnDrawerCheckout')
+                        .toggleClass('disabled', selectedRows === 0)
+                        .attr('aria-disabled', selectedRows === 0 ? 'true' : 'false')
+                        .html(selectedRows > 0
+                            ? 'Tiến hành đặt hàng (' + selectedQty + ') <i class="fa-solid fa-arrow-right ms-1"></i>'
+                            : 'Chọn sản phẩm để đặt hàng');
+
+                    const items = cart.items || [];
+                    if (items.length === 0) {
+                        $('#miniCartBody').html(
+                            '<div class="text-center py-5">' +
+                                '<i class="fa-solid fa-cart-arrow-down display-3 text-muted mb-3 d-block"></i>' +
+                                '<h6 class="fw-bold text-dark">Giỏ hàng đang trống</h6>' +
+                                '<p class="small text-muted mb-3">Chọn ngay siêu phẩm điện thoại để trải nghiệm mua sắm không tải lại trang.</p>' +
+                                '<a href="@Url.Action("DanhSachSanPham", "CuaHang")" class="btn btn-primary btn-sm rounded-pill px-4 fw-bold">Khám phá sản phẩm</a>' +
+                            '</div>'
+                        );
+                        return;
+                    }
+
+                    let html = '';
+                    items.forEach(function (it) {
+                        const isChecked = it.duocChon !== false;
+                        html += '<div class="ps-drawer-item' + (isChecked ? '' : ' opacity-75') + '" data-masp="' + it.maSP + '">' +
+                            '<div class="form-check align-self-center flex-shrink-0 m-0">' +
+                                '<input type="checkbox" class="form-check-input js-drawer-select" data-masp="' + it.maSP + '" data-mau="' + esc(it.mauSacChon) + '" data-rom="' + esc(it.dungLuongChon) + '"' + (isChecked ? ' checked' : '') + ' aria-label="Chọn mua ' + esc(it.tenSP) + '" />' +
+                            '</div>' +
+                            '<img src="' + esc(it.hinhAnh) + '" alt="' + esc(it.tenSP) + '" class="ps-drawer-thumb" />' +
+                            '<div class="flex-grow-1 min-w-0">' +
+                                '<div class="d-flex justify-content-between align-items-start gap-2">' +
+                                    '<a href="' + esc(it.urlChiTiet) + '" class="fw-bold text-dark text-decoration-none small text-truncate d-block">' + esc(it.tenSP) + '</a>' +
+                                    '<button type="button" class="btn btn-link btn-sm p-0 text-danger js-drawer-remove" data-masp="' + it.maSP + '" data-mau="' + esc(it.mauSacChon) + '" data-rom="' + esc(it.dungLuongChon) + '" aria-label="Xóa ' + esc(it.tenSP) + '"><i class="fa-regular fa-trash-can"></i></button>' +
+                                '</div>' +
+                                '<div class="text-muted mb-2" style="font-size:0.75rem;">' + esc(it.mauSacChon) + ' • ' + esc(it.dungLuongChon) + '</div>' +
+                                '<div class="d-flex justify-content-between align-items-center gap-2">' +
+                                    '<div class="ps-qty-stepper">' +
+                                        '<button type="button" class="js-drawer-step" data-delta="-1" data-masp="' + it.maSP + '" data-mau="' + esc(it.mauSacChon) + '" data-rom="' + esc(it.dungLuongChon) + '" data-qty="' + it.soLuong + '" aria-label="Giảm số lượng">−</button>' +
+                                        '<span>' + it.soLuong + '</span>' +
+                                        '<button type="button" class="js-drawer-step" data-delta="1" data-masp="' + it.maSP + '" data-mau="' + esc(it.mauSacChon) + '" data-rom="' + esc(it.dungLuongChon) + '" data-qty="' + it.soLuong + '" aria-label="Tăng số lượng">+</button>' +
+                                    '</div>' +
+                                    '<span class="fw-bold text-danger small" style="font-variant-numeric:tabular-nums;">' + fmtVnd(it.thanhTien) + '</span>' +
+                                '</div>' +
+                            '</div>' +
+                        '</div>';
+                    });
+                    $('#miniCartBody').html(html);
+                }
+
+                function broadcastCart(cart) {
+                    renderDrawer(cart);
+                    window.dispatchEvent(new CustomEvent('cartUpdated', { detail: cart }));
+                }
+
+                function syncBadge(count, withFx) {
+                    const $badge = $('#headerCartBadge');
+                    $badge.text(Number(count) || 0);
+                    if (withFx && openBtn) {
+                        const rect = openBtn.getBoundingClientRect();
+                        window.PhoneStoreFX.burst(rect.left + rect.width * 0.72, rect.top + rect.height * 0.5);
+                        if (!prefersReducedMotion && window.gsap) {
+                            gsap.fromTo(openBtn, { scale: 1 }, { scale: 1.12, duration: 0.16, yoyo: true, repeat: 1, ease: 'power2.out' });
+                        }
+                    }
+                }
+
+                function flyToCart(sourceImgEl, onLand) {
+                    if (prefersReducedMotion || !sourceImgEl || !openBtn || !window.gsap) {
+                        if (onLand) onLand();
+                        return;
+                    }
+                    const sRect = sourceImgEl.getBoundingClientRect();
+                    const tRect = openBtn.getBoundingClientRect();
+                    if (sRect.width <= 0 || tRect.width <= 0) {
+                        if (onLand) onLand();
+                        return;
+                    }
+
+                    const clone = document.createElement('img');
+                    clone.src = sourceImgEl.currentSrc || sourceImgEl.src;
+                    clone.className = 'fly-cart-clone';
+                    clone.alt = '';
+                    const startSize = Math.min(82, Math.max(46, sRect.width * 0.55));
+                    clone.style.width = startSize + 'px';
+                    clone.style.height = startSize + 'px';
+                    clone.style.left = (sRect.left + sRect.width / 2 - startSize / 2) + 'px';
+                    clone.style.top = (sRect.top + sRect.height / 2 - startSize / 2) + 'px';
+                    document.body.appendChild(clone);
+
+                    const dx = (tRect.left + tRect.width / 2) - (sRect.left + sRect.width / 2);
+                    const dy = (tRect.top + tRect.height / 2) - (sRect.top + sRect.height / 2);
+                    gsap.timeline({
+                        onComplete: function () {
+                            clone.remove();
+                            if (onLand) onLand();
+                        }
+                    })
+                    .to(clone, { x: dx * 0.52, y: Math.min(dy * 0.45, -70), scale: 0.85, rotation: -10, duration: 0.28, ease: 'power2.out' })
+                    .to(clone, { x: dx, y: dy, scale: 0.25, opacity: 0.2, rotation: 12, duration: 0.34, ease: 'power2.in' });
+                }
+
+                function refreshDrawer() {
+                    return $.get('@Url.Action("LayGioHangJson", "GioHang")').then(function (res) {
+                        if (res && res.success && res.cart) {
+                            broadcastCart(res.cart);
+                        }
+                        return res;
+                    });
+                }
+
+                function openDrawer() {
+                    if (!drawer) return;
+                    drawer.removeAttribute('data-closing');
+                    if (!drawer.open) {
+                        drawer.showModal();
+                    }
+                    if (openBtn) openBtn.setAttribute('aria-expanded', 'true');
+                    refreshDrawer();
+                }
+
+                function closeDrawer() {
+                    if (!drawer || !drawer.open) return;
+                    closeTopLayerDialog(drawer, function () {
+                        if (openBtn) openBtn.setAttribute('aria-expanded', 'false');
+                    });
+                }
+
+                function openQuickView(maSP) {
+                    if (!qvDialog || !maSP) return;
+                    qvDialog.removeAttribute('data-closing');
+                    $('#qvTitle').text('Thông số nhanh sản phẩm');
+                    $('#quickViewBody').html('<div class="text-center text-muted py-5"><i class="fa-solid fa-spinner fa-spin me-2"></i>Đang tải từ Web API...</div>');
+                    if (!qvDialog.open) qvDialog.showModal();
+
+                    fetch('/api/SanPham/' + encodeURIComponent(maSP))
+                        .then(function (r) { return r.json(); })
+                        .then(function (p) {
+                            if (!p || !p.MaSP) {
+                                $('#quickViewBody').html('<div class="alert alert-warning mb-0">Không tải được thông tin sản phẩm.</div>');
+                                return;
+                            }
+                            $('#qvTitle').text(p.TenSP);
+                            const mauList = (p.MauSac || 'Mặc định').split(/[,;]/).map(function (s) { return s.trim(); }).filter(Boolean);
+                            const romList = Array.from(new Set([p.BoNhoTrong || '256 GB', '512 GB']));
+                            let mauOpts = mauList.map(function (m, idx) {
+                                return '<input type="radio" class="btn-check" name="qvMau" id="qvMau_' + idx + '" value="' + esc(m) + '"' + (idx === 0 ? ' checked' : '') + ' />' +
+                                    '<label class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold" for="qvMau_' + idx + '">' + esc(m) + '</label>';
+                            }).join('');
+                            let romOpts = romList.map(function (r, idx) {
+                                return '<input type="radio" class="btn-check" name="qvRom" id="qvRom_' + idx + '" value="' + esc(r) + '"' + (idx === 0 ? ' checked' : '') + ' />' +
+                                    '<label class="btn btn-sm btn-outline-dark rounded-pill px-3 fw-semibold" for="qvRom_' + idx + '">' + esc(p.RAM || '') + ' / ' + esc(r) + '</label>';
+                            }).join('');
+
+                            $('#quickViewBody').html(
+                                '<div class="row g-4 align-items-center">' +
+                                    '<div class="col-md-5 text-center">' +
+                                        '<div class="p-4 rounded-4 bg-light border">' +
+                                            '<img id="qvPreviewImg" src="' + esc(p.HinhAnh) + '" alt="' + esc(p.TenSP) + '" style="max-height:230px;max-width:100%;object-fit:contain;" />' +
+                                        '</div>' +
+                                    '</div>' +
+                                    '<div class="col-md-7">' +
+                                        '<div class="d-flex flex-wrap gap-2 mb-2">' +
+                                            '<span class="badge bg-primary-subtle text-primary">' + esc(p.TenTH) + '</span>' +
+                                            '<span class="badge bg-light text-dark border">' + esc(p.TenLoai) + '</span>' +
+                                            '<span class="badge bg-warning-subtle text-warning-emphasis"><i class="fa-solid fa-star me-1"></i>' + (p.DiemDanhGia || 5) + '</span>' +
+                                        '</div>' +
+                                        '<div class="d-flex align-items-baseline gap-2 mb-3">' +
+                                            '<span class="fs-3 fw-extrabold text-danger" style="font-family:\'Space Grotesk\',sans-serif;">' + fmtVnd(p.GiaBan) + '</span>' +
+                                            (p.GiaGoc > p.GiaBan ? '<span class="text-muted text-decoration-line-through small">' + fmtVnd(p.GiaGoc) + '</span>' : '') +
+                                        '</div>' +
+                                        '<div class="row g-2 small mb-3">' +
+                                            '<div class="col-6"><div class="p-2 rounded-3 bg-light border"><strong>Chip:</strong> ' + esc(p.ChipCPU || '-') + '</div></div>' +
+                                            '<div class="col-6"><div class="p-2 rounded-3 bg-light border"><strong>Màn hình:</strong> ' + esc(p.ManHinh || '-') + '</div></div>' +
+                                            '<div class="col-6"><div class="p-2 rounded-3 bg-light border"><strong>Pin:</strong> ' + esc(p.DungLuongPin || '-') + '</div></div>' +
+                                            '<div class="col-6"><div class="p-2 rounded-3 bg-light border"><strong>Tồn kho:</strong> ' + (p.SoLuongTon || 0) + ' máy</div></div>' +
+                                        '</div>' +
+                                        '<div class="mb-2 small fw-bold text-secondary">Màu sắc:</div>' +
+                                        '<div class="d-flex flex-wrap gap-1 mb-3">' + mauOpts + '</div>' +
+                                        '<div class="mb-2 small fw-bold text-secondary">Bộ nhớ:</div>' +
+                                        '<div class="d-flex flex-wrap gap-1 mb-3">' + romOpts + '</div>' +
+                                        '<div class="d-flex flex-wrap gap-2">' +
+                                            '<button type="button" id="btnQvAddCart" class="btn btn-primary rounded-pill px-4 fw-bold flex-grow-1"><i class="fa-solid fa-cart-plus me-1"></i>Thêm vào giỏ (AJAX)</button>' +
+                                            '<a href="/CuaHang/ChiTietSanPham/' + p.MaSP + '" class="btn btn-outline-secondary rounded-pill px-3 fw-semibold">Xem chi tiết</a>' +
+                                        '</div>' +
+                                    '</div>' +
+                                '</div>'
+                            );
+
+                            $('#btnQvAddCart').on('click', function () {
+                                const btnEl = this;
+                                const mau = $('input[name="qvMau"]:checked').val() || '';
+                                const rom = $('input[name="qvRom"]:checked').val() || '';
+                                window.PhoneStoreCart.add({
+                                    maSP: p.MaSP,
+                                    soLuong: 1,
+                                    mauSac: mau,
+                                    dungLuong: rom,
+                                    sourceImg: document.getElementById('qvPreviewImg'),
+                                    triggerBtn: btnEl,
+                                    onDone: function () {
+                                        closeTopLayerDialog(qvDialog);
+                                    }
+                                });
+                            });
+                        })
+                        .catch(function () {
+                            $('#quickViewBody').html('<div class="alert alert-danger mb-0">Không thể kết nối tới Web API sản phẩm.</div>');
+                        });
+                }
+
+                // Wire drawer & quick-view events
+                if (openBtn) openBtn.addEventListener('click', openDrawer);
+                if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
+                if (drawer) {
+                    drawer.addEventListener('click', function (e) {
+                        if (e.target === drawer) closeDrawer();
+                    });
+                    drawer.addEventListener('cancel', function (e) {
+                        if (e.cancelable) {
+                            e.preventDefault();
+                            closeDrawer();
+                        }
+                    });
+                }
+                if (qvCloseBtn) qvCloseBtn.addEventListener('click', function () { closeTopLayerDialog(qvDialog); });
+                if (qvDialog) {
+                    qvDialog.addEventListener('click', function (e) {
+                        if (e.target === qvDialog) closeTopLayerDialog(qvDialog);
+                    });
+                    qvDialog.addEventListener('cancel', function (e) {
+                        if (e.cancelable) {
+                            e.preventDefault();
+                            closeTopLayerDialog(qvDialog);
+                        }
+                    });
+                }
+
+                // Drawer internal AJAX controls
+                $(document).on('change', '.js-drawer-select', function () {
+                    const $cb = $(this);
+                    $.post('@Url.Action("ChonSanPhamGioHangAjax", "GioHang")', {
+                        maSP: $cb.data('masp'),
+                        mauSac: $cb.data('mau'),
+                        dungLuong: $cb.data('rom'),
+                        duocChon: this.checked
+                    }, function (res) {
+                        if (res && res.cart) broadcastCart(res.cart);
+                    });
+                });
+
+                $('#btnDrawerCheckout').on('click', function (e) {
+                    if ($(this).hasClass('disabled')) {
+                        e.preventDefault();
+                        window.PhoneStoreToast.show({
+                            title: 'Chưa chọn sản phẩm',
+                            message: 'Vui lòng tích chọn ít nhất 1 sản phẩm trước khi đặt hàng.',
+                            type: 'error'
+                        });
+                    }
+                });
+
+                $(document).on('click', '.js-drawer-step', function () {
+                    const $b = $(this);
+                    const cur = parseInt($b.data('qty'), 10) || 1;
+                    const delta = parseInt($b.data('delta'), 10) || 0;
+                    const nextQty = cur + delta;
+                    $.post('@Url.Action("CapNhatGioHangAjax", "GioHang")', {
+                        maSP: $b.data('masp'),
+                        mauSacCu: $b.data('mau'),
+                        dungLuongCu: $b.data('rom'),
+                        txtSoLuong: nextQty
+                    }, function (res) {
+                        if (res && res.cart) broadcastCart(res.cart);
+                        if (res && !res.success) {
+                            window.PhoneStoreToast.show({ title: 'Kho hàng giới hạn', message: res.message, type: 'error' });
+                        }
+                    });
+                });
+
+                $(document).on('click', '.js-drawer-remove', function () {
+                    const $b = $(this);
+                    $.post('@Url.Action("XoaGioHangAjax", "GioHang")', {
+                        maSP: $b.data('masp'),
+                        mauSac: $b.data('mau'),
+                        dungLuong: $b.data('rom')
+                    }, function (res) {
+                        if (res && res.cart) broadcastCart(res.cart);
+                        window.PhoneStoreToast.show({ title: 'Đã cập nhật giỏ hàng', message: res && res.message ? res.message : 'Đã xóa sản phẩm.' });
+                    });
+                });
+
+                $('#frmDrawerVoucher').on('submit', function (e) {
+                    e.preventDefault();
+                    const code = ($('#txtDrawerVoucher').val() || '').trim();
+                    const formEl = this;
+                    $.post('@Url.Action("ApDungKhuyenMaiAjax", "GioHang")', { maCode: code }, function (res) {
+                        if (res && res.cart) broadcastCart(res.cart);
+                        if (res && res.success && window.PixelFX) {
+                            const r = formEl.getBoundingClientRect();
+                            window.PixelFX.play('voucherSpark', r.left + r.width / 2, r.top);
+                        }
+                        window.PhoneStoreToast.show({
+                            title: res && res.success ? 'Áp dụng voucher thành công' : 'Mã chưa hợp lệ',
+                            message: res ? res.message : '',
+                            type: res && res.success ? 'success' : 'error'
+                        });
+                    });
+                });
+
+                $('#btnDrawerRemoveVoucher').on('click', function () {
+                    $.post('@Url.Action("GoBoKhuyenMaiAjax", "GioHang")', function (res) {
+                        if (res && res.cart) broadcastCart(res.cart);
+                        window.PhoneStoreToast.show({ title: 'Đã gỡ mã giảm giá', message: res ? res.message : '' });
+                    });
+                });
+
+                const api = {
+                    openDrawer: openDrawer,
+                    closeDrawer: closeDrawer,
+                    openQuickView: openQuickView,
+                    refreshDrawer: refreshDrawer,
+                    broadcastCart: broadcastCart,
+                    add: function (opts) {
+                        const o = opts || {};
+                        const btn = o.triggerBtn;
+                        let originalHtml = '';
+                        if (btn) {
+                            originalHtml = btn.innerHTML;
+                            btn.disabled = true;
+                            btn.classList.add('disabled');
+                            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i>Đang thêm...';
+                        }
+
+                        return $.post('@Url.Action("ThemGioHangAjax", "GioHang")', {
+                            maSP: o.maSP,
+                            soLuong: o.soLuong || 1,
+                            mauSac: o.mauSac || '',
+                            dungLuong: o.dungLuong || ''
+                        }).done(function (res) {
+                            if (btn) {
+                                btn.disabled = false;
+                                btn.classList.remove('disabled');
+                                if (res && res.success) {
+                                    btn.innerHTML = '<i class="fa-solid fa-check me-1"></i>Đã thêm!';
+                                    window.setTimeout(function () { btn.innerHTML = originalHtml; }, 1400);
+                                } else {
+                                    btn.innerHTML = originalHtml;
+                                }
+                            }
+
+                            if (!res || !res.success) {
+                                window.PhoneStoreToast.show({
+                                    title: 'Không thể thêm vào giỏ',
+                                    message: (res && res.message) || 'Vui lòng thử lại.',
+                                    type: 'error'
+                                });
+                                return;
+                            }
+
+                            broadcastCart(res.cart);
+                            const imgEl = o.sourceImg || (btn ? btn.closest('.phone-card')?.querySelector('img') : null);
+                            flyToCart(imgEl, function () {
+                                syncBadge(res.cart ? res.cart.tongSoLuong : 0, true);
+                            });
+
+                            window.PhoneStoreToast.show({
+                                title: 'Đã thêm vào giỏ hàng',
+                                message: res.message,
+                                image: res.addedItem ? res.addedItem.hinhAnh : null,
+                                actionLabel: 'Mở giỏ nhanh',
+                                onAction: openDrawer
+                            });
+
+                            if (o.openDrawer) openDrawer();
+                            if (typeof o.onDone === 'function') o.onDone(res);
+                        }).fail(function () {
+                            if (btn) {
+                                btn.disabled = false;
+                                btn.classList.remove('disabled');
+                                btn.innerHTML = originalHtml;
+                            }
+                            window.PhoneStoreToast.show({
+                                title: 'Lỗi kết nối',
+                                message: 'Không thể thêm sản phẩm lúc này.',
+                                type: 'error'
+                            });
+                        });
+                    }
+                };
+
+                // Delegated interceptors for zero-reload Add to Cart & Quick View across the entire site
+                $(document).on('click', 'a.js-ajax-add-cart, button.js-ajax-add-cart, a[href*="/GioHang/ThemGioHang"]', function (e) {
+                    const el = this;
+                    const href = el.getAttribute('href') || '';
+                    if (href.indexOf('muaNgay=true') >= 0) return;
+                    if (el.dataset.noAjax === '1') return;
+
+                    let maSP = parseInt(el.dataset.masp, 10);
+                    let mauSac = el.dataset.mau || '';
+                    let dungLuong = el.dataset.rom || '';
+                    let soLuong = parseInt(el.dataset.qty, 10) || 1;
+
+                    if ((!maSP || isNaN(maSP)) && href) {
+                        try {
+                            const url = new URL(href, window.location.origin);
+                            maSP = parseInt(url.searchParams.get('maSP'), 10);
+                            if (!mauSac) mauSac = url.searchParams.get('mauSac') || '';
+                            if (!dungLuong) dungLuong = url.searchParams.get('dungLuong') || '';
+                            const qsQty = parseInt(url.searchParams.get('soLuong'), 10);
+                            if (!isNaN(qsQty) && qsQty > 0) soLuong = qsQty;
+                        } catch (err) { }
+                    }
+
+                    if (!maSP || isNaN(maSP)) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+
+                    const card = el.closest('.phone-card') || el.closest('.live-search-item');
+                    const imgEl = card ? card.querySelector('img') : null;
+                    api.add({
+                        maSP: maSP,
+                        soLuong: soLuong,
+                        mauSac: mauSac,
+                        dungLuong: dungLuong,
+                        sourceImg: imgEl,
+                        triggerBtn: el
+                    });
+                });
+
+                $(document).on('click', '.js-quick-view', function (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const maSP = parseInt($(this).data('masp'), 10);
+                    if (maSP) openQuickView(maSP);
+                });
+
+                return api;
+            })();
+
+            // 5. AI Chatbot Assistant
+            const $win = $('#aiChatWindow');
+            const $msgs = $('#aiChatMessages');
+            const $input = $('#txtAICauHoi');
+
+            $('#btnToggleAIChat').on('click', function () {
+                $win.toggleClass('open');
+                if ($win.hasClass('open')) $input.focus();
+            });
+            $('#btnCloseAIChat').on('click', function () {
+                $win.removeClass('open');
+            });
+
+            function sendQuestion(q) {
+                if (!q || !q.trim()) return;
+                $msgs.append($('<div class="ai-msg-bubble ai-msg-user"></div>').text(q));
+                $input.val('');
+                const $loading = $('<div class="ai-msg-bubble ai-msg-bot text-muted"><i class="fa-solid fa-spinner fa-spin me-1"></i>Đang phân tích dữ liệu...</div>');
+                $msgs.append($loading);
+                $msgs.scrollTop($msgs[0].scrollHeight);
+
+                $.post('@Url.Action("TuVanAI", "ChatAI")', { cauHoi: q }, function (res) {
+                    $loading.remove();
+                    if (res && res.reply) {
+                        let formatted = res.reply
+                            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                            .replace(/`(.*?)`/g, '<code class="text-danger fw-bold">$1</code>')
+                            .replace(/\n/g, '<br/>');
+                        let $botMsg = $('<div class="ai-msg-bubble ai-msg-bot"></div>').html(formatted);
+                        if (res.suggestedProducts && res.suggestedProducts.length > 0) {
+                            let $cards = $('<div class="mt-2 pt-2 border-top"></div>');
+                            res.suggestedProducts.forEach(function (p) {
+                                $cards.append(
+                                    `<a href="${p.url}" class="d-flex align-items-center gap-2 p-2 mb-1 rounded border text-decoration-none bg-light">` +
+                                    `<img src="${p.hinhAnh}" style="width:40px;height:40px;object-fit:contain;" />` +
+                                    `<div class="small"><div class="fw-bold text-dark">${p.tenSP}</div><div class="text-danger fw-bold">${p.giaBan} <span class="text-muted fw-normal">(${p.ramRom})</span></div></div>` +
+                                    `</a>`
+                                );
+                            });
+                            $botMsg.append($cards);
+                        }
+                        $msgs.append($botMsg);
+                    } else {
+                        $msgs.append('<div class="ai-msg-bubble ai-msg-bot">Xin lỗi, bạn vui lòng thử lại nhé!</div>');
+                    }
+                    $msgs.scrollTop($msgs[0].scrollHeight);
+                });
+            }
+
+            $('#btnSendAI').on('click', function () { sendQuestion($input.val()); });
+            $input.on('keypress', function (e) { if (e.which === 13) sendQuestion($input.val()); });
+            $('.quick-ai-btn').on('click', function () { sendQuestion($(this).data('q')); });
+
+            // 6. Instant Live Search Autocomplete (Rubric: tìm kiếm 0.25đ)
+            const $searchInput = $('#mainSearchInput');
+            const $searchResults = $('#liveSearchResults');
+            let searchDebounceTimer = null;
+
+            $searchInput.on('input', function () {
+                const kw = $(this).val().trim();
+                clearTimeout(searchDebounceTimer);
+                if (kw.length < 2) {
+                    $searchResults.addClass('d-none').empty();
+                    return;
+                }
+                searchDebounceTimer = setTimeout(function () {
+                    $.get('@Url.Action("TimKiemAjax", "CuaHang")', { tuKhoa: kw }, function (res) {
+                        if (res && res.success && res.items && res.items.length > 0) {
+                            let html = '<div class="small fw-bold text-muted px-2 py-1 border-bottom mb-1"><i class="fa-solid fa-bolt text-warning me-1"></i>Gợi ý sản phẩm phù hợp:</div>';
+                            res.items.forEach(function (item) {
+                                html += '<div class="live-search-item justify-content-between">' +
+                                        '<a href="' + item.url + '" class="d-flex align-items-center gap-2 text-decoration-none text-dark flex-grow-1 min-w-0">' +
+                                            '<img src="' + item.hinhAnh + '" class="live-search-thumb" alt="' + item.tenSP + '" onerror="this.src=\'/Images/product/iphone-16-pro-max.png\'" />' +
+                                            '<div class="live-search-info">' +
+                                                '<div class="live-search-title">' + item.tenSP + '</div>' +
+                                                '<div class="live-search-meta">' +
+                                                    '<span class="live-search-price">' + item.giaBan + '</span>' +
+                                                    '<span class="live-search-badge">' + item.hang + '</span>' +
+                                                '</div>' +
+                                            '</div>' +
+                                        '</a>' +
+                                        '<button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2 py-1 fw-bold js-ajax-add-cart flex-shrink-0" data-masp="' + item.maSP + '" title="Thêm nhanh vào giỏ (AJAX)"><i class="fa-solid fa-cart-plus"></i></button>' +
+                                        '</div>';
+                            });
+                            html += '<div class="border-top pt-2 mt-1 text-center">' +
+                                    '<a href="@Url.Action("DanhSachSanPham", "CuaHang")?tuKhoa=' + encodeURIComponent(kw) + '" class="btn btn-sm btn-link text-primary fw-bold text-decoration-none">' +
+                                    'Xem tất cả kết quả cho "' + kw + '" &rarr;' +
+                                    '</a>' +
+                                    '</div>';
+                            $searchResults.html(html).removeClass('d-none');
+                        } else {
+                            $searchResults.html('<div class="p-3 text-center text-muted small"><i class="fa-regular fa-face-frown me-1"></i>Không tìm thấy điện thoại nào khớp với từ khóa</div>').removeClass('d-none');
+                        }
+                    });
+                }, 180);
+            });
+
+            $(document).on('click', function (e) {
+                if (!$(e.target).closest('.header-search-form').length) {
+                    $searchResults.addClass('d-none');
+                }
+            });
+
+            $searchInput.on('focus', function () {
+                if ($(this).val().trim().length >= 2 && $searchResults.children().length > 0) {
+                    $searchResults.removeClass('d-none');
+                }
+            });
+
+            // =================================================================
+            // 7. VÒNG QUAY MAY MẮN (GSAP + Canvas 2D + Web Audio Synthesizer)
+            // =================================================================
+            const wheelCanvas = document.getElementById('wheelCanvas');
+            const $btnSpin = $('#btnSpinWheel');
+            const $btnOpenSpin = $('#btnOpenLuckySpin');
+            const $ticker = $('#wheelTicker');
+            const $ledRing = $('#wheelLedRing');
+            const $winnerCard = $('#winnerResultCard');
+            const $turnsCount = $('#spinTurnsCount');
+            const $spinAgainTurns = $('#spinAgainTurns');
+            const $userVoucherCount = $('#userVoucherCount');
+            const $voucherHistoryList = $('#voucherHistoryList');
+
+            // Danh sách sectors nạp động thời gian thực từ CSDL SQL Server (KhuyenMai)
+            let sectors = [
+                { code: 'LUCKYSPIN10', label: 'GIẢM 10%', sub: 'Quà may mắn', color1: '#0284c7', color2: '#0369a1', icon: '🎁', desc: 'Giảm 10% cho đơn từ 5.000.000₫' },
+                { code: 'LUCKYSPIN50K', label: '50.000 ₫', sub: 'Voucher Độc Quyền', color1: '#7c3aed', color2: '#6d28d9', icon: '🎫', desc: 'Giảm 50.000₫ cho đơn từ 2.000.000₫' },
+                { code: 'FREESHIP', label: 'FREESHIP', sub: 'Toàn Quốc 30K', color1: '#059669', color2: '#047857', icon: '🚀', desc: 'Miễn phí giao hàng hỏa tốc toàn quốc (giảm 30K)' },
+                { code: 'LUCKYSPIN200K', label: '200.000 ₫', sub: 'Voucher Vàng', color1: '#d97706', color2: '#b45309', icon: '💰', desc: 'Giảm 200.000₫ cho đơn từ 10.000.000₫' },
+                { code: 'LUCKYSPIN500K', label: 'JACKPOT 500K', sub: 'Đặc Quyền Flagship', color1: '#e11d48', color2: '#be123c', icon: '👑', desc: 'Giảm ngay 500.000₫ cho đơn hàng từ 15.000.000₫' },
+                { code: 'LUCKYSPIN100K', label: '100.000 ₫', sub: 'Voucher Bạc', color1: '#2563eb', color2: '#1d4ed8', icon: '⚡', desc: 'Giảm 100.000₫ cho đơn từ 5.000.000₫' },
+                { code: 'MAYMAN', label: '+1 LƯỢT QUAY', sub: 'Thêm cơ hội', color1: '#475569', color2: '#334155', icon: '🔄', desc: 'Bạn nhận thêm 1 lượt quay may mắn miễn phí!' },
+                { code: 'SINHVIEN', label: 'SINH VIÊN 5%', sub: 'Ưu đãi học đường', color1: '#db2777', color2: '#be185d', icon: '🎓', desc: 'Giảm 5% cho đơn từ 3.000.000₫' }
+            ];
+
+            let numSectors = sectors.length;
+            let arc = (2 * Math.PI) / numSectors;
+
+            // Hàm đồng bộ tức thì khuyến mãi từ CSDL khi Admin thêm/sửa khuyến mãi
+            function syncVouchersFromDatabase(callback) {
+                $.get('@Url.Action("LayDanhSachVoucherVongQuay", "CuaHang")', function (res) {
+                    if (res && res.success && res.sectors && res.sectors.length >= 4) {
+                        sectors = res.sectors;
+                        numSectors = sectors.length;
+                        arc = (2 * Math.PI) / numSectors;
+                        drawWheel(currentRotation);
+                    }
+                    if (callback) callback();
+                }).fail(function () {
+                    if (callback) callback();
+                });
+            }
+
+            syncVouchersFromDatabase();
+            let currentRotation = 0;
+            let isSpinning = false;
+            let remainingTurns = parseInt(localStorage.getItem('phoneStore_spinTurns') || '3', 10);
+            let wheelSoundMuted = false;
+
+            // Thiết lập 24 bóng đèn LED chaser viền ngoài
+            if ($ledRing.length) {
+                $ledRing.empty();
+                const totalLeds = 24;
+                for (let i = 0; i < totalLeds; i++) {
+                    const angle = (i / totalLeds) * (2 * Math.PI);
+                    const radiusPercent = 48.5;
+                    const x = 50 + radiusPercent * Math.cos(angle);
+                    const y = 50 + radiusPercent * Math.sin(angle);
+                    $ledRing.append('<div class="wheel-led-bulb" id="led_' + i + '" style="left:' + x + '%; top:' + y + '%;"></div>');
+                }
+            }
+
+            // Bộ tạo âm thanh Web Audio API (hoàn toàn tự sinh, không cần file mp3 ngoài)
+            const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
+            let wheelAudioCtx = null;
+
+            function playMechanicalTick() {
+                if (wheelSoundMuted || !AudioCtxClass) return;
+                try {
+                    if (!wheelAudioCtx) wheelAudioCtx = new AudioCtxClass();
+                    if (wheelAudioCtx.state === 'suspended') wheelAudioCtx.resume();
+                    const osc = wheelAudioCtx.createOscillator();
+                    const gain = wheelAudioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(750 + Math.random() * 200, wheelAudioCtx.currentTime);
+                    gain.gain.setValueAtTime(0.08, wheelAudioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, wheelAudioCtx.currentTime + 0.04);
+                    osc.connect(gain);
+                    gain.connect(wheelAudioCtx.destination);
+                    osc.start();
+                    osc.stop(wheelAudioCtx.currentTime + 0.04);
+                } catch(e) {}
+            }
+
+            function playFanfareWin() {
+                if (wheelSoundMuted || !AudioCtxClass) return;
+                try {
+                    if (!wheelAudioCtx) wheelAudioCtx = new AudioCtxClass();
+                    if (wheelAudioCtx.state === 'suspended') wheelAudioCtx.resume();
+                    const chords = [523.25, 659.25, 783.99, 1046.50];
+                    chords.forEach(function (freq, i) {
+                        const osc = wheelAudioCtx.createOscillator();
+                        const gain = wheelAudioCtx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(freq, wheelAudioCtx.currentTime + i * 0.11);
+                        gain.gain.setValueAtTime(0.12, wheelAudioCtx.currentTime + i * 0.11);
+                        gain.gain.exponentialRampToValueAtTime(0.001, wheelAudioCtx.currentTime + i * 0.11 + 0.35);
+                        osc.connect(gain);
+                        gain.connect(wheelAudioCtx.destination);
+                        osc.start(wheelAudioCtx.currentTime + i * 0.11);
+                        osc.stop(wheelAudioCtx.currentTime + i * 0.11 + 0.35);
+                    });
+                } catch(e) {}
+            }
+
+            // Vẽ Canvas Vòng Quay
+            function drawWheel(rotDeg) {
+                if (!wheelCanvas) return;
+                const ctx = wheelCanvas.getContext('2d');
+                const width = wheelCanvas.width;
+                const height = wheelCanvas.height;
+                const cx = width / 2;
+                const cy = height / 2;
+                const radius = cx - 8;
+
+                ctx.clearRect(0, 0, width, height);
+                const rotRad = (rotDeg * Math.PI) / 180;
+
+                for (let i = 0; i < numSectors; i++) {
+                    const startAngle = rotRad + i * arc;
+                    const endAngle = startAngle + arc;
+
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.moveTo(cx, cy);
+                    ctx.arc(cx, cy, radius, startAngle, endAngle);
+                    ctx.closePath();
+
+                    const grad = ctx.createRadialGradient(cx, cy, 20, cx, cy, radius);
+                    grad.addColorStop(0, '#ffffff');
+                    grad.addColorStop(0.25, sectors[i].color1);
+                    grad.addColorStop(1, sectors[i].color2);
+                    ctx.fillStyle = grad;
+                    ctx.fill();
+
+                    ctx.lineWidth = 2.5;
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.stroke();
+
+                    // Text & Icon
+                    const midAngle = startAngle + arc / 2;
+                    ctx.translate(cx, cy);
+                    ctx.rotate(midAngle);
+
+                    ctx.textAlign = 'right';
+                    ctx.fillStyle = '#ffffff';
+                    ctx.shadowColor = 'rgba(0, 0, 0, 0.7)';
+                    ctx.shadowBlur = 6;
+
+                    ctx.font = 'bold 15px "Plus Jakarta Sans", sans-serif';
+                    ctx.fillText(sectors[i].label, radius - 24, 0);
+
+                    ctx.font = 'bold 9px "Plus Jakarta Sans", sans-serif';
+                    ctx.fillStyle = '#fef08a';
+                    ctx.fillText(sectors[i].sub, radius - 24, 14);
+
+                    ctx.font = '16px serif';
+                    ctx.fillText(sectors[i].icon, radius - 8, -4);
+
+                    ctx.restore();
+                }
+
+                // Viền vàng ngoài cùng
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(cx, cy, radius, 0, 2 * Math.PI);
+                ctx.lineWidth = 6;
+                ctx.strokeStyle = '#fbbf24';
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            drawWheel(0);
+            updateTurnsDisplay();
+            renderVoucherHistory();
+
+            function updateTurnsDisplay() {
+                $turnsCount.text(remainingTurns);
+                $spinAgainTurns.text(Math.max(0, remainingTurns));
+                localStorage.setItem('phoneStore_spinTurns', remainingTurns.toString());
+                if (remainingTurns <= 0) {
+                    $btnSpin.prop('disabled', true).addClass('opacity-50');
+                } else {
+                    $btnSpin.prop('disabled', false).removeClass('opacity-50');
+                }
+            }
+
+            // Khởi chạy vòng quay với GSAP
+            function spinTheWheel() {
+                if (isSpinning || remainingTurns <= 0) return;
+                isSpinning = true;
+                $btnSpin.prop('disabled', true);
+                $winnerCard.addClass('d-none');
+
+                remainingTurns--;
+                updateTurnsDisplay();
+
+                // Xác suất trúng thưởng ưu tiên voucher giá trị cao
+                const weights = [18, 20, 16, 12, 6, 14, 10, 4];
+                const randVal = Math.random() * 100;
+                let cumulative = 0;
+                let winIndex = 0;
+                for (let i = 0; i < weights.length; i++) {
+                    cumulative += weights[i];
+                    if (randVal <= cumulative) {
+                        winIndex = i;
+                        break;
+                    }
+                }
+
+                // Kim chỉ ở vị trí đỉnh trên (270 độ / -90 độ)
+                const sectorCenterDeg = winIndex * 45 + 22.5;
+                const extraSpins = 6 * 360;
+                let targetNorm = (270 - sectorCenterDeg) % 360;
+                if (targetNorm < 0) targetNorm += 360;
+
+                const startNorm = currentRotation % 360;
+                let diff = targetNorm - startNorm;
+                if (diff < 0) diff += 360;
+                const totalTargetRotation = currentRotation + extraSpins + diff;
+
+                let lastSectorTick = -1;
+                const wheelState = { rot: currentRotation };
+
+                // Hiệu ứng GSAP Power4.out giảm tốc cơ học chân thực
+                gsap.to(wheelState, {
+                    rot: totalTargetRotation,
+                    duration: 5.4,
+                    ease: "power4.out",
+                    onUpdate: function () {
+                        currentRotation = wheelState.rot;
+                        drawWheel(currentRotation);
+
+                        const curNorm = (360 - (currentRotation % 360) + 270) % 360;
+                        const curSector = Math.floor(curNorm / 45);
+
+                        if (curSector !== lastSectorTick) {
+                            lastSectorTick = curSector;
+                            playMechanicalTick();
+
+                            if ($ticker.length) {
+                                gsap.fromTo($ticker,
+                                    { rotate: -15 },
+                                    { rotate: 0, duration: 0.08, ease: "back.out(2)" }
+                                );
+                            }
+                        }
+
+                        const ledIndex = Math.floor((currentRotation / 15) % 24);
+                        $('.wheel-led-bulb').removeClass('active');
+                        $('#led_' + ledIndex).addClass('active');
+                        $('#led_' + ((ledIndex + 6) % 24)).addClass('active');
+                        $('#led_' + ((ledIndex + 12) % 24)).addClass('active');
+                        $('#led_' + ((ledIndex + 18) % 24)).addClass('active');
+                    },
+                    onComplete: function () {
+                        isSpinning = false;
+                        $btnSpin.prop('disabled', remainingTurns <= 0);
+                        $('.wheel-led-bulb').addClass('active');
+
+                        const wonPrize = sectors[winIndex];
+
+                        if (wonPrize.code === 'MAYMAN') {
+                            remainingTurns += 2;
+                            updateTurnsDisplay();
+                        } else {
+                            saveVoucherToHistory(wonPrize);
+                        }
+
+                        playFanfareWin();
+                        if (window.PixelFX) {
+                            window.PixelFX.play('levelUpAura', window.innerWidth / 2, window.innerHeight * 0.55);
+                        }
+
+                        // Pháo hoa ăn mừng Canvas Confetti
+                        if (window.confetti) {
+                            window.confetti({
+                                particleCount: 130,
+                                spread: 85,
+                                origin: { y: 0.62 },
+                                colors: ['#fbbf24', '#e11d48', '#38bdf8', '#a855f7', '#ffffff']
+                            });
+                            setTimeout(function () {
+                                window.confetti({
+                                    particleCount: 70,
+                                    angle: 60,
+                                    spread: 55,
+                                    origin: { x: 0.2, y: 0.65 }
+                                });
+                                window.confetti({
+                                    particleCount: 70,
+                                    angle: 120,
+                                    spread: 55,
+                                    origin: { x: 0.8, y: 0.65 }
+                                });
+                            }, 250);
+                        }
+
+                        $('#winPrizeName').html(wonPrize.icon + ' ' + wonPrize.label + ' - ' + wonPrize.sub);
+                        $('#winVoucherCode').text(wonPrize.code);
+                        $('#winPrizeDesc').text(wonPrize.desc);
+                        $winnerCard.removeClass('d-none');
+
+                        gsap.fromTo($winnerCard,
+                            { scale: 0.82, opacity: 0, y: 20 },
+                            { scale: 1, opacity: 1, y: 0, duration: 0.45, ease: "back.out(1.7)" }
+                        );
+                    }
+                });
+            }
+
+            function saveVoucherToHistory(prize) {
+                let list = JSON.parse(localStorage.getItem('phoneStore_vouchers') || '[]');
+                const exists = list.some(v => v.code === prize.code);
+                if (!exists) {
+                    list.unshift({
+                        code: prize.code,
+                        label: prize.label,
+                        sub: prize.sub,
+                        desc: prize.desc,
+                        icon: prize.icon,
+                        date: new Date().toLocaleDateString('vi-VN')
+                    });
+                    localStorage.setItem('phoneStore_vouchers', JSON.stringify(list));
+                }
+                renderVoucherHistory();
+            }
+
+            function renderVoucherHistory() {
+                let list = JSON.parse(localStorage.getItem('phoneStore_vouchers') || '[]');
+                $userVoucherCount.text(list.length);
+
+                if (!list.length) {
+                    $voucherHistoryList.html('<div class="text-muted small py-4"><i class="fa-solid fa-gift me-2 text-warning fs-3 d-block mb-2"></i>Bạn chưa có voucher nào trong kho. Hãy bấm "Vòng Quay May Mắn" để rinh ngay ưu đãi nhé!</div>');
+                    return;
+                }
+
+                let html = '';
+                list.forEach(function (v) {
+                    html += '<div class="voucher-hist-item">' +
+                            '<div class="text-start">' +
+                            '<div class="fw-bold text-white small">' + v.icon + ' ' + v.label + ' - ' + v.sub + '</div>' +
+                            '<div class="text-light opacity-75" style="font-size:0.78rem;">' + v.desc + '</div>' +
+                            '<span class="badge bg-secondary-subtle text-light small mt-1" style="font-size:0.7rem;">Ngày nhận: ' + v.date + '</span>' +
+                            '</div>' +
+                            '<div class="text-end flex-shrink-0">' +
+                            '<code class="fw-bold text-warning d-block mb-1 fs-6">' + v.code + '</code>' +
+                            '<button type="button" class="btn btn-xs btn-outline-warning rounded-pill py-1 px-3 btn-copy-history" data-code="' + v.code + '">' +
+                            '<i class="fa-solid fa-copy me-1"></i>Chép mã' +
+                            '</button>' +
+                            '</div>' +
+                            '</div>';
+                });
+                $voucherHistoryList.html(html);
+            }
+
+            $btnSpin.on('click', spinTheWheel);
+            $('#btnSpinAgain').on('click', function () {
+                $winnerCard.addClass('d-none');
+                spinTheWheel();
+            });
+
+            $btnOpenSpin.on('click', function () {
+                syncVouchersFromDatabase(function () {
+                    const modalEl = document.getElementById('luckySpinModal');
+                    if (modalEl && window.bootstrap) {
+                        const bsModal = new bootstrap.Modal(modalEl);
+                        bsModal.show();
+                    }
+                });
+            });
+
+            $('#btnToggleWheelSound').on('click', function () {
+                wheelSoundMuted = !wheelSoundMuted;
+                $('#wheelSoundIcon').toggleClass('fa-volume-high', !wheelSoundMuted).toggleClass('fa-volume-xmark', wheelSoundMuted);
+                $(this).toggleClass('btn-danger', wheelSoundMuted).toggleClass('btn-outline-light', !wheelSoundMuted);
+            });
+
+            $(document).on('click', '#btnCopyWinCode, .btn-copy-history', function () {
+                const code = $(this).data('code') || $('#winVoucherCode').text();
+                navigator.clipboard.writeText(code);
+                const $btn = $(this);
+                const originalHtml = $btn.html();
+                $btn.html('<i class="fa-solid fa-check me-1"></i>Đã chép!');
+                setTimeout(function () {
+                    $btn.html(originalHtml);
+                }, 1800);
+            });
+
+            // =================================================================
+            // 8. ANTIGRAVITY SPRITE-CACHED PARTICLE ENGINE (antigravity-pattern)
+            // =================================================================
+            const agCanvases = document.querySelectorAll('canvas.antigravity-canvas');
+            if (agCanvases.length > 0) {
+                const agSpriteCache = {};
+
+                function getAgSprite(color, shapeType) {
+                    const key = color + '-' + shapeType;
+                    if (agSpriteCache[key]) return agSpriteCache[key];
+
+                    const size = 64;
+                    const center = size / 2;
+                    const drawSize = 30;
+
+                    const off = document.createElement('canvas');
+                    off.width = size;
+                    off.height = size;
+                    const cx = off.getContext('2d');
+
+                    cx.shadowColor = 'rgba(15, 23, 42, 0.12)';
+                    cx.shadowBlur = 12;
+                    cx.shadowOffsetX = 4;
+                    cx.shadowOffsetY = 4;
+                    cx.fillStyle = color;
+
+                    cx.translate(center, center);
+                    cx.beginPath();
+                    if (shapeType === 0) {
+                        cx.arc(0, 0, drawSize / 2, 0, Math.PI * 2);
+                    } else if (shapeType === 1) {
+                        cx.rect(-drawSize / 2, -drawSize / 2, drawSize, drawSize);
+                    } else {
+                        cx.moveTo(0, -drawSize / 2);
+                        cx.lineTo(drawSize / 2, drawSize / 2);
+                        cx.lineTo(-drawSize / 2, drawSize / 2);
+                        cx.closePath();
+                    }
+                    cx.fill();
+
+                    agSpriteCache[key] = off;
+                    return off;
+                }
+
+                let agPointerClientX = -9999;
+                let agPointerClientY = -9999;
+
+                window.addEventListener('pointermove', function (e) {
+                    agPointerClientX = e.clientX;
+                    agPointerClientY = e.clientY;
+                }, { passive: true });
+
+                window.addEventListener('touchmove', function (e) {
+                    if (e.touches && e.touches.length > 0) {
+                        agPointerClientX = e.touches[0].clientX;
+                        agPointerClientY = e.touches[0].clientY;
+                    }
+                }, { passive: true });
+
+                window.addEventListener('pointerleave', function () {
+                    agPointerClientX = -9999;
+                    agPointerClientY = -9999;
+                });
+
+                function initAntigravityCanvas(canvas) {
+                    const ctx = canvas.getContext('2d', {
+                        alpha: true,
+                        desynchronized: true,
+                        willReadFrequently: false
+                    });
+                    if (!ctx) return;
+
+                    const colorsAttr = canvas.getAttribute('data-ag-colors');
+                    const cfg = {
+                        particleCount: parseInt(canvas.getAttribute('data-ag-count'), 10) || 45,
+                        speedFactor: parseFloat(canvas.getAttribute('data-ag-speed')) || 0.8,
+                        gravity: parseFloat(canvas.getAttribute('data-ag-gravity') || '-0.05'),
+                        shape: canvas.getAttribute('data-ag-shape') || 'mixed',
+                        usePattern: canvas.getAttribute('data-ag-pattern') === 'true',
+                        colors: colorsAttr
+                            ? colorsAttr.split(',').map(function (c) { return c.trim(); }).filter(Boolean)
+                            : ['#2563eb', '#10b981', '#f59e0b', '#ec4899', '#38bdf8', '#a855f7'],
+                        interactionRadius: 140,
+                        friction: 0.96
+                    };
+
+                    const canvasOpacity = parseFloat(canvas.getAttribute('data-ag-opacity'));
+                    if (!isNaN(canvasOpacity)) {
+                        canvas.style.opacity = String(canvasOpacity);
+                    }
+
+                    let width = 0;
+                    let height = 0;
+                    let isVisible = true;
+                    let rafId = null;
+
+                    function AgParticle(index) {
+                        this.index = index;
+                        this.x = 0;
+                        this.y = 0;
+                        this.vx = 0;
+                        this.vy = 0;
+                        this.visualSize = 10;
+                        this.color = cfg.colors[0];
+                        this.rotation = 0;
+                        this.rotationSpeed = 0;
+                        this.type = 0;
+                        this.sprite = null;
+                        this.depth = 1;
+                    }
+
+                    AgParticle.prototype.getShapeType = function () {
+                        if (cfg.shape === 'circle') return 0;
+                        if (cfg.shape === 'square') return 1;
+                        if (cfg.shape === 'triangle') return 2;
+                        return Math.floor(Math.random() * 3);
+                    };
+
+                    AgParticle.prototype.init = function (randomY) {
+                        const w = width || 600;
+                        const h = height || 400;
+                        this.x = Math.random() * w;
+                        this.y = randomY ? Math.random() * h : h + 40;
+                        this.visualSize = Math.random() * 14 + 6;
+                        this.vx = (Math.random() - 0.5) * 1.8 * cfg.speedFactor;
+                        this.vy = (Math.random() - 0.5) * 1.8 * cfg.speedFactor;
+
+                        if (!cfg.usePattern) {
+                            if (cfg.gravity < 0) {
+                                this.vy -= Math.random() * Math.abs(cfg.gravity);
+                            } else {
+                                this.y = randomY ? Math.random() * h : -40;
+                            }
+                        } else if (!randomY) {
+                            this.x = w / 2;
+                            this.y = h / 2;
+                        }
+
+                        this.color = cfg.colors[Math.floor(Math.random() * cfg.colors.length)];
+                        this.rotation = Math.random() * Math.PI * 2;
+                        this.rotationSpeed = (Math.random() - 0.5) * 0.04;
+                        this.type = this.getShapeType();
+                        this.sprite = getAgSprite(this.color, this.type);
+                        this.depth = Math.random() * 0.9 + 0.5;
+                    };
+
+                    AgParticle.prototype.getPatternTarget = function () {
+                        const cx = width / 2;
+                        const cy = height / 2;
+                        const r = Math.max(80, Math.min(width, height) * 0.39);
+                        const t = this.index / cfg.particleCount;
+                        const patternType = cfg.shape === 'mixed' ? 'circle' : cfg.shape;
+
+                        if (patternType === 'square') {
+                            const side = Math.floor(t * 4);
+                            const subT = (t * 4) % 1;
+                            if (side === 0) return { x: cx - r + 2 * r * subT, y: cy - r };
+                            if (side === 1) return { x: cx + r, y: cy - r + 2 * r * subT };
+                            if (side === 2) return { x: cx + r - 2 * r * subT, y: cy + r };
+                            return { x: cx - r, y: cy + r - 2 * r * subT };
+                        }
+
+                        if (patternType === 'triangle') {
+                            const sideIdx = Math.floor(t * 3);
+                            const subT = (t * 3) % 1;
+                            const angles = [-Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 / 3), -Math.PI / 2 + (2 * Math.PI * 2 / 3)];
+                            const a1 = angles[sideIdx];
+                            const a2 = angles[(sideIdx + 1) % 3];
+                            const x1 = cx + Math.cos(a1) * r;
+                            const y1 = cy + Math.sin(a1) * r;
+                            const x2 = cx + Math.cos(a2) * r;
+                            const y2 = cy + Math.sin(a2) * r;
+                            return { x: x1 + (x2 - x1) * subT, y: y1 + (y2 - y1) * subT };
+                        }
+
+                        const angle = t * Math.PI * 2 - Math.PI / 2;
+                        return { x: cx + Math.cos(angle) * r, y: cy + Math.sin(angle) * r };
+                    };
+
+                    AgParticle.prototype.update = function (mouseX, mouseY) {
+                        if (cfg.usePattern) {
+                            const target = this.getPatternTarget();
+                            this.vx += (target.x - this.x) * 0.003;
+                            this.vy += (target.y - this.y) * 0.003;
+                            this.vx += (Math.random() - 0.5) * 0.04;
+                            this.vy += (Math.random() - 0.5) * 0.04;
+                        } else {
+                            this.vy += cfg.gravity * 0.045 * this.depth;
+                        }
+
+                        this.x += this.vx * this.depth;
+                        this.y += this.vy * this.depth;
+                        this.rotation += this.rotationSpeed;
+
+                        const dx = this.x - mouseX;
+                        const dy = this.y - mouseY;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        if (dist > 0.001 && dist < cfg.interactionRadius) {
+                            const force = (cfg.interactionRadius - dist) / cfg.interactionRadius;
+                            const angle = Math.atan2(dy, dx);
+                            const push = force * 3.6;
+                            this.vx += Math.cos(angle) * push;
+                            this.vy += Math.sin(angle) * push;
+                        }
+
+                        this.vx *= cfg.friction;
+                        this.vy *= cfg.friction;
+
+                        if (!cfg.usePattern) {
+                            if (this.x < -45) this.x = width + 45;
+                            if (this.x > width + 45) this.x = -45;
+                            if (cfg.gravity < 0) {
+                                if (this.y < -50) this.init(false);
+                            } else {
+                                if (this.y > height + 50) this.init(false);
+                            }
+                        }
+                    };
+
+                    AgParticle.prototype.draw = function () {
+                        if (!this.sprite) return;
+                        ctx.save();
+                        ctx.translate(this.x, this.y);
+                        ctx.rotate(this.rotation);
+                        const scaleFactor = (this.visualSize * this.depth) / 30;
+                        const renderSize = 64 * scaleFactor;
+                        ctx.drawImage(this.sprite, -renderSize / 2, -renderSize / 2, renderSize, renderSize);
+                        ctx.restore();
+                    };
+
+                    const particles = [];
+                    for (let i = 0; i < cfg.particleCount; i++) {
+                        const p = new AgParticle(i);
+                        p.init(true);
+                        particles.push(p);
+                    }
+
+                    function drawFrame(stepPhysics) {
+                        if (width <= 0 || height <= 0) return;
+                        ctx.clearRect(0, 0, width, height);
+
+                        let localMouseX = -9999;
+                        let localMouseY = -9999;
+                        if (stepPhysics && agPointerClientX > -9000) {
+                            const rect = canvas.getBoundingClientRect();
+                            localMouseX = agPointerClientX - rect.left;
+                            localMouseY = agPointerClientY - rect.top;
+                        }
+
+                        for (let i = 0; i < particles.length; i++) {
+                            if (stepPhysics) {
+                                particles[i].update(localMouseX, localMouseY);
+                            }
+                            particles[i].draw();
+                        }
+                    }
+
+                    function resizeCanvas() {
+                        const host = canvas.parentElement || canvas;
+                        const rect = host.getBoundingClientRect();
+                        const newW = Math.round(rect.width);
+                        const newH = Math.round(rect.height);
+                        if (newW <= 0 || newH <= 0) {
+                            width = 0;
+                            height = 0;
+                            return;
+                        }
+
+                        const wasZero = width === 0 || height === 0;
+                        width = newW;
+                        height = newH;
+
+                        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                        canvas.width = Math.round(width * dpr);
+                        canvas.height = Math.round(height * dpr);
+                        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                        ctx.imageSmoothingEnabled = true;
+                        ctx.imageSmoothingQuality = 'high';
+
+                        if (wasZero) {
+                            for (let i = 0; i < particles.length; i++) {
+                                particles[i].init(true);
+                            }
+                        }
+
+                        if (prefersReducedMotion) {
+                            drawFrame(false);
+                        }
+                    }
+
+                    function tick() {
+                        rafId = null;
+                        if (!isVisible || document.hidden || width <= 0 || height <= 0 || prefersReducedMotion) {
+                            return;
+                        }
+                        drawFrame(true);
+                        rafId = window.requestAnimationFrame(tick);
+                    }
+
+                    function ensureRunning() {
+                        if (prefersReducedMotion) {
+                            drawFrame(false);
+                            return;
+                        }
+                        if (!rafId && isVisible && !document.hidden && width > 0 && height > 0) {
+                            rafId = window.requestAnimationFrame(tick);
+                        }
+                    }
+
+                    resizeCanvas();
+
+                    if ('ResizeObserver' in window) {
+                        const ro = new ResizeObserver(function () {
+                            resizeCanvas();
+                            ensureRunning();
+                        });
+                        ro.observe(canvas.parentElement || canvas);
+                    } else {
+                        window.addEventListener('resize', function () {
+                            resizeCanvas();
+                            ensureRunning();
+                        });
+                    }
+
+                    if ('IntersectionObserver' in window) {
+                        const io = new IntersectionObserver(function (entries) {
+                            entries.forEach(function (entry) {
+                                isVisible = entry.isIntersecting;
+                                if (isVisible) ensureRunning();
+                            });
+                        }, { threshold: 0.01 });
+                        io.observe(canvas);
+                    }
+
+                    const parentModal = canvas.closest('.modal');
+                    if (parentModal) {
+                        parentModal.addEventListener('shown.bs.modal', function () {
+                            isVisible = true;
+                            resizeCanvas();
+                            ensureRunning();
+                        });
+                        parentModal.addEventListener('hidden.bs.modal', function () {
+                            isVisible = false;
+                        });
+                    }
+
+                    document.addEventListener('visibilitychange', function () {
+                        if (!document.hidden) ensureRunning();
+                    });
+
+                    canvas._agInstance = {
+                        config: cfg,
+                        ensureRunning: ensureRunning,
+                        resize: resizeCanvas
+                    };
+
+                    ensureRunning();
+                }
+
+                agCanvases.forEach(initAntigravityCanvas);
+
+                $(document).on('click', '[data-ag-toggle-pattern]', function () {
+                    const selector = $(this).attr('data-ag-toggle-pattern');
+                    const targetCanvas = document.querySelector(selector);
+                    if (!targetCanvas || !targetCanvas._agInstance) return;
+
+                    const inst = targetCanvas._agInstance;
+                    inst.config.usePattern = !inst.config.usePattern;
+                    inst.ensureRunning();
+
+                    $(this).html(
+                        inst.config.usePattern
+                            ? '<i class="fa-solid fa-wand-magic-sparkles me-1"></i>Chế độ hạt: Đang xếp vòng tròn (Bấm để bay tự do)'
+                            : '<i class="fa-solid fa-wand-magic-sparkles me-1"></i>Chế độ hạt: Bay tự do (Bấm để xếp vòng tròn)'
+                    );
+                });
+            }
+        });
+    </script>
+    @RenderSection("scripts", required: false)
+</body>
+</html>
+

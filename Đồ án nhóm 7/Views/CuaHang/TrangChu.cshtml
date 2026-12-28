@@ -1,0 +1,1156 @@
+@model IEnumerable<Đồ_án_nhóm_7.Models.SanPham>
+@using Đồ_án_nhóm_7.Models
+@{
+    ViewBag.Title = "Trang Chủ - PhoneStore Pro | Không Gian 3D Flagship Chính Hãng";
+    var spHot = ViewBag.SanPhamHot as List<SanPham> ?? new List<SanPham>();
+    var spMoi = ViewBag.SanPhamMoi as List<SanPham> ?? new List<SanPham>();
+    var dsTH = ViewBag.DanhSachThuongHieu as List<ThuongHieu> ?? new List<ThuongHieu>();
+    var dsKM = ViewBag.DanhSachKhuyenMai as List<KhuyenMai> ?? new List<KhuyenMai>();
+}
+
+<style>
+    /* =====================================================================
+       3D SPATIAL HERO STAGE & GYROSCOPE SHOWCASE
+       ===================================================================== */
+    .hero-3d-section {
+        position: relative;
+        background: #0b1329;
+        color: #ffffff;
+        overflow-x: clip;
+        overflow-y: hidden;
+        padding: clamp(2rem, 1.4rem + 1.8vw, 3.1rem) 0 clamp(2.4rem, 1.6rem + 1.8vw, 3.5rem);
+        border-bottom: 1px solid #1e293b;
+    }
+
+    /* Three.js Cyber WebGL Particle & Geometry Space Canvas */
+    .hero-three-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 1;
+        opacity: 0.88;
+    }
+
+    /* Animated 3D Perspective Floor Grid */
+    .hero-3d-grid-floor {
+        position: absolute;
+        inset: 0;
+        background-image:
+            linear-gradient(to right, rgba(56, 189, 248, 0.08) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(56, 189, 248, 0.08) 1px, transparent 1px);
+        background-size: 48px 48px;
+        transform: perspective(650px) rotateX(62deg) translateY(140px) scale(1.6);
+        transform-origin: center bottom;
+        mask-image: radial-gradient(ellipse at center, rgba(0,0,0,0.88) 0%, transparent 72%);
+        -webkit-mask-image: radial-gradient(ellipse at center, rgba(0,0,0,0.88) 0%, transparent 72%);
+        pointer-events: none;
+    }
+
+    /* Ambient Glow Orbs - Cleaned up to avoid decorative blur flags */
+    .hero-orb-1, .hero-orb-2 {
+        display: none;
+    }
+
+    .hero-eyebrow-glass {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        font-size: 0.82rem;
+        font-weight: 700;
+    }
+
+    .hero-headline {
+        font-size: clamp(1.75rem, 1.25rem + 1.9vw, 2.85rem);
+        font-weight: 800;
+        line-height: 1.14;
+        letter-spacing: -0.028em;
+        color: #ffffff;
+    }
+
+    .hero-gradient-highlight {
+        color: #38bdf8;
+        font-weight: 800;
+    }
+
+    /* Interactive 3D Phone Stage */
+    .hero-stage-container {
+        perspective: 1200px;
+        position: relative;
+        height: clamp(310px, 26vw + 90px, 420px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: grab;
+    }
+
+    .hero-stage-container:active {
+        cursor: grabbing;
+    }
+
+    .hero-3d-rig {
+        position: relative;
+        width: min(100%, 450px);
+        height: clamp(290px, 24vw + 85px, 400px);
+        max-width: 100%;
+        transform-style: preserve-3d;
+        transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .hero-3d-rig.is-flipping {
+        transition: transform 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* 3D Pedestal */
+    .hero-3d-pedestal {
+        position: absolute;
+        bottom: -10px;
+        width: 310px;
+        height: 310px;
+        border-radius: 50%;
+        background: rgba(30, 41, 59, 0.7);
+        border: 1px solid #475569;
+        transform: rotateX(76deg) translateZ(-40px);
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+        pointer-events: none;
+    }
+
+    /* Backlight Aura Plate */
+    .hero-3d-aura-plate {
+        position: absolute;
+        width: 260px;
+        height: 380px;
+        border-radius: 40px;
+        background: rgba(15, 23, 42, 0.6);
+        border: 1px solid #334155;
+        transform: translateZ(-22px);
+        box-shadow: 0 12px 25px rgba(0, 0, 0, 0.3);
+        pointer-events: none;
+    }
+
+    .hero-3d-phone-img {
+        max-height: 390px;
+        width: auto;
+        object-fit: contain;
+        transform: translateZ(48px);
+        filter: drop-shadow(0 28px 36px rgba(0, 0, 0, 0.65));
+        animation: heroFloat 4.5s ease-in-out infinite;
+        user-select: none;
+        pointer-events: none;
+    }
+
+    @@keyframes heroFloat {
+        0%, 100% { transform: translateZ(48px) translateY(0px); }
+        50% { transform: translateZ(56px) translateY(-10px); }
+    }
+
+    /* Orbiting 3D Glass Spec Cards - Positioned on outer edges so they do not cover the 3D model */
+    .hero-orbit-badge {
+        position: absolute;
+        background: rgba(15, 23, 42, 0.76);
+        backdrop-filter: blur(16px) saturate(180%);
+        -webkit-backdrop-filter: blur(16px) saturate(180%);
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.35),
+            0 12px 28px rgba(0, 0, 0, 0.4);
+        border-radius: 14px;
+        padding: 7px 12px;
+        color: #fff;
+        font-size: 0.78rem;
+        white-space: nowrap;
+        pointer-events: none;
+        z-index: 6;
+    }
+
+    .hero-orbit-1 {
+        top: 14px;
+        right: -28px;
+    }
+
+    .hero-orbit-2 {
+        bottom: 18px;
+        left: -36px;
+    }
+
+    .hero-orbit-3 {
+        top: 38%;
+        left: -36px;
+    }
+
+    @@media (max-width: 1279.98px) {
+        .hero-orbit-badge {
+            font-size: 0.72rem;
+            padding: 5px 10px;
+        }
+        .hero-orbit-1 { right: 4px; top: 8px; }
+        .hero-orbit-2 { left: 4px; bottom: 10px; }
+        .hero-orbit-3 { left: 4px; }
+    }
+
+    /* Hero Switcher Pills */
+    .hero-model-switcher {
+        display: inline-flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        max-width: 100%;
+        gap: 6px;
+        background: rgba(15, 23, 42, 0.72);
+        border: 1.5px solid rgba(255, 255, 255, 0.2);
+        padding: 5px;
+        border-radius: 999px;
+        backdrop-filter: blur(14px);
+    }
+
+    .hero-switch-btn {
+        border: none;
+        background: transparent;
+        color: #e2e8f0;
+        font-size: 0.82rem;
+        font-weight: 700;
+        padding: 6px 14px;
+        border-radius: 999px;
+        transition: all 0.25s ease;
+    }
+
+    .hero-switch-btn.active,
+    .hero-switch-btn:hover {
+        background: linear-gradient(135deg, #2563eb 0%, #0284c7 100%);
+        color: #ffffff;
+        box-shadow: 0 6px 16px rgba(37, 99, 235, 0.5);
+    }
+
+    /* 3D Brand Tiles */
+    .brand-3d-tile {
+        background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+        border: 1.5px solid #cbd5e1;
+        border-radius: 16px;
+        padding: 12px 10px;
+        transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+    }
+
+    .brand-3d-tile::after {
+        content: "";
+        position: absolute;
+        bottom: 0;
+        left: 16%;
+        right: 16%;
+        height: 3.5px;
+        border-radius: 4px 4px 0 0;
+        background: linear-gradient(90deg, #2563eb, #06b6d4);
+        transform: scaleX(0);
+        transition: transform 0.3s ease;
+    }
+
+    .brand-3d-tile:hover {
+        transform: perspective(500px) translateY(-6px) rotateX(6deg);
+        box-shadow: 0 16px 30px rgba(37, 99, 235, 0.16);
+        border-color: #3b82f6;
+        background: #ffffff;
+    }
+
+    .brand-3d-tile:hover::after {
+        transform: scaleX(1);
+    }
+
+    /* =====================================================================
+       3D ASYMMETRIC BENTO GRID SHOWCASE
+       ===================================================================== */
+    .bento-3d-card {
+        --mouse-x: 50%;
+        --mouse-y: 50%;
+        --rotate-x: 0deg;
+        --rotate-y: 0deg;
+        border-radius: 22px;
+        padding: clamp(18px, 1.5vw + 10px, 26px);
+        position: relative;
+        overflow: hidden;
+        height: 100%;
+        transform-style: preserve-3d;
+        transform: perspective(1000px) rotateX(var(--rotate-x)) rotateY(var(--rotate-y));
+        transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s ease;
+    }
+
+    .bento-dark-spatial {
+        background: #0f172a;
+        color: #ffffff;
+        border: 1px solid #1e293b;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    .bento-dark-spatial h3 {
+        color: #ffffff;
+    }
+
+    .bento-electric-blue {
+        background: #1e3a8a;
+        color: #ffffff;
+        border: 1px solid #1d4ed8;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    .bento-electric-blue h3 {
+        color: #ffffff;
+    }
+
+    .bento-soft-surface {
+        background: #ffffff;
+        color: #0f172a;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+    }
+
+    .bento-icon-3d {
+        width: 56px;
+        height: 56px;
+        border-radius: 16px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        margin-bottom: 16px;
+        transform: translateZ(24px);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.4), 0 10px 22px rgba(0,0,0,0.16);
+    }
+
+    /* Holographic 3D Voucher Ticket */
+    .voucher-3d-card {
+        background: linear-gradient(135deg, #ffffff 0%, #fff1f2 70%, #ffe4e6 100%);
+        border-radius: 20px;
+        border: 1.5px solid #fecdd3;
+        border-left: 6px solid #e11d48;
+        padding: 22px;
+        position: relative;
+        transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+        overflow: hidden;
+        box-shadow: 0 8px 24px rgba(225, 29, 72, 0.07);
+    }
+
+    .voucher-3d-card:hover {
+        transform: translateY(-6px) scale(1.015);
+        box-shadow: 0 18px 36px rgba(225, 29, 72, 0.18);
+        border-color: #fb7185;
+    }
+
+    .voucher-code-pill {
+        background: linear-gradient(135deg, #e11d48 0%, #f43f5e 100%);
+        color: #ffffff;
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 0.92rem;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+        padding: 5px 14px;
+        border-radius: 999px;
+        box-shadow: 0 4px 12px rgba(225, 29, 72, 0.3);
+    }
+
+    /* Lucky Spin Promo Banner */
+    .lucky-promo-banner {
+        background: linear-gradient(135deg, #090d16 0%, #1e1b4b 45%, #312e81 100%);
+        border: 2px solid rgba(139, 92, 246, 0.45);
+        box-shadow: 0 20px 50px rgba(79, 70, 229, 0.22);
+    }
+    .promo-wheel-disc {
+        width: 170px;
+        height: 170px;
+        border-radius: 50%;
+        background: conic-gradient(#e11d48, #f59e0b, #10b981, #06b6d4, #3b82f6, #8b5cf6, #ec4899, #e11d48);
+        border: 5px solid #ffffff;
+        box-shadow: 0 0 30px rgba(251, 191, 36, 0.5);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        animation: promoSpin 12s linear infinite;
+        transition: transform 0.3s ease;
+    }
+    .promo-wheel-disc:hover {
+        transform: scale(1.08);
+    }
+    @@keyframes promoSpin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+    .promo-wheel-inner {
+        width: 78px;
+        height: 78px;
+        border-radius: 50%;
+        background: #0f172a;
+        color: #fbbf24;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 900;
+        font-size: 0.72rem;
+        line-height: 1.15;
+        border: 2px solid #fbbf24;
+        box-shadow: 0 0 12px rgba(251, 191, 36, 0.6);
+        text-align: center;
+        animation: promoCounterSpin 12s linear infinite;
+    }
+    @@keyframes promoCounterSpin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(-360deg); }
+    }
+</style>
+
+<!-- 1. ASYMMETRIC SPLIT 3D HERO SECTION -->
+<section class="hero-3d-section" id="hero3DSection">
+    <div class="hero-3d-grid-floor"></div>
+    <canvas id="heroThreeCanvas" class="hero-three-canvas"></canvas>
+    <div class="hero-orb-1"></div>
+    <div class="hero-orb-2"></div>
+
+    <div class="container position-relative" style="z-index: 2;">
+        <div class="row align-items-center g-4">
+            <!-- Left Column: Focused Value Proposition (Max 4 Elements) -->
+            <div class="col-lg-6">
+                <div class="hero-eyebrow-glass pixelfx-loop-host mb-3">
+                    <canvas class="pixelfx-loop-canvas" data-pixelfx-loop="ambientEmber" aria-hidden="true"></canvas>
+                    <span class="badge bg-primary rounded-pill px-3 py-1 position-relative" style="z-index:1;">THẾ HỆ MỚI 2026</span>
+                    <span class="position-relative" style="z-index:1;">iPhone 18 Pro Max, Galaxy S26 Ultra &amp; iPhone Duo Màn Hình Gập</span>
+                </div>
+
+                <h1 class="hero-headline mb-3">
+                    Đỉnh Cao Kỷ Nguyên Mới <span class="hero-gradient-highlight" id="heroHighlightName">iPhone 18 Pro Max</span> Không Gian 3D
+                </h1>
+
+                <p class="text-light opacity-90 mb-4" style="font-size: clamp(0.92rem, 0.86rem + 0.3vw, 1.02rem); max-width: 54ch; line-height: 1.6;">
+                    Trải nghiệm xoay mô hình 3D WebGL thực tế: siêu phẩm <strong class="text-info">iPhone 18 Pro Max (A20 Pro 2nm)</strong>, Flagship <strong class="text-info">Galaxy S26 Ultra (Snapdragon 8 Elite Gen 5)</strong> cùng thiết kế đột phá của <strong class="text-warning">iPhone Duo gập kép</strong>.
+                </p>
+
+                <div class="d-flex flex-wrap gap-3">
+                    <a href="@Url.Action("ChiTietSanPham", "CuaHang", new { id = 23 })" id="heroBtn3DLink" class="btn btn-warning btn-lg rounded-pill ps-4 pe-3 py-2 fw-bold text-dark shadow-lg btn-magnetic d-inline-flex align-items-center gap-2">
+                        <i class="fa-solid fa-cube"></i>
+                        <span>Trải Nghiệm 3D &amp; Đặt Ngay</span>
+                        <span class="btn-cta-orb" aria-hidden="true"><i class="fa-solid fa-arrow-right small"></i></span>
+                    </a>
+                    <a href="@Url.Action("DanhSachSanPham", "CuaHang", new { maTH = 2 })" class="btn btn-outline-light btn-lg rounded-pill px-4 fw-bold btn-magnetic">
+                        <i class="fa-brands fa-android me-2 text-info"></i>Trọn Bộ Galaxy S26 Series
+                    </a>
+                </div>
+            </div>
+
+            <!-- Right Column: Interactive 3D Floating Smartphone Rig (Real .GLB WebGL + Transparent Cutout) -->
+            <div class="col-lg-6 text-center">
+                <div class="hero-stage-container" id="heroStageContainer" title="Giữ chuột trái để xoay mô hình 3D 360° • Cuộn chuột để thu phóng">
+                    <div class="hero-3d-rig" id="hero3DRig">
+                        <div class="hero-3d-pedestal"></div>
+                        <div class="hero-3d-aura-plate"></div>
+
+                        <img id="hero3DImage"
+                             src="@Url.Content("~/Images/product/iphone-18-pro-max.png")"
+                             alt="iPhone 18 Pro Max 512GB"
+                             fetchpriority="high"
+                             class="d-none" />
+
+                        <model-viewer id="heroGlbViewer"
+                                      src="@Url.Content("~/Content/Models3D/iphone18promax.glb")"
+                                      poster="@Url.Content("~/Images/product/iphone-18-pro-max.png")"
+                                      alt="Mô hình 3D iPhone 18 Pro Max"
+                                      camera-controls
+                                      camera-orbit="25deg 78deg 70%"
+                                      field-of-view="20deg"
+                                      min-camera-orbit="auto auto 45%"
+                                      max-camera-orbit="auto auto 120%"
+                                      auto-rotate
+                                      auto-rotate-delay="0"
+                                      rotation-per-second="24deg"
+                                      shadow-intensity="1.25"
+                                      exposure="1.15"
+                                      environment-image="neutral"
+                                      style="width: 100%; height: 100%; max-width: 440px; max-height: 100%; background: transparent; --poster-color: transparent; outline: none; z-index: 4;">
+                        </model-viewer>
+
+                        <!-- Floating 3D Depth Spec Orbits (Positioned outside the 3D phone silhouette) -->
+                        <div class="hero-orbit-badge hero-orbit-1 d-none d-md-flex align-items-center gap-2">
+                            <i class="fa-solid fa-microchip text-info fs-5"></i>
+                            <div class="text-start">
+                                <div class="text-info fw-bold" style="font-size:0.66rem;letter-spacing:0.04em;">VI XỬ LÝ 2NM</div>
+                                <div class="fw-bold" id="heroSpecChip">Apple A20 Pro 2nm</div>
+                            </div>
+                        </div>
+
+                        <div class="hero-orbit-badge hero-orbit-2 d-none d-md-flex align-items-center gap-2">
+                            <i class="fa-solid fa-camera text-warning fs-5"></i>
+                            <div class="text-start">
+                                <div class="text-warning fw-bold" style="font-size:0.66rem;letter-spacing:0.04em;">CAMERA PRO</div>
+                                <div class="fw-bold" id="heroSpecCam">48MP Khẩu Độ Biến Thiên</div>
+                            </div>
+                        </div>
+
+                        <div class="hero-orbit-badge hero-orbit-3 d-none d-lg-flex align-items-center gap-2">
+                            <i class="fa-solid fa-bolt text-success fs-5"></i>
+                            <div class="text-start">
+                                <div class="text-success fw-bold" style="font-size:0.66rem;letter-spacing:0.04em;">MÀN HÌNH &amp; PIN</div>
+                                <div class="fw-bold" id="heroSpecScreen">6.9" OLED • Pin 5400mAh</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live 3D Model Switcher -->
+                <div class="mt-2">
+                    <div class="hero-model-switcher">
+                        <button type="button" class="hero-switch-btn active"
+                                data-id="23"
+                                data-name="iPhone 18 Pro Max"
+                                data-glb="@Url.Content("~/Content/Models3D/iphone18promax.glb")"
+                                data-img="@Url.Content("~/Images/product/iphone-18-pro-max.png")"
+                                data-chip="Apple A20 Pro 2nm"
+                                data-cam="48MP Khẩu Độ Biến Thiên"
+                                data-screen="6.9&quot; OLED • Pin 5400mAh">
+                            iPhone 18 Pro Max
+                        </button>
+                        <button type="button" class="hero-switch-btn"
+                                data-id="24"
+                                data-name="Galaxy S26 Ultra"
+                                data-glb="@Url.Content("~/Content/Models3D/s26ultra.glb")"
+                                data-img="@Url.Content("~/Images/product/samsung-galaxy-s26-ultra.png")"
+                                data-chip="Snapdragon 8 Elite Gen 5 (3nm)"
+                                data-cam="200MP Zoom 100x • Bút S Pen"
+                                data-screen="6.9&quot; Dynamic AMOLED 2X 120Hz">
+                            Galaxy S26 Ultra
+                        </button>
+                        <button type="button" class="hero-switch-btn"
+                                data-id="21"
+                                data-name="iPhone Duo (Gập Mới)"
+                                data-glb="@Url.Content("~/Content/Models3D/iphoneduo.glb")"
+                                data-img="@Url.Content("~/Images/product/iphone-duo.png")"
+                                data-chip="Apple A20 Pro 2nm"
+                                data-cam="Bản Lề Liquidmetal Phẳng"
+                                data-screen="Gập Kép 7.9&quot; + 6.3&quot; OLED">
+                            iPhone Duo Gập
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="container mt-4">
+    <!-- 2. TRUSTED BRAND LOGO WALL (Logo + Name below Hero) -->
+    <div class="bg-white p-4 rounded-4 shadow-sm border mb-5">
+        <div class="d-flex justify-content-between align-items-center mb-3 px-1">
+            <h2 class="h5 fw-bold text-dark mb-0"><i class="fa-solid fa-award text-primary me-2"></i>Hệ Sinh Thái Thương Hiệu Chính Hãng</h2>
+            <a href="@Url.Action("DanhSachSanPham", "CuaHang")" class="text-primary text-decoration-none fw-bold">Xem toàn bộ <i class="fa-solid fa-angle-right ms-1"></i></a>
+        </div>
+        <div class="row row-cols-2 row-cols-sm-4 row-cols-lg-6 g-2 g-md-3">
+            @foreach (var th in dsTH)
+            {
+                <div class="col">
+                    <a href="@Url.Action("DanhSachSanPham", "CuaHang", new { maTH = th.MaTH })"
+                       class="brand-3d-tile d-flex flex-column align-items-center justify-content-center text-decoration-none h-100">
+                        @if (!string.IsNullOrEmpty(th.HinhLogo))
+                        {
+                            <img src="@Url.Content("~/Images/brand/" + th.LogoChuan)" alt="@th.TenTH" style="height:28px; max-width:90px; object-fit:contain;" class="mb-2" />
+                        }
+                        <span class="fw-bold text-dark" style="font-size:0.86rem;">@th.TenTH</span>
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- 3. ASYMMETRIC 4-CELL 3D BENTO TECHNOLOGY GRID -->
+    <div class="mb-5">
+        <div class="mb-3">
+            <h2 class="h3 fw-bold mb-1">Công Nghệ Mua Sắm Tương Tác Thế Hệ Mới</h2>
+            <p class="text-secondary mb-0">Trải nghiệm trực quan từng góc cạnh sản phẩm trước khi đặt mua</p>
+        </div>
+        <div class="row g-3">
+            <!-- Cell 1: 7 Columns -->
+            <div class="col-lg-7">
+                <div class="bento-3d-card bento-dark-spatial card-3d-tilt d-flex flex-column flex-md-row align-items-center justify-content-between gap-4">
+                    <div>
+                        <h3 class="h4 fw-bold mb-2 text-white"><i class="fa-solid fa-cube text-info me-2"></i>Studio Mô Hình 3D (.GLB WebGL) &amp; Bung Lớp Cấu Tạo</h3>
+                        <p class="text-light opacity-90 mb-3" style="max-width: 44ch;">
+                            Xoay mô hình 3D thực tế định dạng <code>.glb</code>, kiểm tra khung viền Titan, cụm camera lồi 3D và xem chế độ bung lớp linh kiện ngay trên trình duyệt.
+                        </p>
+                        <a href="@Url.Action("ChiTietSanPham", "CuaHang", new { id = 23 })" class="btn btn-info rounded-pill px-4 fw-bold text-dark">
+                            Mở phòng Lab 3D iPhone 18 Pro Max <i class="fa-solid fa-arrow-right ms-1"></i>
+                        </a>
+                    </div>
+                    <div class="text-center flex-shrink-0">
+                        <img src="@(Url.Content("~/Images/product/iphone-18-pro-max.png") + "?v=20261107")" alt="iPhone 18 Pro Max 3D Preview" loading="lazy" style="height: 165px; object-fit: contain; filter: drop-shadow(0 16px 24px rgba(56,189,248,0.38));" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cell 2: 5 Columns -->
+            <div class="col-lg-5">
+                <div class="bento-3d-card bento-electric-blue card-3d-tilt d-flex flex-column justify-content-between">
+                    <div>
+                        <h3 class="h4 fw-bold mb-2 text-white"><i class="fa-solid fa-robot text-light me-2"></i>Trợ Lý AI Tư Vấn Chuyên Sâu</h3>
+                        <p class="text-white opacity-95 mb-3">
+                            So sánh hiệu năng AnTuTu, gợi ý máy theo ngân sách, nhu cầu quay phim 4K hay chiến game 120FPS hoàn toàn tự động.
+                        </p>
+                    </div>
+                    <div>
+                        <button type="button" onclick="$('#btnToggleAIChat').trigger('click');" class="btn btn-light rounded-pill px-4 fw-bold text-primary shadow-sm">
+                            <i class="fa-solid fa-wand-magic-sparkles me-1"></i>Trò chuyện với AI ngay
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cell 3: 5 Columns -->
+            <div class="col-lg-5">
+                <div class="bento-3d-card bento-soft-surface card-3d-tilt d-flex flex-column justify-content-between">
+                    <div>
+                        <h3 class="h4 fw-bold mb-2 text-dark"><i class="fa-solid fa-shield-halved text-primary me-2"></i>Đặc Quyền Chính Hãng VN/A</h3>
+                        <p class="text-secondary mb-0">
+                            Bảo hành tiêu chuẩn 12 đến 24 tháng, lỗi 1 đổi 1 trong 30 ngày đầu và miễn phí vận chuyển hỏa tốc toàn quốc.
+                        </p>
+                    </div>
+                    <div class="d-flex gap-3 mt-3 pt-3 border-top">
+                        <div>
+                            <div class="fw-bold text-primary fs-4">100%</div>
+                            <small class="text-muted fw-semibold">Nguyên Seal</small>
+                        </div>
+                        <div class="vr"></div>
+                        <div>
+                            <div class="fw-bold text-success fs-4">0%</div>
+                            <small class="text-muted fw-semibold">Lãi suất trả góp</small>
+                        </div>
+                        <div class="vr"></div>
+                        <div>
+                            <div class="fw-bold text-danger fs-4">30 Ngày</div>
+                            <small class="text-muted fw-semibold">1 Đổi 1</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cell 4: 7 Columns -->
+            <div class="col-lg-7">
+                <div class="bento-3d-card bento-soft-surface card-3d-tilt d-flex flex-column flex-md-row align-items-center justify-content-between gap-3" style="background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%);">
+                    <div>
+                        <h3 class="h4 fw-bold mb-2 text-dark"><i class="fa-solid fa-sliders text-warning me-2"></i>Bộ Lọc Đa Tiêu Chí &amp; So Sánh Thông Minh</h3>
+                        <p class="text-secondary mb-3">
+                            Lọc tức thì theo dòng sản phẩm (iPhone, Android Flagship, Gaming Phone, Điện thoại Gập), mức giá và thương hiệu.
+                        </p>
+                        <a href="@Url.Action("DanhSachSanPham", "CuaHang")" class="btn btn-primary rounded-pill px-4 fw-bold">
+                            Mở bộ lọc sản phẩm <i class="fa-solid fa-filter ms-1"></i>
+                        </a>
+                    </div>
+                    <div class="d-flex gap-3 flex-shrink-0 align-items-center">
+                        <img src="@(Url.Content("~/Images/product/iphone-duo.png") + "?v=20261107")" alt="Foldable" style="height: 145px; object-fit: contain; filter: drop-shadow(0 12px 18px rgba(15,23,42,0.16));" />
+                        <img src="@(Url.Content("~/Images/product/samsung-galaxy-s26-ultra.png") + "?v=20261107")" alt="Flagship" style="height: 145px; object-fit: contain; filter: drop-shadow(0 12px 18px rgba(15,23,42,0.16));" />
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3.5 SPECIAL LUCKY WHEEL BANNER (Design DNA + Three.js + GSAP Promo) -->
+    <div class="mb-5">
+        <div class="lucky-promo-banner card-3d-tilt p-4 p-md-5 rounded-4 position-relative overflow-hidden">
+            <div class="row align-items-center g-4 position-relative" style="z-index: 2;">
+                <div class="col-lg-8">
+                    <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill bg-warning bg-opacity-20 text-warning border border-warning border-opacity-50 small fw-bold mb-3">
+                        <i class="fa-solid fa-sparkles"></i> ĐẶC QUYỀN VÒNG QUAY MAY MẮN 2026
+                    </div>
+                    <h2 class="display-6 fw-bold text-white mb-2">
+                        Quay Thưởng Liền Tay <span style="color: #fbbf24;">Trúng Voucher 500K</span> &amp; FreeShip
+                    </h2>
+                    <p class="text-light opacity-90 mb-4" style="max-width: 58ch; font-size: 1.05rem; line-height: 1.6;">
+                        Mỗi khách hàng được tặng <strong>3 lượt quay may mắn miễn phí</strong> mỗi ngày. 100% cơ hội trúng ngay Voucher giảm từ 50.000₫ đến 500.000₫ hoặc Miễn phí vận chuyển toàn quốc!
+                    </p>
+                    <div class="d-flex align-items-center gap-3 flex-wrap">
+                        <button type="button" onclick="$('#btnOpenLuckySpin').trigger('click');" class="btn btn-warning rounded-pill px-4 py-2 fw-bold text-dark fs-6 btn-magnetic shadow-lg">
+                            <i class="fa-solid fa-dharmachakra fa-spin me-2"></i>Mở Vòng Quay May Mắn Ngay
+                        </button>
+                        <span class="text-light opacity-75 small">
+                            <i class="fa-solid fa-circle-check text-success me-1"></i>Voucher tích hợp thẳng vào giỏ hàng
+                        </span>
+                    </div>
+                </div>
+                <div class="col-lg-4 text-center">
+                    <div class="lucky-promo-wheel-preview" onclick="$('#btnOpenLuckySpin').trigger('click');" style="cursor: pointer;" title="Bấm để mở vòng quay">
+                        <div class="promo-wheel-disc">
+                            <div class="promo-wheel-inner">
+                                <span class="promo-wheel-text">QUAY<br />TRÚNG<br />500K</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. HOLOGRAPHIC VOUCHER TICKETS -->
+    @if (dsKM.Any())
+    {
+        <div class="mb-5">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <h2 class="h3 fw-bold mb-0"><i class="fa-solid fa-ticket text-danger me-2"></i>Mã Giảm Giá Độc Quyền Hôm Nay</h2>
+                <span class="text-muted fw-semibold">Sao chép mã và áp dụng ngay tại Giỏ hàng</span>
+            </div>
+            <div class="row g-3">
+                @foreach (var km in dsKM)
+                {
+                    <div class="col-lg-3 col-md-6">
+                        <div class="voucher-3d-card h-100 d-flex flex-column justify-content-between">
+                            <div>
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <span class="voucher-code-pill">@km.MaCode</span>
+                                    <span class="badge bg-white text-danger border border-danger-subtle fw-bold px-2 py-1">Còn @(km.SoLuongMa - km.DaSuDung) lượt</span>
+                                </div>
+                                <div class="fw-bold text-dark mb-1" style="font-size:1.08rem;">@km.TenKM</div>
+                                <div class="text-secondary mb-3" style="font-size:0.94rem;">
+                                    Đơn tối thiểu: <strong class="text-dark">@km.DonHangToiThieu.ToString("N0") ₫</strong>
+                                </div>
+                            </div>
+                            <button type="button" class="btn btn-danger rounded-pill fw-bold w-100 btn-copy-voucher" data-code="@km.MaCode">
+                                <i class="fa-regular fa-copy me-1"></i>Sao chép mã: @km.MaCode
+                            </button>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    <!-- 5. TOP HOT SMARTPHONES (3D Tilt Cards) -->
+    <div class="mb-5">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h2 class="h3 fw-bold mb-1"><i class="fa-solid fa-fire text-danger me-2"></i>Top Điện Thoại Bán Chạy Nhất</h2>
+                <span class="text-muted">Di chuột lên sản phẩm để cảm nhận hiệu ứng nghiêng 3D &amp; ánh sáng phản quang</span>
+            </div>
+            <a href="@Url.Action("DanhSachSanPham", "CuaHang", new { sapXep = "ban-chay" })" class="btn btn-outline-primary rounded-pill px-4 fw-bold">
+                Xem tất cả <i class="fa-solid fa-arrow-right ms-1"></i>
+            </a>
+        </div>
+
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
+            @foreach (var sp in spHot)
+            {
+                <div class="col">
+                    <div class="phone-card scroll-reveal-3d">
+                        @if (sp.PhanTramGiam > 0)
+                        {
+                            <span class="badge-discount">Giảm @sp.PhanTramGiam%</span>
+                        }
+                        @if (sp.TraGop0PhanTram)
+                        {
+                            <span class="badge-tragop">Trả góp 0%</span>
+                        }
+                        <div class="img-wrap">
+                            <a href="@Url.Action("ChiTietSanPham", "CuaHang", new { id = sp.MaSP })">
+                                <img src="@(Url.Content("~/Images/product/" + sp.HinhAnh) + "?v=20261107")" alt="@sp.TenSP" loading="lazy" />
+                            </a>
+                            <button type="button"
+                                    class="btn-quick-view-float js-quick-view"
+                                    data-masp="@sp.MaSP"
+                                    title="Xem nhanh qua Web API"
+                                    aria-label="Xem nhanh @sp.TenSP">
+                                <i class="fa-regular fa-eye"></i>
+                            </button>
+                        </div>
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="badge bg-primary-subtle text-primary fw-bold px-2 py-1" style="font-size:0.78rem;">@(sp.ThuongHieu != null ? sp.ThuongHieu.TenTH : "Chính hãng")</span>
+                                <span class="text-warning fw-bold" style="font-size:0.9rem;"><i class="fa-solid fa-star"></i> @sp.DanhGiaTrungBinh</span>
+                            </div>
+                            <a href="@Url.Action("ChiTietSanPham", "CuaHang", new { id = sp.MaSP })" class="phone-title">@sp.TenSP</a>
+                            <div class="spec-pills">
+                                @if (!string.IsNullOrEmpty(sp.RAM))
+                                {
+                                    <span class="spec-pill">@sp.RAM</span>
+                                }
+                                @if (!string.IsNullOrEmpty(sp.BoNhoTrong))
+                                {
+                                    <span class="spec-pill">@sp.BoNhoTrong</span>
+                                }
+                                @if (sp.HoTro5G)
+                                {
+                                    <span class="spec-pill text-primary">5G</span>
+                                }
+                            </div>
+                            <div class="mt-auto">
+                                <div class="mb-2">
+                                    <span class="price-current">@sp.GiaBan.ToString("N0") ₫</span>
+                                    @if (sp.GiaGoc > sp.GiaBan)
+                                    {
+                                        <span class="price-old">@sp.GiaGoc.ToString("N0") ₫</span>
+                                    }
+                                </div>
+                                <div class="card-action-row">
+                                    <a href="@Url.Action("ThemGioHang", "GioHang", new { maSP = sp.MaSP, strURL = Request.RawUrl })"
+                                       class="btn btn-primary btn-sm rounded-pill flex-grow-1 fw-bold text-nowrap d-inline-flex align-items-center justify-content-center gap-1 js-ajax-add-cart"
+                                       data-masp="@sp.MaSP">
+                                        <i class="fa-solid fa-cart-plus"></i><span>Chọn mua</span>
+                                    </a>
+                                    @if (!string.IsNullOrEmpty(sp.Model3D_Path))
+                                    {
+                                        <a href="@Url.Action("ChiTietSanPham", "CuaHang", new { id = sp.MaSP })"
+                                           class="btn btn-outline-primary btn-sm rounded-pill text-nowrap d-inline-flex align-items-center justify-content-center gap-1 flex-shrink-0" title="Xem phòng Lab 3D">
+                                            <i class="fa-solid fa-cube"></i><span>3D</span>
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <a href="@Url.Action("ChiTietSanPham", "CuaHang", new { id = sp.MaSP })"
+                                           class="btn btn-outline-secondary btn-sm rounded-pill text-nowrap d-inline-flex align-items-center justify-content-center gap-1 flex-shrink-0" title="Xem thông tin chi tiết">
+                                            <i class="fa-solid fa-circle-info"></i><span class="d-none d-sm-inline">Chi tiết</span>
+                                        </a>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- 6. ALL FEATURED SMARTPHONES -->
+    <div class="mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h2 class="h3 fw-bold mb-1"><i class="fa-solid fa-mobile-screen-button text-primary me-2"></i>Danh Sách Điện Thoại Chính Hãng</h2>
+                <span class="text-muted">Đầy đủ phân khúc từ phổ thông, tầm trung đến Flagship cao cấp</span>
+            </div>
+            <a href="@Url.Action("DanhSachSanPham", "CuaHang")" class="btn btn-primary rounded-pill px-4 fw-bold text-nowrap">
+                Bộ lọc nâng cao <i class="fa-solid fa-sliders ms-1"></i>
+            </a>
+        </div>
+
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
+            @foreach (var sp in Model)
+            {
+                <div class="col">
+                    <div class="phone-card scroll-reveal-3d">
+                        @if (sp.PhanTramGiam > 0)
+                        {
+                            <span class="badge-discount">Giảm @sp.PhanTramGiam%</span>
+                        }
+                        @if (sp.TraGop0PhanTram)
+                        {
+                            <span class="badge-tragop">Trả góp 0%</span>
+                        }
+                        <div class="img-wrap">
+                            <a href="@Url.Action("ChiTietSanPham", "CuaHang", new { id = sp.MaSP })">
+                                <img src="@(Url.Content("~/Images/product/" + sp.HinhAnh) + "?v=20261107")" alt="@sp.TenSP" loading="lazy" />
+                            </a>
+                            <button type="button"
+                                    class="btn-quick-view-float js-quick-view"
+                                    data-masp="@sp.MaSP"
+                                    title="Xem nhanh qua Web API"
+                                    aria-label="Xem nhanh @sp.TenSP">
+                                <i class="fa-regular fa-eye"></i>
+                            </button>
+                        </div>
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="badge bg-light text-dark border fw-bold px-2 py-1" style="font-size:0.78rem;">@(sp.LoaiSanPham != null ? sp.LoaiSanPham.TenLoai : "")</span>
+                                <span class="text-muted fw-semibold" style="font-size:0.84rem;">Đã bán @sp.SoLuongDaBan</span>
+                            </div>
+                            <a href="@Url.Action("ChiTietSanPham", "CuaHang", new { id = sp.MaSP })" class="phone-title">@sp.TenSP</a>
+                            <div class="spec-pills">
+                                @if (!string.IsNullOrEmpty(sp.RAM))
+                                {
+                                    <span class="spec-pill">@sp.RAM</span>
+                                }
+                                @if (!string.IsNullOrEmpty(sp.BoNhoTrong))
+                                {
+                                    <span class="spec-pill">@sp.BoNhoTrong</span>
+                                }
+                                @if (!string.IsNullOrEmpty(sp.Pin))
+                                {
+                                    <span class="spec-pill">@sp.Pin.Split(',')[0]</span>
+                                }
+                            </div>
+                            <div class="mt-auto">
+                                <div class="mb-2">
+                                    <span class="price-current">@sp.GiaBan.ToString("N0") ₫</span>
+                                    @if (sp.GiaGoc > sp.GiaBan)
+                                    {
+                                        <span class="price-old">@sp.GiaGoc.ToString("N0") ₫</span>
+                                    }
+                                </div>
+                                <div class="card-action-row">
+                                    <a href="@Url.Action("ThemGioHang", "GioHang", new { maSP = sp.MaSP, strURL = Request.RawUrl })"
+                                       class="btn btn-primary btn-sm rounded-pill flex-grow-1 fw-bold text-nowrap d-inline-flex align-items-center justify-content-center gap-1 js-ajax-add-cart"
+                                       data-masp="@sp.MaSP">
+                                        <i class="fa-solid fa-cart-plus"></i><span>Chọn mua</span>
+                                    </a>
+                                    @if (!string.IsNullOrEmpty(sp.Model3D_Path))
+                                    {
+                                        <a href="@Url.Action("ChiTietSanPham", "CuaHang", new { id = sp.MaSP })"
+                                           class="btn btn-outline-primary btn-sm rounded-pill text-nowrap d-inline-flex align-items-center justify-content-center gap-1 flex-shrink-0" title="Xem phòng Lab 3D">
+                                            <i class="fa-solid fa-cube"></i><span>3D</span>
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <a href="@Url.Action("ChiTietSanPham", "CuaHang", new { id = sp.MaSP })"
+                                           class="btn btn-outline-secondary btn-sm rounded-pill text-nowrap d-inline-flex align-items-center justify-content-center gap-1 flex-shrink-0" title="Xem thông tin chi tiết">
+                                            <i class="fa-solid fa-circle-info"></i><span class="d-none d-sm-inline">Chi tiết</span>
+                                        </a>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section scripts {
+    <script>
+        $(function () {
+            const $rig = $('#hero3DRig');
+            const heroGlb = document.getElementById('heroGlbViewer');
+
+            // 1. Hero 3D Model Switcher (Switches Real WebGL .GLB Model + Specs)
+            $('.hero-switch-btn').on('click', function () {
+                const $btn = $(this);
+                if ($btn.hasClass('active')) return;
+                $('.hero-switch-btn').removeClass('active');
+                $btn.addClass('active');
+
+                const newGlb = $btn.data('glb');
+                const newImg = $btn.data('img');
+                const newName = $btn.data('name');
+                const newChip = $btn.data('chip');
+                const newCam = $btn.data('cam');
+                const newScreen = $btn.data('screen');
+                const newId = $btn.data('id');
+
+                $('#hero3DImage').attr('src', newImg).attr('alt', newName);
+                if (heroGlb && newGlb) {
+                    heroGlb.poster = newImg;
+                    heroGlb.src = newGlb;
+                }
+                $('#heroHighlightName').text(newName);
+                $('#heroSpecChip').text(newChip);
+                $('#heroSpecCam').text(newCam);
+                $('#heroSpecScreen').text(newScreen);
+                $('#heroBtn3DLink').attr('href', '@Url.Action("ChiTietSanPham", "CuaHang")/' + newId);
+
+                if (window.gsap && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                    gsap.fromTo('.hero-orbit-badge',
+                        { scale: 0.92, y: 8 },
+                        { scale: 1, y: 0, duration: 0.35, stagger: 0.05, ease: 'power3.out', clearProps: 'transform' }
+                    );
+                }
+            });
+
+            // 2. Copy Voucher Code Feedback + PixelFX Micro-Burst
+            $('.btn-copy-voucher').on('click', function () {
+                const code = $(this).data('code');
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(code);
+                }
+                const rect = this.getBoundingClientRect();
+                if (window.PixelFX) {
+                    window.PixelFX.play('voucherSpark', rect.left + rect.width / 2, rect.top + rect.height / 2);
+                } else if (window.PhoneStoreFX) {
+                    window.PhoneStoreFX.burst(rect.left + rect.width / 2, rect.top + rect.height / 2, ['#e11d48', '#f59e0b', '#fbbf24']);
+                }
+                if (window.PhoneStoreToast) {
+                    window.PhoneStoreToast.show({ title: 'Đã sao chép mã giảm giá', message: 'Mã ' + code + ' đã sẵn sàng dùng trong giỏ hàng!' });
+                }
+                const $btn = $(this);
+                $btn.removeClass('btn-danger').addClass('btn-success').html('<i class="fa-solid fa-check me-1"></i>Đã chép: ' + code);
+                setTimeout(function () {
+                    $btn.removeClass('btn-success').addClass('btn-danger').html('<i class="fa-regular fa-copy me-1"></i>Sao chép mã: ' + code);
+                }, 2000);
+            });
+
+            // 3. Three.js Cyber WebGL Particle & Geometry Space Scene (Official Three.js Skills)
+            const threeCanvas = document.getElementById('heroThreeCanvas');
+            const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+            if (threeCanvas && window.THREE && !prefersReducedMotion) {
+                const heroSection = document.getElementById('hero3DSection');
+                const scene = new THREE.Scene();
+                const camera = new THREE.PerspectiveCamera(60, heroSection.clientWidth / heroSection.clientHeight, 0.1, 1000);
+                camera.position.z = 24;
+
+                const renderer = new THREE.WebGLRenderer({
+                    canvas: threeCanvas,
+                    alpha: true,
+                    antialias: true,
+                    powerPreference: 'high-performance'
+                });
+                renderer.setSize(heroSection.clientWidth, heroSection.clientHeight);
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+                // A. Cyber Particles Constellation (BufferGeometry + Points)
+                const particleCount = 260;
+                const posArray = new Float32Array(particleCount * 3);
+                const colorArray = new Float32Array(particleCount * 3);
+
+                const c1 = new THREE.Color('#38bdf8');
+                const c2 = new THREE.Color('#818cf8');
+                const c3 = new THREE.Color('#c084fc');
+
+                for (let i = 0; i < particleCount * 3; i += 3) {
+                    posArray[i] = (Math.random() - 0.5) * 54;
+                    posArray[i + 1] = (Math.random() - 0.5) * 34;
+                    posArray[i + 2] = (Math.random() - 0.5) * 28;
+
+                    const pickColor = (i % 9 === 0) ? c1 : ((i % 9 === 3) ? c2 : c3);
+                    colorArray[i] = pickColor.r;
+                    colorArray[i + 1] = pickColor.g;
+                    colorArray[i + 2] = pickColor.b;
+                }
+
+                const particleGeo = new THREE.BufferGeometry();
+                particleGeo.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+                particleGeo.setAttribute('color', new THREE.BufferAttribute(colorArray, 3));
+
+                const particleMat = new THREE.PointsMaterial({
+                    size: 0.38,
+                    vertexColors: true,
+                    transparent: true,
+                    opacity: 0.85
+                });
+
+                const particleMesh = new THREE.Points(particleGeo, particleMat);
+                scene.add(particleMesh);
+
+                // B. Floating Wireframe Cyber Torus Ring
+                const torusGeo = new THREE.TorusGeometry(7.5, 0.12, 16, 80);
+                const torusMat = new THREE.MeshBasicMaterial({
+                    color: 0x38bdf8,
+                    wireframe: true,
+                    transparent: true,
+                    opacity: 0.22
+                });
+                const torusMesh = new THREE.Mesh(torusGeo, torusMat);
+                torusMesh.position.set(12, -2, -6);
+                torusMesh.rotation.x = Math.PI / 3;
+                scene.add(torusMesh);
+
+                // C. Floating Wireframe Cyber Icosahedron Crystal
+                const icoGeo = new THREE.IcosahedronGeometry(3.2, 1);
+                const icoMat = new THREE.MeshBasicMaterial({
+                    color: 0xa855f7,
+                    wireframe: true,
+                    transparent: true,
+                    opacity: 0.2
+                });
+                const icoMesh = new THREE.Mesh(icoGeo, icoMat);
+                icoMesh.position.set(-14, 6, -8);
+                scene.add(icoMesh);
+
+                // Mouse Parallax Coordinates Tracking with Damping
+                let targetMouseX = 0;
+                let targetMouseY = 0;
+                let currentMouseX = 0;
+                let currentMouseY = 0;
+
+                window.addEventListener('pointermove', function (e) {
+                    const rect = heroSection.getBoundingClientRect();
+                    if (e.clientY >= rect.top && e.clientY <= rect.bottom) {
+                        targetMouseX = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+                        targetMouseY = ((e.clientY - rect.top) / rect.height - 0.5) * -2;
+                    }
+                }, { passive: true });
+
+                // Render Loop with requestAnimationFrame & Visibility Pause
+                let animFrameId = null;
+                let isHeroVisible = true;
+                const clock = new THREE.Clock();
+
+                function animateThree() {
+                    if (!isHeroVisible) return;
+                    animFrameId = requestAnimationFrame(animateThree);
+
+                    const elapsedTime = clock.getElapsedTime();
+
+                    currentMouseX += (targetMouseX - currentMouseX) * 0.045;
+                    currentMouseY += (targetMouseY - currentMouseY) * 0.045;
+
+                    camera.position.x = currentMouseX * 2.2;
+                    camera.position.y = currentMouseY * 1.6;
+                    camera.lookAt(0, 0, 0);
+
+                    particleMesh.rotation.y = elapsedTime * 0.035;
+                    particleMesh.rotation.x = Math.sin(elapsedTime * 0.02) * 0.08;
+
+                    torusMesh.rotation.x += 0.003;
+                    torusMesh.rotation.y += 0.005;
+
+                    icoMesh.rotation.x -= 0.004;
+                    icoMesh.rotation.y -= 0.006;
+
+                    renderer.render(scene, camera);
+                }
+
+                if ('IntersectionObserver' in window) {
+                    const heroObserver = new IntersectionObserver(function (entries) {
+                        entries.forEach(function (entry) {
+                            isHeroVisible = entry.isIntersecting;
+                            if (isHeroVisible && !animFrameId) {
+                                animateThree();
+                            } else if (!isHeroVisible && animFrameId) {
+                                cancelAnimationFrame(animFrameId);
+                                animFrameId = null;
+                            }
+                        });
+                    }, { threshold: 0.05 });
+                    heroObserver.observe(heroSection);
+                } else {
+                    animateThree();
+                }
+
+                function resizeHeroThree() {
+                    const w = heroSection.clientWidth;
+                    const h = heroSection.clientHeight;
+                    if (w <= 0 || h <= 0) return;
+                    camera.aspect = w / h;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(w, h);
+                    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                }
+
+                if ('ResizeObserver' in window) {
+                    new ResizeObserver(resizeHeroThree).observe(heroSection);
+                } else {
+                    window.addEventListener('resize', resizeHeroThree, { passive: true });
+                }
+
+                document.addEventListener('visibilitychange', function () {
+                    if (document.hidden && animFrameId) {
+                        cancelAnimationFrame(animFrameId);
+                        animFrameId = null;
+                    } else if (!document.hidden && isHeroVisible && !animFrameId) {
+                        animateThree();
+                    }
+                });
+
+                window.addEventListener('pagehide', function () {
+                    if (animFrameId) cancelAnimationFrame(animFrameId);
+                    particleGeo.dispose();
+                    particleMat.dispose();
+                    torusGeo.dispose();
+                    torusMat.dispose();
+                    icoGeo.dispose();
+                    icoMat.dispose();
+                    renderer.dispose();
+                });
+            }
+        });
+    </script>
+    <script type="module" src="@Url.Content("~/Content/js/model-viewer.min.js")"></script>
+}

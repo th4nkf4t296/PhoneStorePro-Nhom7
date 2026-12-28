@@ -1,0 +1,51 @@
+@model Đồ_án_nhóm_7.Models.ThuongHieu
+@{
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+    ViewBag.Title = "Cập Nhật Thương Hiệu #" + Model.MaTH;
+}
+
+<div class="bg-white rounded-4 shadow-sm border p-4 mx-auto" style="max-width: 680px;">
+    <h5 class="fw-bold border-bottom pb-2 mb-3">Cập Nhật Thương Hiệu: @Model.TenTH</h5>
+    @if (ViewBag.Error != null)
+    {
+        <div class="alert alert-danger small">@ViewBag.Error</div>
+    }
+
+    <form action="@Url.Action("SuaThuongHieu", "Admin")" method="post" enctype="multipart/form-data">
+        @Html.AntiForgeryToken()
+        @Html.HiddenFor(m => m.MaTH)
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label small fw-bold">Tên thương hiệu <span class="text-danger">*</span></label>
+                <input type="text" name="TenTH" class="form-control" value="@Model.TenTH" required />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small fw-bold">Quốc gia</label>
+                <input type="text" name="QuocGia" class="form-control" value="@Model.QuocGia" />
+            </div>
+            <div class="col-md-8">
+                <label class="form-label small fw-bold">Đổi Logo mới (Để trống nếu giữ nguyên)</label>
+                <input type="file" name="LogoUpload" class="form-control" accept="image/*" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-bold">Thứ tự hiển thị</label>
+                <input type="number" name="ThuTuHienThi" class="form-control" value="@Model.ThuTuHienThi" min="1" />
+            </div>
+            <div class="col-12">
+                <label class="form-label small fw-bold">Mô tả</label>
+                <textarea name="MoTa" class="form-control" rows="2">@Model.MoTa</textarea>
+            </div>
+            <div class="col-12">
+                <div class="form-check">
+                    @Html.CheckBoxFor(m => m.TrangThai, new { @class = "form-check-input" })
+                    <label class="form-check-label">Đang hợp tác kinh doanh</label>
+                </div>
+            </div>
+        </div>
+        <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">Cập Nhật</button>
+            <a href="@Url.Action("DanhSachThuongHieu", "Admin")" class="btn btn-light border rounded-pill px-4">Hủy</a>
+        </div>
+    </form>
+</div>
+

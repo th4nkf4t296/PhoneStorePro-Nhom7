@@ -1,0 +1,687 @@
+@model List<Đồ_án_nhóm_7.Models.GioHangItem>
+@using Đồ_án_nhóm_7.Models
+@{
+    ViewBag.Title = "Giỏ Hàng Của Bạn - PhoneStore Pro";
+    int tongSoLuong = ViewBag.TongSoLuong != null ? (int)ViewBag.TongSoLuong : 0;
+    int tongSoLuongDaChon = ViewBag.TongSoLuongDaChon != null ? (int)ViewBag.TongSoLuongDaChon : 0;
+    int soDongDaChon = ViewBag.SoDongDaChon != null ? (int)ViewBag.SoDongDaChon : 0;
+    bool tatCaDuocChon = ViewBag.TatCaDuocChon != null && (bool)ViewBag.TatCaDuocChon;
+    decimal tongTienHang = ViewBag.TongTienHang != null ? (decimal)ViewBag.TongTienHang : 0m;
+    decimal soTienGiam = ViewBag.SoTienGiam != null ? (decimal)ViewBag.SoTienGiam : 0m;
+    decimal phiGiaoHang = ViewBag.PhiGiaoHang != null ? (decimal)ViewBag.PhiGiaoHang : 0m;
+    decimal tongThanhToan = ViewBag.TongThanhToan != null ? (decimal)ViewBag.TongThanhToan : 0m;
+    string maCodeKM = ViewBag.MaCodeKM as string;
+    var dsKM = ViewBag.DsKhuyenMai as List<KhuyenMai> ?? new List<KhuyenMai>();
+    decimal conThieuFs = Math.Max(0m, 5000000m - tongTienHang);
+    int pctFs = tongTienHang >= 5000000m ? 100 : (int)Math.Round(tongTienHang * 100m / 5000000m);
+}
+
+<style>
+    .cart-table-compact th,
+    .cart-table-compact td {
+        padding: 0.65rem 0.5rem;
+        vertical-align: middle;
+    }
+
+    .cart-row-unselected {
+        opacity: 0.62;
+        background-color: #f8fafc !important;
+        transition: opacity 0.2s ease, background-color 0.2s ease;
+    }
+
+    .cart-check-lg {
+        width: 1.15rem;
+        height: 1.15rem;
+        cursor: pointer;
+        border-color: #64748b;
+    }
+
+    .cart-check-lg:checked {
+        background-color: #2563eb;
+        border-color: #2563eb;
+    }
+
+    .cart-variant-select {
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #0f172a;
+        border-color: #cbd5e1;
+        min-height: 32px;
+        cursor: pointer;
+    }
+
+    .cart-variant-select:focus {
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    .cart-qty-box {
+        width: 108px;
+        flex-shrink: 0;
+    }
+
+    .cart-qty-box .form-control {
+        font-size: 0.84rem;
+        min-width: 34px;
+    }
+
+    #btnProceedCheckout.is-empty-selection {
+        opacity: 0.62;
+        background: #64748b;
+        border-color: #64748b;
+    }
+</style>
+
+<div class="container mt-3 mt-lg-4 mb-5" id="cartPageRoot">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <h3 class="fw-bold mb-0" style="font-size: clamp(1.25rem, 1.1rem + 0.8vw, 1.75rem);">
+            <i class="fa-solid fa-cart-shopping text-primary me-2"></i>Giỏ Hàng Của Bạn (<span id="cartPageCount">@tongSoLuong</span> sản phẩm)
+        </h3>
+        <a href="@Url.Action("DanhSachSanPham", "CuaHang")" class="btn btn-outline-primary rounded-pill btn-sm px-3 fw-semibold">
+            <i class="fa-solid fa-arrow-left me-1"></i>Tiếp tục mua sắm
+        </a>
+    </div>
+
+    @if (Model == null || !Model.Any())
+    {
+        <div class="bg-white rounded-4 shadow-sm border p-4 p-md-5 text-center">
+            <i class="fa-solid fa-cart-arrow-down display-2 text-muted mb-3"></i>
+            <h4 class="fw-bold">Giỏ hàng của bạn đang trống</h4>
+            <p class="text-secondary mb-4">Hãy chọn thêm các siêu phẩm điện thoại yêu thích vào giỏ hàng để nhận ưu đãi nhé!</p>
+            <a href="@Url.Action("DanhSachSanPham", "CuaHang")" class="btn btn-primary btn-lg rounded-pill px-5 fw-bold">
+                Khám Phá Điện Thoại Ngay
+            </a>
+        </div>
+    }
+    else
+    {
+        <div id="cartNonEmptyWrap">
+            <!-- FreeShip Progress Strip -->
+            <div class="bg-white rounded-4 shadow-sm border p-3 mb-3">
+                <div class="d-flex flex-wrap justify-content-between align-items-center small fw-semibold mb-1 gap-2">
+                    <span id="cartFreeShipLabel">
+                        @if (soDongDaChon == 0)
+                        {
+                            <i class="fa-regular fa-square-check text-primary me-1"></i><span>Hãy tích chọn sản phẩm muốn mua để tính ưu đãi <strong>Miễn phí vận chuyển</strong>.</span>
+                        }
+                        else if (pctFs >= 100)
+                        {
+                            <i class="fa-solid fa-circle-check text-success me-1"></i><span>Chúc mừng! Các sản phẩm đã chọn đủ điều kiện <strong class="text-success">Miễn phí vận chuyển</strong>.</span>
+                        }
+                        else
+                        {
+                            <i class="fa-solid fa-truck-fast text-primary me-1"></i><span>Chọn/mua thêm <strong class="text-danger">@conThieuFs.ToString("N0") ₫</strong> để được Miễn phí vận chuyển toàn quốc!</span>
+                        }
+                    </span>
+                    <span class="text-primary fw-bold" id="cartFreeShipPct">@pctFs%</span>
+                </div>
+                <div class="progress" style="height: 8px; border-radius: 999px;">
+                    <div class="progress-bar bg-primary progress-bar-striped" id="cartFreeShipBar" role="progressbar" style="width: @pctFs%; transition: width 0.4s ease;"></div>
+                </div>
+            </div>
+
+            <div class="row g-3 g-xl-4 align-items-start">
+                <!-- Danh sách sản phẩm trong giỏ & hiệu chỉnh AJAX -->
+                <div class="col-lg-8">
+                    <div class="bg-white rounded-4 shadow-sm border overflow-hidden">
+                        <!-- Thanh chọn tất cả -->
+                        <div class="px-3 py-2 bg-light border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <div class="form-check d-flex align-items-center gap-2 m-0">
+                                <input type="checkbox" class="form-check-input cart-check-lg m-0 js-cart-select-all" id="chkSelectAllCart" @(tatCaDuocChon ? "checked" : "") />
+                                <label class="form-check-label fw-bold text-dark small mb-0" for="chkSelectAllCart" style="cursor:pointer;">
+                                    Chọn tất cả (<span id="lblSelectedRows">@soDongDaChon/@Model.Count</span> sản phẩm)
+                                </label>
+                            </div>
+                            <span class="small text-muted">Thay đổi màu sắc, bộ nhớ hoặc số lượng được tự động lưu</span>
+                        </div>
+
+                        <!-- 1. Desktop Table -->
+                        <div class="table-responsive cart-desktop-table">
+                            <table class="table align-middle mb-0 cart-table-compact">
+                                <thead class="table-light small text-uppercase text-secondary">
+                                    <tr>
+                                        <th class="ps-3" style="width:36px;">
+                                            <span class="visually-hidden">Chọn mua</span>
+                                        </th>
+                                        <th>Sản phẩm</th>
+                                        <th style="min-width:210px;">Màu sắc, Bộ nhớ &amp; SL</th>
+                                        <th class="text-end">Đơn giá</th>
+                                        <th class="text-end">Thành tiền</th>
+                                        <th class="text-center pe-3" style="width:48px;">Xóa</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var item in Model)
+                                    {
+                                        string keyAttr = item.MaSP + "|" + item.MauSacChon + "|" + item.DungLuongChon;
+                                        var mauOptions = (item.DanhSachMau != null && item.DanhSachMau.Any())
+                                            ? item.DanhSachMau
+                                            : GioHangItem.BuildDanhSachMau(item.MauSacChon, item.MauSacChon);
+                                        var romOptions = (item.DanhSachDungLuong != null && item.DanhSachDungLuong.Any())
+                                            ? item.DanhSachDungLuong
+                                            : GioHangItem.BuildDanhSachDungLuong(item.DungLuongChon, item.DungLuongChon);
+
+                                        <tr class="js-cart-row @(item.DuocChon ? "" : "cart-row-unselected")"
+                                            data-cart-key="@keyAttr"
+                                            data-masp="@item.MaSP"
+                                            data-mau="@item.MauSacChon"
+                                            data-rom="@item.DungLuongChon">
+                                            <td class="ps-3">
+                                                <input type="checkbox"
+                                                       class="form-check-input cart-check-lg m-0 js-cart-select"
+                                                       data-masp="@item.MaSP"
+                                                       data-mau="@item.MauSacChon"
+                                                       data-rom="@item.DungLuongChon"
+                                                       @(item.DuocChon ? "checked" : "")
+                                                       aria-label="Chọn mua @item.TenSP" />
+                                            </td>
+                                            <td style="min-width:170px;">
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <img src="@Url.Content("~/Images/product/" + item.HinhAnh)" alt="@item.TenSP" style="width:46px;height:46px;object-fit:contain;" class="border rounded-3 p-1 bg-light flex-shrink-0" />
+                                                    <div class="min-w-0">
+                                                        <a href="@Url.Action("ChiTietSanPham", "CuaHang", new { id = item.MaSP })" class="fw-bold text-dark text-decoration-none d-block small">@item.TenSP</a>
+                                                        <small class="text-muted">Kho còn: @item.SoLuongTonKho máy</small>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <form action="@Url.Action("CapNhatGioHang", "GioHang")" method="post" class="d-flex flex-column gap-1 js-cart-update-form">
+                                                    <input type="hidden" name="maSP" value="@item.MaSP" />
+                                                    <input type="hidden" name="mauSacCu" value="@item.MauSacChon" />
+                                                    <input type="hidden" name="dungLuongCu" value="@item.DungLuongChon" />
+                                                    <div class="d-flex gap-1">
+                                                        <select name="mauSacMoi" class="form-select form-select-sm cart-variant-select js-variant-select" aria-label="Chọn màu sắc @item.TenSP" title="Chọn màu sắc">
+                                                            @foreach (var m in mauOptions)
+                                                            {
+                                                                <option value="@m" @(string.Equals(m, item.MauSacChon, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@m</option>
+                                                            }
+                                                        </select>
+                                                        <select name="dungLuongMoi" class="form-select form-select-sm cart-variant-select js-variant-select" style="max-width:96px;" aria-label="Chọn dung lượng @item.TenSP" title="Chọn dung lượng">
+                                                            @foreach (var r in romOptions)
+                                                            {
+                                                                <option value="@r" @(string.Equals(r, item.DungLuongChon, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@r</option>
+                                                            }
+                                                        </select>
+                                                    </div>
+                                                    <div class="d-flex align-items-center gap-2">
+                                                        <div class="input-group input-group-sm cart-qty-box">
+                                                            <button type="button" class="btn btn-outline-secondary fw-bold px-2 js-page-qty-step" data-delta="-1" aria-label="Giảm số lượng">−</button>
+                                                            <input type="number" name="txtSoLuong" value="@item.SoLuong" min="1" max="@Math.Max(1, item.SoLuongTonKho)" class="form-control text-center fw-bold px-1 js-qty-input" aria-label="Số lượng" />
+                                                            <button type="button" class="btn btn-outline-secondary fw-bold px-2 js-page-qty-step" data-delta="1" aria-label="Tăng số lượng">+</button>
+                                                        </div>
+                                                        <noscript>
+                                                            <button type="submit" class="btn btn-outline-primary btn-sm">Lưu</button>
+                                                        </noscript>
+                                                    </div>
+                                                </form>
+                                            </td>
+                                            <td class="text-end fw-semibold text-nowrap small" style="font-variant-numeric:tabular-nums;">@item.DonGia.ToString("N0") ₫</td>
+                                            <td class="text-end fw-bold text-danger text-nowrap js-row-subtotal small" style="font-variant-numeric:tabular-nums;">@item.ThanhTien.ToString("N0") ₫</td>
+                                            <td class="text-center pe-3 text-nowrap">
+                                                <a href="@Url.Action("XoaGioHang", "GioHang", new { maSP = item.MaSP, mauSac = item.MauSacChon, dungLuong = item.DungLuongChon })"
+                                                   class="btn btn-sm btn-outline-danger rounded-circle js-cart-remove"
+                                                   data-masp="@item.MaSP" data-mau="@item.MauSacChon" data-rom="@item.DungLuongChon"
+                                                   title="Xóa khỏi giỏ" aria-label="Xóa @item.TenSP khỏi giỏ">
+                                                    <i class="fa-solid fa-trash-can"></i>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- 2. Mobile Cards -->
+                        <div class="cart-mobile-list p-3">
+                            @foreach (var item in Model)
+                            {
+                                string keyAttr = item.MaSP + "|" + item.MauSacChon + "|" + item.DungLuongChon;
+                                var mauOptions = (item.DanhSachMau != null && item.DanhSachMau.Any())
+                                    ? item.DanhSachMau
+                                    : GioHangItem.BuildDanhSachMau(item.MauSacChon, item.MauSacChon);
+                                var romOptions = (item.DanhSachDungLuong != null && item.DanhSachDungLuong.Any())
+                                    ? item.DanhSachDungLuong
+                                    : GioHangItem.BuildDanhSachDungLuong(item.DungLuongChon, item.DungLuongChon);
+
+                                <div class="cart-item-card mb-3 p-3 rounded-4 border js-cart-row @(item.DuocChon ? "bg-light" : "cart-row-unselected")"
+                                     data-cart-key="@keyAttr"
+                                     data-masp="@item.MaSP"
+                                     data-mau="@item.MauSacChon"
+                                     data-rom="@item.DungLuongChon">
+                                    <div class="d-flex gap-2 align-items-start mb-2">
+                                        <div class="form-check pt-1 m-0 flex-shrink-0">
+                                            <input type="checkbox"
+                                                   class="form-check-input cart-check-lg m-0 js-cart-select"
+                                                   data-masp="@item.MaSP"
+                                                   data-mau="@item.MauSacChon"
+                                                   data-rom="@item.DungLuongChon"
+                                                   @(item.DuocChon ? "checked" : "")
+                                                   aria-label="Chọn mua @item.TenSP" />
+                                        </div>
+                                        <img src="@Url.Content("~/Images/product/" + item.HinhAnh)" alt="@item.TenSP" style="width:60px;height:60px;object-fit:contain;" class="border rounded-3 p-1 bg-white flex-shrink-0" />
+                                        <div class="flex-grow-1 min-w-0">
+                                            <a href="@Url.Action("ChiTietSanPham", "CuaHang", new { id = item.MaSP })" class="fw-bold text-dark text-decoration-none d-block text-truncate">@item.TenSP</a>
+                                            <div class="small text-muted">Đơn giá: <strong class="text-dark">@item.DonGia.ToString("N0") ₫</strong></div>
+                                            <div class="small text-danger fw-bold">Tổng: <span class="js-row-subtotal">@item.ThanhTien.ToString("N0") ₫</span></div>
+                                        </div>
+                                        <a href="@Url.Action("XoaGioHang", "GioHang", new { maSP = item.MaSP, mauSac = item.MauSacChon, dungLuong = item.DungLuongChon })"
+                                           class="btn btn-sm btn-outline-danger rounded-circle flex-shrink-0 js-cart-remove"
+                                           data-masp="@item.MaSP" data-mau="@item.MauSacChon" data-rom="@item.DungLuongChon" title="Xóa">
+                                            <i class="fa-solid fa-trash-can"></i>
+                                        </a>
+                                    </div>
+
+                                    <form action="@Url.Action("CapNhatGioHang", "GioHang")" method="post" class="mt-2 pt-2 border-top js-cart-update-form">
+                                        <input type="hidden" name="maSP" value="@item.MaSP" />
+                                        <input type="hidden" name="mauSacCu" value="@item.MauSacChon" />
+                                        <input type="hidden" name="dungLuongCu" value="@item.DungLuongChon" />
+                                        <div class="row g-2 mb-2">
+                                            <div class="col-7">
+                                                <label class="form-label small text-muted mb-1">Màu sắc</label>
+                                                <select name="mauSacMoi" class="form-select form-select-sm cart-variant-select js-variant-select">
+                                                    @foreach (var m in mauOptions)
+                                                    {
+                                                        <option value="@m" @(string.Equals(m, item.MauSacChon, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@m</option>
+                                                    }
+                                                </select>
+                                            </div>
+                                            <div class="col-5">
+                                                <label class="form-label small text-muted mb-1">Dung lượng</label>
+                                                <select name="dungLuongMoi" class="form-select form-select-sm cart-variant-select js-variant-select">
+                                                    @foreach (var r in romOptions)
+                                                    {
+                                                        <option value="@r" @(string.Equals(r, item.DungLuongChon, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@r</option>
+                                                    }
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="d-flex align-items-center justify-content-between gap-2">
+                                            <div class="input-group input-group-sm" style="width:120px;">
+                                                <button type="button" class="btn btn-outline-secondary fw-bold js-page-qty-step" data-delta="-1">−</button>
+                                                <input type="number" name="txtSoLuong" value="@item.SoLuong" min="1" max="@Math.Max(1, item.SoLuongTonKho)" class="form-control text-center fw-bold js-qty-input" />
+                                                <button type="button" class="btn btn-outline-secondary fw-bold js-page-qty-step" data-delta="1">+</button>
+                                            </div>
+                                            <small class="text-muted">Kho còn: @item.SoLuongTonKho</small>
+                                        </div>
+                                    </form>
+                                </div>
+                            }
+                        </div>
+
+                        <div class="p-3 bg-light border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <a href="@Url.Action("XoaTatCaGioHang", "GioHang")" id="btnClearAllCart" class="btn btn-outline-danger btn-sm rounded-pill px-3">
+                                <i class="fa-solid fa-broom me-1"></i>Xóa toàn bộ giỏ hàng
+                            </a>
+                            <span class="small text-secondary"><i class="fa-solid fa-shield-halved text-success me-1"></i>Giá đã bao gồm thuế VAT 10%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cột Tổng Tiền & Áp Dụng Khuyến Mãi AJAX -->
+                <div class="col-lg-4">
+                    <div class="bg-white rounded-4 shadow-sm border p-3 p-xl-4 sticky-top" style="top: 90px; border-color: #cbd5e1 !important;">
+                        <h5 class="fw-bold border-bottom pb-2 mb-3">Mã Khuyến Mãi / Giảm Giá</h5>
+
+                        <form action="@Url.Action("ApDungKhuyenMai", "GioHang")" method="post" id="frmCartVoucher" class="mb-3">
+                            <div class="input-group">
+                                <input type="text" name="maCode" id="txtCartVoucher" value="@maCodeKM" class="form-control text-uppercase fw-bold" placeholder="Nhập mã (VD: TECH200K)" />
+                                <button type="submit" class="btn btn-primary fw-semibold">Áp dụng</button>
+                            </div>
+                        </form>
+
+                        <div id="cartVoucherStatusBox" class="alert alert-success py-2 px-3 small @(string.IsNullOrEmpty(maCodeKM) ? "d-none" : "d-flex") justify-content-between align-items-center">
+                            <span><i class="fa-solid fa-ticket me-1"></i>Đang dùng mã: <strong id="cartVoucherCode">@maCodeKM</strong></span>
+                            <a href="@Url.Action("GoBoKhuyenMai", "GioHang")" id="btnRemoveCartVoucher" class="text-danger fw-bold text-decoration-none">Gỡ bỏ</a>
+                        </div>
+
+                        @if (dsKM.Any())
+                        {
+                            <div class="mb-3">
+                                <small class="text-muted d-block mb-1">Mã giảm giá gợi ý (bấm để áp dụng ngay):</small>
+                                <div class="d-flex flex-wrap gap-1">
+                                    @foreach (var km in dsKM)
+                                    {
+                                        <button type="button" class="btn btn-xs btn-outline-danger rounded-pill py-1 px-2 small js-quick-voucher"
+                                                data-code="@km.MaCode">
+                                            @km.MaCode
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+                        }
+
+                        <hr />
+                        <h5 class="fw-bold mb-3">Tóm Tắt Đơn Hàng</h5>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-secondary">Đã chọn (<span id="cartSummaryQtyLabel">@tongSoLuongDaChon</span> máy):</span>
+                            <span class="fw-semibold" id="cartSummarySubtotal" style="font-variant-numeric:tabular-nums;">@tongTienHang.ToString("N0") ₫</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2 text-success">
+                            <span>Giảm giá khuyến mãi:</span>
+                            <span class="fw-bold" id="cartSummaryDiscount" style="font-variant-numeric:tabular-nums;">-@soTienGiam.ToString("N0") ₫</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-3">
+                            <span class="text-secondary">Phí vận chuyển:</span>
+                            <span class="fw-semibold" id="cartSummaryShip" style="font-variant-numeric:tabular-nums;">@(soDongDaChon == 0 ? "0 ₫" : (phiGiaoHang == 0 ? "Miễn phí" : phiGiaoHang.ToString("N0") + " ₫"))</span>
+                        </div>
+                        <div class="border-top pt-3 d-flex justify-content-between align-items-baseline mb-4">
+                            <span class="fw-bold fs-6">Tổng thanh toán:</span>
+                            <span class="fs-4 fw-bold text-danger" id="cartSummaryGrand" style="font-variant-numeric:tabular-nums;">@tongThanhToan.ToString("N0") ₫</span>
+                        </div>
+
+                        <a href="@Url.Action("DatHang", "GioHang")"
+                           id="btnProceedCheckout"
+                           class="btn btn-danger btn-lg w-100 rounded-pill fw-bold shadow-sm @(soDongDaChon == 0 ? "is-empty-selection" : "")"
+                           aria-disabled="@(soDongDaChon == 0 ? "true" : "false")">
+                            TIẾN HÀNH ĐẶT HÀNG (<span id="cartSelectedQtyBtn">@tongSoLuongDaChon</span>) <i class="fa-solid fa-arrow-right ms-1"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@section scripts {
+    <script>
+        $(function () {
+            function fmtVnd(n) {
+                return Math.round(Number(n) || 0).toLocaleString('vi-VN') + ' ₫';
+            }
+
+            function syncRowAttrs($row, maSP, mau, rom, isChecked) {
+                const newKey = maSP + '|' + mau + '|' + rom;
+                $row.attr('data-cart-key', newKey);
+                $row.attr('data-mau', mau);
+                $row.attr('data-rom', rom);
+                $row.toggleClass('cart-row-unselected', !isChecked);
+
+                const $form = $row.find('.js-cart-update-form');
+                $form.find('input[name="mauSacCu"]').val(mau);
+                $form.find('input[name="dungLuongCu"]').val(rom);
+                $form.find('select[name="mauSacMoi"]').val(mau);
+                $form.find('select[name="dungLuongMoi"]').val(rom);
+
+                $row.find('.js-cart-select')
+                    .data('mau', mau).attr('data-mau', mau)
+                    .data('rom', rom).attr('data-rom', rom)
+                    .prop('checked', !!isChecked);
+
+                $row.find('.js-cart-remove')
+                    .data('mau', mau).attr('data-mau', mau)
+                    .data('rom', rom).attr('data-rom', rom);
+            }
+
+            function applyCartSummaryToPage(cart) {
+                if (!cart) return;
+                const totalCart = Number(cart.tongSoLuong) || 0;
+                const selQty = Number(cart.tongSoLuongDaChon) || 0;
+                const selRows = Number(cart.soDongDaChon) || 0;
+                const allRows = Number(cart.tongSoDong) || 0;
+
+                $('#cartPageCount').text(totalCart);
+                $('#lblSelectedRows').text(selRows + '/' + allRows);
+                $('.js-cart-select-all').prop('checked', !!cart.tatCaDuocChon && allRows > 0);
+                $('#cartSummaryQtyLabel').text(selQty);
+                $('#cartSelectedQtyBtn').text(selQty);
+
+                $('#cartSummarySubtotal').text(fmtVnd(cart.tongTienHang));
+                $('#cartSummaryDiscount').text('-' + fmtVnd(cart.soTienGiam));
+                $('#cartSummaryShip').text(
+                    selRows === 0 ? '0 ₫' : ((Number(cart.phiGiaoHang) || 0) === 0 ? 'Miễn phí' : fmtVnd(cart.phiGiaoHang))
+                );
+                $('#cartSummaryGrand').text(fmtVnd(cart.tongThanhToan));
+
+                $('#btnProceedCheckout')
+                    .toggleClass('is-empty-selection', selRows === 0)
+                    .attr('aria-disabled', selRows === 0 ? 'true' : 'false');
+
+                const pct = Math.min(100, Math.max(0, Number(cart.freeShipPercent) || 0));
+                $('#cartFreeShipBar').css('width', pct + '%');
+                $('#cartFreeShipPct').text(pct + '%');
+                if (selRows === 0 && totalCart > 0) {
+                    $('#cartFreeShipLabel').html('<i class="fa-regular fa-square-check text-primary me-1"></i><span>Hãy tích chọn sản phẩm muốn mua để tính ưu đãi <strong>Miễn phí vận chuyển</strong>.</span>');
+                } else if (pct >= 100 && selRows > 0) {
+                    $('#cartFreeShipLabel').html('<i class="fa-solid fa-circle-check text-success me-1"></i><span>Chúc mừng! Các sản phẩm đã chọn đủ điều kiện <strong class="text-success">Miễn phí vận chuyển</strong>.</span>');
+                } else {
+                    $('#cartFreeShipLabel').html('<i class="fa-solid fa-truck-fast text-primary me-1"></i><span>Chọn/mua thêm <strong class="text-danger">' + fmtVnd(cart.conThieuFreeShip || 5000000) + '</strong> để được Miễn phí vận chuyển toàn quốc!</span>');
+                }
+
+                if (cart.maCodeKM) {
+                    $('#cartVoucherCode').text(cart.maCodeKM);
+                    $('#txtCartVoucher').val(cart.maCodeKM);
+                    $('#cartVoucherStatusBox').removeClass('d-none').addClass('d-flex');
+                } else {
+                    $('#cartVoucherStatusBox').addClass('d-none').removeClass('d-flex');
+                }
+
+                // Sync existing DOM rows against returned items (also cleans up merged rows)
+                const itemMap = {};
+                (cart.items || []).forEach(function (it) {
+                    itemMap[it.maSP + '|' + it.mauSacChon + '|' + it.dungLuongChon] = it;
+                });
+
+                $('.js-cart-row').each(function () {
+                    const $row = $(this);
+                    const key = $row.attr('data-cart-key');
+                    const matched = itemMap[key];
+                    if (matched) {
+                        $row.find('.js-row-subtotal').text(fmtVnd(matched.thanhTien));
+                        $row.find('.js-qty-input').val(matched.soLuong);
+                        syncRowAttrs($row, matched.maSP, matched.mauSacChon, matched.dungLuongChon, matched.duocChon);
+                    } else {
+                        $row.remove();
+                    }
+                });
+
+                if (totalCart === 0 && $('#cartNonEmptyWrap').length) {
+                    $('#cartNonEmptyWrap').replaceWith(
+                        '<div class="bg-white rounded-4 shadow-sm border p-4 p-md-5 text-center">' +
+                            '<i class="fa-solid fa-cart-arrow-down display-2 text-muted mb-3"></i>' +
+                            '<h4 class="fw-bold">Giỏ hàng của bạn đang trống</h4>' +
+                            '<p class="text-secondary mb-4">Hãy chọn thêm các siêu phẩm điện thoại yêu thích vào giỏ hàng để nhận ưu đãi nhé!</p>' +
+                            '<a href="@Url.Action("DanhSachSanPham", "CuaHang")" class="btn btn-primary btn-lg rounded-pill px-5 fw-bold">Khám Phá Điện Thoại Ngay</a>' +
+                        '</div>'
+                    );
+                }
+            }
+
+            window.addEventListener('cartUpdated', function (e) {
+                applyCartSummaryToPage(e.detail);
+            });
+
+            function submitRowAjax($form) {
+                const maSP = parseInt($form.find('input[name="maSP"]').val(), 10);
+                const mauCu = $form.find('input[name="mauSacCu"]').val() || '';
+                const romCu = $form.find('input[name="dungLuongCu"]').val() || '';
+                const qty = Math.max(1, parseInt($form.find('input[name="txtSoLuong"]').val(), 10) || 1);
+                const mauMoi = $form.find('select[name="mauSacMoi"]').val() || mauCu;
+                const romMoi = $form.find('select[name="dungLuongMoi"]').val() || romCu;
+                const oldKey = maSP + '|' + mauCu + '|' + romCu;
+
+                $.post('@Url.Action("CapNhatGioHangAjax", "GioHang")', {
+                    maSP: maSP,
+                    mauSacCu: mauCu,
+                    dungLuongCu: romCu,
+                    txtSoLuong: qty,
+                    mauSacMoi: mauMoi,
+                    dungLuongMoi: romMoi
+                }, function (res) {
+                    if (res && res.cart) {
+                        const finalMau = (res.newMau || mauMoi).trim();
+                        const finalRom = (res.newRom || romMoi).trim();
+                        if (!res.merged && res.success) {
+                            $('.js-cart-row[data-cart-key="' + oldKey + '"]').each(function () {
+                                const isChecked = $(this).find('.js-cart-select').prop('checked');
+                                syncRowAttrs($(this), maSP, finalMau, finalRom, isChecked);
+                            });
+                        }
+                        if (window.PhoneStoreCart) window.PhoneStoreCart.broadcastCart(res.cart);
+                        else applyCartSummaryToPage(res.cart);
+                    }
+                    if (window.PhoneStoreToast) {
+                        window.PhoneStoreToast.show({
+                            title: res && res.success ? 'Đã cập nhật giỏ hàng' : 'Lưu ý số lượng',
+                            message: res ? res.message : '',
+                            type: res && res.success ? 'success' : 'error'
+                        });
+                    }
+                });
+            }
+
+            // Checkbox chọn từng sản phẩm & chọn tất cả
+            $(document).on('change', '.js-cart-select', function () {
+                const $cb = $(this);
+                const $row = $cb.closest('.js-cart-row');
+                $.post('@Url.Action("ChonSanPhamGioHangAjax", "GioHang")', {
+                    maSP: $row.attr('data-masp'),
+                    mauSac: $row.attr('data-mau'),
+                    dungLuong: $row.attr('data-rom'),
+                    duocChon: this.checked
+                }, function (res) {
+                    if (res && res.cart) {
+                        if (window.PhoneStoreCart) window.PhoneStoreCart.broadcastCart(res.cart);
+                        else applyCartSummaryToPage(res.cart);
+                    }
+                });
+            });
+
+            $(document).on('change', '.js-cart-select-all', function () {
+                const checked = this.checked;
+                $.post('@Url.Action("ChonSanPhamGioHangAjax", "GioHang")', {
+                    chonTatCa: true,
+                    duocChon: checked
+                }, function (res) {
+                    if (res && res.cart) {
+                        if (window.PhoneStoreCart) window.PhoneStoreCart.broadcastCart(res.cart);
+                        else applyCartSummaryToPage(res.cart);
+                    }
+                });
+            });
+
+            // Auto-save khi đổi dropdown Màu / Dung lượng hoặc đổi số lượng
+            $(document).on('change', '.js-variant-select, .js-qty-input', function () {
+                submitRowAjax($(this).closest('.js-cart-update-form'));
+            });
+
+            $(document).on('click', '.js-page-qty-step', function () {
+                const $btn = $(this);
+                const $form = $btn.closest('.js-cart-update-form');
+                const $inp = $form.find('.js-qty-input');
+                const cur = parseInt($inp.val(), 10) || 1;
+                const delta = parseInt($btn.data('delta'), 10) || 0;
+                const maxAttr = parseInt($inp.attr('max'), 10) || 99;
+                const next = Math.max(1, Math.min(maxAttr, cur + delta));
+                if (next === cur) return;
+                $inp.val(next);
+                submitRowAjax($form);
+            });
+
+            $(document).on('submit', '.js-cart-update-form', function (e) {
+                e.preventDefault();
+                submitRowAjax($(this));
+            });
+
+            $(document).on('click', '.js-cart-remove', function (e) {
+                e.preventDefault();
+                const $a = $(this);
+                const maSP = $a.attr('data-masp');
+                const mau = $a.attr('data-mau');
+                const rom = $a.attr('data-rom');
+                const key = maSP + '|' + mau + '|' + rom;
+
+                $.post('@Url.Action("XoaGioHangAjax", "GioHang")', {
+                    maSP: maSP,
+                    mauSac: mau,
+                    dungLuong: rom
+                }, function (res) {
+                    $('.js-cart-row[data-cart-key="' + key + '"]').fadeOut(160, function () {
+                        $(this).remove();
+                        if (res && res.cart) {
+                            if (window.PhoneStoreCart) window.PhoneStoreCart.broadcastCart(res.cart);
+                            else applyCartSummaryToPage(res.cart);
+                        }
+                    });
+                    if (window.PhoneStoreToast && res) {
+                        window.PhoneStoreToast.show({ title: 'Đã xóa sản phẩm', message: res.message });
+                    }
+                });
+            });
+
+            $('#btnProceedCheckout').on('click', function (e) {
+                if ($(this).hasClass('is-empty-selection') || $(this).attr('aria-disabled') === 'true') {
+                    e.preventDefault();
+                    if (window.PhoneStoreToast) {
+                        window.PhoneStoreToast.show({
+                            title: 'Chưa chọn sản phẩm mua',
+                            message: 'Vui lòng tích chọn ít nhất 1 sản phẩm trong giỏ hàng trước khi tiến hành đặt hàng!',
+                            type: 'error'
+                        });
+                    }
+                }
+            });
+
+            $('#btnClearAllCart').on('click', function (e) {
+                e.preventDefault();
+                if (!confirm('Bạn có chắc muốn xóa toàn bộ giỏ hàng?')) return;
+                $.post('@Url.Action("XoaTatCaGioHangAjax", "GioHang")', function (res) {
+                    if (res && res.cart) {
+                        if (window.PhoneStoreCart) window.PhoneStoreCart.broadcastCart(res.cart);
+                        else applyCartSummaryToPage(res.cart);
+                    }
+                    if (window.PhoneStoreToast && res) {
+                        window.PhoneStoreToast.show({ title: 'Giỏ hàng đã trống', message: res.message });
+                    }
+                });
+            });
+
+            function applyVoucherAjax(code) {
+                $.post('@Url.Action("ApDungKhuyenMaiAjax", "GioHang")', { maCode: code }, function (res) {
+                    if (res && res.cart) {
+                        if (window.PhoneStoreCart) window.PhoneStoreCart.broadcastCart(res.cart);
+                        else applyCartSummaryToPage(res.cart);
+                    }
+                    if (res && res.success && window.PixelFX) {
+                        const frm = document.getElementById('frmCartVoucher');
+                        if (frm) {
+                            const r = frm.getBoundingClientRect();
+                            window.PixelFX.play('voucherSpark', r.left + r.width / 2, r.top);
+                        }
+                    }
+                    if (window.PhoneStoreToast && res) {
+                        window.PhoneStoreToast.show({
+                            title: res.success ? 'Áp dụng mã thành công' : 'Không áp dụng được mã',
+                            message: res.message,
+                            type: res.success ? 'success' : 'error'
+                        });
+                    }
+                });
+            }
+
+            $('#frmCartVoucher').on('submit', function (e) {
+                e.preventDefault();
+                applyVoucherAjax($('#txtCartVoucher').val());
+            });
+
+            $('.js-quick-voucher').on('click', function () {
+                const c = $(this).data('code');
+                $('#txtCartVoucher').val(c);
+                applyVoucherAjax(c);
+            });
+
+            $('#btnRemoveCartVoucher').on('click', function (e) {
+                e.preventDefault();
+                $.post('@Url.Action("GoBoKhuyenMaiAjax", "GioHang")', function (res) {
+                    if (res && res.cart) {
+                        $('#txtCartVoucher').val('');
+                        if (window.PhoneStoreCart) window.PhoneStoreCart.broadcastCart(res.cart);
+                        else applyCartSummaryToPage(res.cart);
+                    }
+                    if (window.PhoneStoreToast && res) {
+                        window.PhoneStoreToast.show({ title: 'Đã gỡ mã giảm giá', message: res.message });
+                    }
+                });
+            });
+        });
+    </script>
+}

@@ -1,0 +1,868 @@
+@using Đồ_án_nhóm_7.Models
+@{
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+    ViewBag.Title = "Quản Lý Tài Khoản & Phân Quyền Hệ Thống (IAM)";
+
+    string activeTab = ViewBag.CurrentTab as string ?? "nhanvien";
+    string kw = ViewBag.TuKhoa as string ?? "";
+    int? selQuyen = ViewBag.SelectedMaQuyen as int?;
+    string selTrangThai = ViewBag.SelectedTrangThai as string ?? "";
+    int currentAdminId = ViewBag.CurrentAdminId != null ? (int)ViewBag.CurrentAdminId : 0;
+
+    int tongTaiKhoan = ViewBag.TongTaiKhoan != null ? (int)ViewBag.TongTaiKhoan : 0;
+    int tongNV = ViewBag.TongNhanVien != null ? (int)ViewBag.TongNhanVien : 0;
+    int tongKH = ViewBag.TongKhachHang != null ? (int)ViewBag.TongKhachHang : 0;
+    int tongBiKhoa = ViewBag.TongBiKhoa != null ? (int)ViewBag.TongBiKhoa : 0;
+    int soAdminHoatDong = ViewBag.SoAdminHoatDong != null ? (int)ViewBag.SoAdminHoatDong : 0;
+
+    var dsNV = ViewBag.DanhSachNhanVien as List<NhanVien> ?? new List<NhanVien>();
+    var dsKH = ViewBag.DanhSachKhachHang as List<KhachHang> ?? new List<KhachHang>();
+    var dsQuyen = ViewBag.DanhSachPhanQuyen as List<PhanQuyen> ?? new List<PhanQuyen>();
+}
+
+@functions {
+    string GetInitials(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return "U";
+        var parts = name.Trim().Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 1) return parts[0].Substring(0, 1).ToUpper();
+        return (parts[0].Substring(0, 1) + parts[parts.Length - 1].Substring(0, 1)).ToUpper();
+    }
+}
+
+<!-- Page Header -->
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+        <div class="adm-eyebrow mb-1"><i class="fa-solid fa-users-gear me-1"></i>HỆ THỐNG • QUẢN TRỊ ĐỊNH DANH &amp; PHÂN QUYỀN (RBAC)</div>
+        <h3 class="adm-page-title mb-0">Quản Lý Tài Khoản &amp; Cấp Quyền</h3>
+        <div class="small mt-1" style="color: var(--adm-text-muted);">
+            Quản lý nhân sự nội bộ, tài khoản khách hàng, thăng cấp quyền hạn và khóa/mở khóa an toàn
+        </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-adm-ghost rounded-pill px-3 fw-semibold" id="btnOpenThemQuyen">
+            <i class="fa-solid fa-shield-halved text-info me-1"></i>Thêm Vai Trò Mới
+        </button>
+        <button type="button" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm" id="btnOpenThemNV">
+            <i class="fa-solid fa-user-plus me-1"></i>Tạo Tài Khoản Nhân Sự / Admin
+        </button>
+    </div>
+</div>
+
+<!-- 4-Card KPI Strip -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3">
+        <div class="admin-3d-kpi p-3 h-100">
+            <div class="text-uppercase small fw-bold mb-1" style="color: var(--adm-text-muted);">Tổng Tài Khoản</div>
+            <div class="dash-kpi-number">@tongTaiKhoan.ToString("N0")</div>
+            <div class="mt-2"><span class="delta-pill cyan"><i class="fa-solid fa-id-badge"></i>Toàn hệ thống</span></div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="admin-3d-kpi p-3 h-100">
+            <div class="text-uppercase small fw-bold mb-1" style="color: var(--adm-text-muted);">Nhân Sự / Admin</div>
+            <div class="dash-kpi-number" style="color: var(--adm-accent);">@tongNV.ToString("N0")</div>
+            <div class="mt-2"><span class="delta-pill emerald"><i class="fa-solid fa-user-shield"></i>@soAdminHoatDong Admin hoạt động</span></div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="admin-3d-kpi p-3 h-100">
+            <div class="text-uppercase small fw-bold mb-1" style="color: var(--adm-text-muted);">Khách Hàng Thành Viên</div>
+            <div class="dash-kpi-number" style="color: #059669;">@tongKH.ToString("N0")</div>
+            <div class="mt-2"><span class="delta-pill amber"><i class="fa-solid fa-users"></i>@dsQuyen.Count nhóm quyền</span></div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="admin-3d-kpi p-3 h-100">
+            <div class="text-uppercase small fw-bold mb-1" style="color: var(--adm-text-muted);">Tài Khoản Đang Khóa</div>
+            <div class="dash-kpi-number" style="color: var(--adm-danger);">@tongBiKhoa.ToString("N0")</div>
+            <div class="mt-2">
+                @if (tongBiKhoa > 0)
+                {
+                    <span class="delta-pill rose"><i class="fa-solid fa-user-lock"></i>Tạm ngưng truy cập</span>
+                }
+                else
+                {
+                    <span class="delta-pill emerald"><i class="fa-solid fa-check"></i>Tất cả bình thường</span>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Navigation Tabs -->
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <a href="@Url.Action("DanhSachTaiKhoan", "Admin", new { tab = "nhanvien", tuKhoa = kw, maQuyen = selQuyen, trangThai = selTrangThai })"
+       class="adm-tab-pill @(activeTab == "nhanvien" ? "is-active" : "")">
+        <i class="fa-solid fa-user-shield"></i>
+        <span>Nhân sự &amp; Admin (@dsNV.Count)</span>
+    </a>
+    <a href="@Url.Action("DanhSachTaiKhoan", "Admin", new { tab = "khachhang", tuKhoa = kw, trangThai = selTrangThai })"
+       class="adm-tab-pill @(activeTab == "khachhang" ? "is-active" : "")">
+        <i class="fa-solid fa-user-group"></i>
+        <span>Khách hàng (@dsKH.Count)</span>
+    </a>
+    <a href="@Url.Action("DanhSachTaiKhoan", "Admin", new { tab = "phanquyen" })"
+       class="adm-tab-pill @(activeTab == "phanquyen" ? "is-active" : "")">
+        <i class="fa-solid fa-sitemap"></i>
+        <span>Nhóm quyền &amp; Ma trận RBAC (@dsQuyen.Count)</span>
+    </a>
+</div>
+
+@if (activeTab != "phanquyen")
+{
+    <!-- Filter Bar -->
+    <div class="adm-filter-bar mb-4">
+        <form action="@Url.Action("DanhSachTaiKhoan", "Admin")" method="get" class="row g-2 align-items-center">
+            <input type="hidden" name="tab" value="@activeTab" />
+            <div class="col-md-5">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="fa-solid fa-magnifying-glass"></i></span>
+                    <input type="text" name="tuKhoa" value="@kw" class="form-control" placeholder="Tìm họ tên, tài khoản, Gmail hoặc SĐT..." />
+                </div>
+            </div>
+            @if (activeTab == "nhanvien")
+            {
+                <div class="col-md-3">
+                    <select name="maQuyen" class="form-select form-select-sm">
+                        <option value="">-- Tất cả vai trò --</option>
+                        @foreach (var q in dsQuyen)
+                        {
+                            <option value="@q.MaQuyen" @(selQuyen == q.MaQuyen ? "selected" : "")>@q.TenQuyen</option>
+                        }
+                    </select>
+                </div>
+            }
+            <div class="col-md-2">
+                <select name="trangThai" class="form-select form-select-sm">
+                    <option value="">-- Mọi trạng thái --</option>
+                    <option value="active" @(selTrangThai == "active" ? "selected" : "")>Đang hoạt động</option>
+                    <option value="locked" @(selTrangThai == "locked" ? "selected" : "")>Đang bị khóa</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-1">
+                <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3 fw-bold flex-fill">Lọc</button>
+                <a href="@Url.Action("DanhSachTaiKhoan", "Admin", new { tab = activeTab })" class="btn btn-adm-ghost btn-sm rounded-pill px-3">Xóa</a>
+            </div>
+        </form>
+    </div>
+}
+
+<!-- TAB 1: NHÂN SỰ & ADMIN -->
+@if (activeTab == "nhanvien")
+{
+    <div class="admin-glass-card overflow-hidden">
+        <div tabindex="0" role="region" aria-labelledby="tblStaffCaption" class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <caption id="tblStaffCaption" class="visually-hidden">Danh sách tài khoản nhân sự và quản trị viên</caption>
+                <thead>
+                    <tr>
+                        <th class="ps-3">Nhân sự</th>
+                        <th>Liên hệ</th>
+                        <th style="min-width: 265px;">Cấp quyền nhanh</th>
+                        <th class="text-center text-nowrap">Đơn xử lý</th>
+                        <th class="text-center text-nowrap">Trạng thái</th>
+                        <th class="text-end pe-3 text-nowrap">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (dsNV.Any())
+                    {
+                        foreach (var item in dsNV)
+                        {
+                            bool isSelf = item.MaNV == currentAdminId;
+                            int soDonXuLy = item.DonHangs != null ? item.DonHangs.Count : 0;
+                            string roleBadgeClass = item.MaQuyen == 1 ? "rose" : item.MaQuyen == 2 ? "cyan" : "amber";
+                            <tr>
+                                <td class="ps-3">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <div class="adm-avatar-chip">@GetInitials(item.HoTen)</div>
+                                        <div>
+                                            <div class="fw-bold d-flex flex-wrap align-items-center gap-2">
+                                                <span>@item.HoTen</span>
+                                                @if (isSelf)
+                                                {
+                                                    <span class="delta-pill cyan">Bạn</span>
+                                                }
+                                            </div>
+                                            <div class="small" style="color: var(--adm-text-muted);">
+                                                <code>&#64;@item.TenDangNhap</code> &nbsp;•&nbsp; Tạo @item.NgayTao.ToString("dd/MM/yyyy")
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="small">
+                                    <div><i class="fa-regular fa-envelope me-1 text-primary"></i>@item.Email</div>
+                                    <div style="color: var(--adm-text-muted);"><i class="fa-solid fa-phone me-1"></i>@(string.IsNullOrWhiteSpace(item.SoDienThoai) ? "Chưa cập nhật" : item.SoDienThoai)</div>
+                                </td>
+                                <td>
+                                    <form action="@Url.Action("DoiQuyenNhanVien", "Admin")" method="post" class="d-flex align-items-center gap-1">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="maNV" value="@item.MaNV" />
+                                        <select name="maQuyen" class="form-select form-select-sm" style="max-width: 195px;" aria-label="Vai trò của @item.HoTen" @(isSelf ? "disabled" : "")>
+                                            @foreach (var q in dsQuyen)
+                                            {
+                                                <option value="@q.MaQuyen" @(item.MaQuyen == q.MaQuyen ? "selected" : "")>@q.TenQuyen</option>
+                                            }
+                                        </select>
+                                        @if (!isSelf)
+                                        {
+                                            <button type="submit" class="btn btn-sm btn-adm-ghost rounded-pill px-2 text-primary fw-bold" title="Lưu vai trò mới">
+                                                <i class="fa-solid fa-check"></i> Lưu
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <span class="delta-pill @roleBadgeClass">Cố định</span>
+                                        }
+                                    </form>
+                                </td>
+                                <td class="text-center fw-bold" style="font-variant-numeric: tabular-nums;">@soDonXuLy</td>
+                                <td class="text-center">
+                                    @if (item.TrangThai)
+                                    {
+                                        <span class="delta-pill emerald"><i class="fa-solid fa-circle-check"></i>Hoạt động</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="delta-pill rose"><i class="fa-solid fa-lock"></i>Đã khóa</span>
+                                    }
+                                </td>
+                                <td class="text-end pe-3 text-nowrap">
+                                    <button type="button"
+                                            class="btn btn-sm btn-adm-ghost rounded-pill px-2 me-1 btn-edit-nv"
+                                            data-manv="@item.MaNV"
+                                            data-hoten="@item.HoTen"
+                                            data-email="@item.Email"
+                                            data-sdt="@(item.SoDienThoai ?? "")"
+                                            data-maquyen="@item.MaQuyen"
+                                            data-trangthai="@(item.TrangThai ? "true" : "false")">
+                                        <i class="fa-solid fa-pen text-warning"></i> Sửa / Đổi MK
+                                    </button>
+                                    @if (!isSelf)
+                                    {
+                                        <form action="@Url.Action("DoiTrangThaiNhanVien", "Admin")" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="maNV" value="@item.MaNV" />
+                                            <button type="submit" class="btn btn-sm btn-adm-ghost rounded-pill px-2 me-1 @(item.TrangThai ? "text-warning" : "text-success")">
+                                                <i class="fa-solid @(item.TrangThai ? "fa-lock" : "fa-lock-open")"></i> @(item.TrangThai ? "Khóa" : "Mở")
+                                            </button>
+                                        </form>
+                                        <button type="button"
+                                                class="btn btn-sm btn-adm-ghost rounded-pill px-2 text-danger btn-confirm-delete"
+                                                data-action="@Url.Action("XoaNhanVien", "Admin")"
+                                                data-field="maNV"
+                                                data-id="@item.MaNV"
+                                                data-title="Xóa tài khoản nhân sự?"
+                                                data-desc="Tài khoản nhân sự [@item.HoTen] (&#64;@item.TenDangNhap) sẽ bị xóa khỏi hệ thống. Các đơn hàng đã xử lý trước đó vẫn được giữ nguyên lịch sử.">
+                                            <i class="fa-solid fa-trash"></i> Xóa
+                                        </button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center py-5" style="color: var(--adm-text-muted);">
+                                <i class="fa-solid fa-user-slash fs-2 d-block mb-2 opacity-50"></i>
+                                Không tìm thấy nhân sự nào khớp bộ lọc.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+<!-- TAB 2: KHÁCH HÀNG -->
+@if (activeTab == "khachhang")
+{
+    <div class="admin-glass-card overflow-hidden">
+        <div tabindex="0" role="region" aria-labelledby="tblCustomerCaption" class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <caption id="tblCustomerCaption" class="visually-hidden">Danh sách tài khoản khách hàng thành viên</caption>
+                <thead>
+                    <tr>
+                        <th class="ps-3">Khách hàng</th>
+                        <th>Liên hệ</th>
+                        <th>Hạng &amp; Điểm tích lũy</th>
+                        <th class="text-center">Đơn hàng</th>
+                        <th class="text-center">Trạng thái</th>
+                        <th class="text-end pe-3">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (dsKH.Any())
+                    {
+                        foreach (var kh in dsKH)
+                        {
+                            int soDon = kh.DonHangs != null ? kh.DonHangs.Count : 0;
+                            string hang = kh.DiemTichLuy >= 1000 ? "Kim Cương" : kh.DiemTichLuy >= 500 ? "Vàng" : kh.DiemTichLuy >= 200 ? "Bạc" : "Đồng";
+                            string hangClass = kh.DiemTichLuy >= 1000 ? "cyan" : kh.DiemTichLuy >= 500 ? "amber" : kh.DiemTichLuy >= 200 ? "emerald" : "slate";
+                            <tr>
+                                <td class="ps-3">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <div class="adm-avatar-chip">@GetInitials(kh.HoTen)</div>
+                                        <div>
+                                            <div class="fw-bold">@kh.HoTen</div>
+                                            <div class="small" style="color: var(--adm-text-muted);">
+                                                <code>&#64;@kh.TaiKhoan</code> &nbsp;•&nbsp; ĐK @kh.NgayDangKy.ToString("dd/MM/yyyy")
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="small">
+                                    <div><i class="fa-regular fa-envelope me-1 text-primary"></i>@kh.Email</div>
+                                    <div style="color: var(--adm-text-muted);"><i class="fa-solid fa-phone me-1"></i>@kh.DienThoai</div>
+                                </td>
+                                <td>
+                                    <span class="delta-pill @hangClass"><i class="fa-solid fa-crown"></i>@hang</span>
+                                    <span class="small fw-bold ms-1" style="font-variant-numeric: tabular-nums;">@kh.DiemTichLuy.ToString("N0") điểm</span>
+                                </td>
+                                <td class="text-center fw-bold" style="font-variant-numeric: tabular-nums;">@soDon</td>
+                                <td class="text-center">
+                                    @if (kh.TrangThai)
+                                    {
+                                        <span class="delta-pill emerald"><i class="fa-solid fa-circle-check"></i>Hoạt động</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="delta-pill rose"><i class="fa-solid fa-lock"></i>Đã khóa</span>
+                                    }
+                                </td>
+                                <td class="text-end pe-3 text-nowrap">
+                                    <button type="button"
+                                            class="btn btn-sm btn-adm-ghost rounded-pill px-2 me-1 text-info btn-promote-kh"
+                                            data-makh="@kh.MaKH"
+                                            data-hoten="@kh.HoTen"
+                                            data-email="@kh.Email"
+                                            title="Cấp quyền lên Nhân viên / Admin">
+                                        <i class="fa-solid fa-user-shield"></i> Cấp quyền
+                                    </button>
+                                    <button type="button"
+                                            class="btn btn-sm btn-adm-ghost rounded-pill px-2 me-1 btn-edit-kh"
+                                            data-makh="@kh.MaKH"
+                                            data-hoten="@kh.HoTen"
+                                            data-email="@kh.Email"
+                                            data-sdt="@kh.DienThoai"
+                                            data-diachi="@(kh.DiaChi ?? "")"
+                                            data-diem="@kh.DiemTichLuy"
+                                            data-trangthai="@(kh.TrangThai ? "true" : "false")">
+                                        <i class="fa-solid fa-pen text-warning"></i> Sửa / Đổi MK
+                                    </button>
+                                    <form action="@Url.Action("DoiTrangThaiKhachHang", "Admin")" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="maKH" value="@kh.MaKH" />
+                                        <button type="submit" class="btn btn-sm btn-adm-ghost rounded-pill px-2 me-1 @(kh.TrangThai ? "text-warning" : "text-success")">
+                                            <i class="fa-solid @(kh.TrangThai ? "fa-lock" : "fa-lock-open")"></i> @(kh.TrangThai ? "Khóa" : "Mở")
+                                        </button>
+                                    </form>
+                                    <button type="button"
+                                            class="btn btn-sm btn-adm-ghost rounded-pill px-2 text-danger btn-confirm-delete"
+                                            data-action="@Url.Action("XoaKhachHang", "Admin")"
+                                            data-field="maKH"
+                                            data-id="@kh.MaKH"
+                                            data-title="Xóa tài khoản khách hàng?"
+                                            data-desc="Xóa tài khoản [@kh.HoTen] (&#64;@kh.TaiKhoan). Lưu ý: Nếu khách đã có đơn hàng, hệ thống sẽ từ chối xóa và đề xuất Khóa tài khoản để giữ toàn vẹn hóa đơn.">
+                                        <i class="fa-solid fa-trash"></i> Xóa
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center py-5" style="color: var(--adm-text-muted);">
+                                <i class="fa-solid fa-users-slash fs-2 d-block mb-2 opacity-50"></i>
+                                Không tìm thấy khách hàng nào khớp bộ lọc.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+<!-- TAB 3: NHÓM QUYỀN & MA TRẬN PHÂN QUYỀN -->
+@if (activeTab == "phanquyen")
+{
+    <div class="row g-4">
+        <div class="col-12">
+            <div class="admin-glass-card overflow-hidden">
+                <div class="p-3 px-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2" style="border-color: var(--adm-border) !important;">
+                    <h6 class="fw-bold mb-0"><i class="fa-solid fa-shield-halved text-primary me-2"></i>Danh Sách Nhóm Quyền Trong CSDL (PhanQuyen)</h6>
+                    <span class="small" style="color: var(--adm-text-muted);">3 vai trò cốt lõi (#1, #2, #3) được bảo vệ khỏi thao tác xóa nhầm</span>
+                </div>
+                <div tabindex="0" role="region" aria-labelledby="tblRoleCaption" class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <caption id="tblRoleCaption" class="visually-hidden">Danh sách nhóm phân quyền nhân sự</caption>
+                        <thead>
+                            <tr>
+                                <th class="ps-3" style="width: 72px;">Mã</th>
+                                <th>Tên Vai Trò</th>
+                                <th>Mô Tả Phạm Vi Quyền Hạn</th>
+                                <th class="text-center">Nhân Sự Đảm Nhận</th>
+                                <th class="text-end pe-3">Thao Tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var q in dsQuyen)
+                            {
+                                int countNV = q.NhanViens != null ? q.NhanViens.Count : 0;
+                                bool isCore = q.MaQuyen <= 3;
+                                string pillColor = q.MaQuyen == 1 ? "rose" : q.MaQuyen == 2 ? "cyan" : q.MaQuyen == 3 ? "amber" : "emerald";
+                                <tr>
+                                    <td class="ps-3 fw-bold" style="color: var(--adm-text-muted);">#@q.MaQuyen</td>
+                                    <td>
+                                        <span class="delta-pill @pillColor">@q.TenQuyen</span>
+                                    </td>
+                                    <td class="small" style="color: var(--adm-text-muted);">@q.MoTa</td>
+                                    <td class="text-center fw-bold" style="font-variant-numeric: tabular-nums;">@countNV người</td>
+                                    <td class="text-end pe-3 text-nowrap">
+                                        <button type="button"
+                                                class="btn btn-sm btn-adm-ghost rounded-pill px-3 me-1 btn-edit-quyen"
+                                                data-maquyen="@q.MaQuyen"
+                                                data-tenquyen="@q.TenQuyen"
+                                                data-mota="@q.MoTa">
+                                            <i class="fa-solid fa-pen text-warning me-1"></i>Sửa
+                                        </button>
+                                        @if (!isCore)
+                                        {
+                                            <button type="button"
+                                                    class="btn btn-sm btn-adm-ghost rounded-pill px-3 text-danger btn-confirm-delete"
+                                                    data-action="@Url.Action("XoaPhanQuyen", "Admin")"
+                                                    data-field="maQuyen"
+                                                    data-id="@q.MaQuyen"
+                                                    data-title="Xóa vai trò phân quyền?"
+                                                    data-desc="Xóa nhóm quyền [@q.TenQuyen]. Chỉ xóa được khi không còn nhân sự nào được gán vai trò này.">
+                                                <i class="fa-solid fa-trash me-1"></i>Xóa
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <span class="delta-pill slate"><i class="fa-solid fa-lock"></i>Cốt lõi</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12">
+            <div class="admin-glass-card overflow-hidden">
+                <div class="p-3 px-4 border-bottom" style="border-color: var(--adm-border) !important;">
+                    <h6 class="fw-bold mb-0"><i class="fa-solid fa-table-cells text-info me-2"></i>Ma Trận Phân Quyền Module (RBAC Capability Matrix)</h6>
+                </div>
+                <div tabindex="0" role="region" aria-labelledby="tblMatrixCaption" class="table-responsive">
+                    <table class="table align-middle mb-0 text-center">
+                        <caption id="tblMatrixCaption" class="visually-hidden">Ma trận quyền hạn theo chức năng hệ thống</caption>
+                        <thead>
+                            <tr>
+                                <th class="text-start ps-3">Phân hệ chức năng</th>
+                                <th>Quản trị viên (#1)</th>
+                                <th>Nhân viên bán hàng (#2)</th>
+                                <th>Quản lý kho (#3)</th>
+                                <th>Vai trò mở rộng</th>
+                            </tr>
+                        </thead>
+                        <tbody class="small">
+                            <tr>
+                                <td class="text-start ps-3 fw-semibold">Thống kê doanh thu &amp; Xuất báo cáo Excel</td>
+                                <td><span class="delta-pill emerald"><i class="fa-solid fa-check"></i>Toàn quyền</span></td>
+                                <td><span class="delta-pill cyan">Xem báo cáo</span></td>
+                                <td><span class="delta-pill cyan">Xem báo cáo</span></td>
+                                <td><span class="delta-pill slate">Xem báo cáo</span></td>
+                            </tr>
+                            <tr>
+                                <td class="text-start ps-3 fw-semibold">Quản lý Loại, Thương hiệu &amp; Sản phẩm kho</td>
+                                <td><span class="delta-pill emerald"><i class="fa-solid fa-check"></i>Toàn quyền</span></td>
+                                <td><span class="delta-pill cyan">Xem / Tra cứu</span></td>
+                                <td><span class="delta-pill emerald"><i class="fa-solid fa-check"></i>Cập nhật kho</span></td>
+                                <td><span class="delta-pill cyan">Theo phân công</span></td>
+                            </tr>
+                            <tr>
+                                <td class="text-start ps-3 fw-semibold">Quản lý Đơn hàng, Hóa đơn &amp; Giao vận</td>
+                                <td><span class="delta-pill emerald"><i class="fa-solid fa-check"></i>Toàn quyền</span></td>
+                                <td><span class="delta-pill emerald"><i class="fa-solid fa-check"></i>Xử lý đơn</span></td>
+                                <td><span class="delta-pill slate">Chỉ xem</span></td>
+                                <td><span class="delta-pill cyan">Theo phân công</span></td>
+                            </tr>
+                            <tr>
+                                <td class="text-start ps-3 fw-semibold">Quản lý Khuyến mãi &amp; Phản hồi khách hàng</td>
+                                <td><span class="delta-pill emerald"><i class="fa-solid fa-check"></i>Toàn quyền</span></td>
+                                <td><span class="delta-pill emerald"><i class="fa-solid fa-check"></i>Phúc đáp KH</span></td>
+                                <td><span class="delta-pill slate">Chỉ xem</span></td>
+                                <td><span class="delta-pill slate">Chỉ xem</span></td>
+                            </tr>
+                            <tr>
+                                <td class="text-start ps-3 fw-semibold">Quản lý Tài khoản, Cấp quyền &amp; Xóa tài khoản</td>
+                                <td><span class="delta-pill emerald"><i class="fa-solid fa-check"></i>Độc quyền Admin</span></td>
+                                <td><span class="delta-pill rose"><i class="fa-solid fa-ban"></i>Bị chặn</span></td>
+                                <td><span class="delta-pill rose"><i class="fa-solid fa-ban"></i>Bị chặn</span></td>
+                                <td><span class="delta-pill rose"><i class="fa-solid fa-ban"></i>Bị chặn</span></td>
+                            </tr>
+                            <tr>
+                                <td class="text-start ps-3 fw-semibold">Cấu hình Gmail SMTP gửi OTP hệ thống</td>
+                                <td><span class="delta-pill emerald"><i class="fa-solid fa-check"></i>Độc quyền Admin</span></td>
+                                <td><span class="delta-pill rose"><i class="fa-solid fa-ban"></i>Bị chặn</span></td>
+                                <td><span class="delta-pill rose"><i class="fa-solid fa-ban"></i>Bị chặn</span></td>
+                                <td><span class="delta-pill rose"><i class="fa-solid fa-ban"></i>Bị chặn</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- =========================================================================
+     NATIVE <dialog> MODALS (Accessible Top-Layer UI)
+     ========================================================================= -->
+
+<!-- 1. Thêm Nhân Sự / Admin -->
+<dialog id="dlgThemNhanVien" class="adm-dialog" closedby="any" aria-labelledby="dlgThemNvTitle">
+    <div class="adm-dialog-header">
+        <h1 id="dlgThemNvTitle" class="fs-5 fw-bold mb-0"><i class="fa-solid fa-user-plus text-primary me-2"></i>Tạo Tài Khoản Nhân Sự / Admin</h1>
+        <form method="dialog"><button type="submit" class="btn-close" aria-label="Đóng"></button></form>
+    </div>
+    <form action="@Url.Action("ThemNhanVien", "Admin")" method="post">
+        @Html.AntiForgeryToken()
+        <div class="adm-dialog-body row g-3">
+            <div class="col-md-6">
+                <label for="addNvHoTen" class="form-label small fw-bold">Họ và tên <span class="text-danger">*</span></label>
+                <input type="text" id="addNvHoTen" name="HoTen" class="form-control form-control-sm" required autofocus placeholder="Nguyễn Văn B" />
+            </div>
+            <div class="col-md-6">
+                <label for="addNvUser" class="form-label small fw-bold">Tên đăng nhập <span class="text-danger">*</span></label>
+                <input type="text" id="addNvUser" name="TenDangNhap" class="form-control form-control-sm" required placeholder="nhanvien2" />
+            </div>
+            <div class="col-md-6">
+                <label for="addNvEmail" class="form-label small fw-bold">Email <span class="text-danger">*</span></label>
+                <input type="email" id="addNvEmail" name="Email" class="form-control form-control-sm" required placeholder="nhanvien@techphone.vn" />
+            </div>
+            <div class="col-md-6">
+                <label for="addNvSdt" class="form-label small fw-bold">Số điện thoại</label>
+                <input type="tel" id="addNvSdt" name="SoDienThoai" class="form-control form-control-sm" placeholder="090xxxxxxx" />
+            </div>
+            <div class="col-md-6">
+                <label for="addNvPass" class="form-label small fw-bold">Mật khẩu khởi tạo <span class="text-danger">*</span></label>
+                <input type="password" id="addNvPass" name="MatKhau" class="form-control form-control-sm" minlength="6" required placeholder="Tối thiểu 6 ký tự" />
+            </div>
+            <div class="col-md-6">
+                <label for="addNvQuyen" class="form-label small fw-bold">Vai trò phân quyền <span class="text-danger">*</span></label>
+                <select id="addNvQuyen" name="MaQuyen" class="form-select form-select-sm" required>
+                    @foreach (var q in dsQuyen)
+                    {
+                        <option value="@q.MaQuyen">@q.TenQuyen</option>
+                    }
+                </select>
+            </div>
+            <div class="col-12">
+                <label for="addNvGioiTinh" class="form-label small fw-bold">Giới tính</label>
+                <select id="addNvGioiTinh" name="GioiTinh" class="form-select form-select-sm">
+                    <option value="Nam">Nam</option>
+                    <option value="Nữ">Nữ</option>
+                    <option value="Khác">Khác</option>
+                </select>
+            </div>
+        </div>
+        <div class="adm-dialog-footer">
+            <button type="button" class="btn btn-sm btn-adm-ghost rounded-pill px-3 btn-close-dlg">Hủy</button>
+            <button type="submit" class="btn btn-sm btn-primary rounded-pill px-4 fw-bold">Tạo Tài Khoản</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- 2. Sửa Thông Tin / Quyền / Đặt Lại Mật Khẩu Nhân Sự -->
+<dialog id="dlgSuaNhanVien" class="adm-dialog" closedby="any" aria-labelledby="dlgSuaNvTitle">
+    <div class="adm-dialog-header">
+        <h1 id="dlgSuaNvTitle" class="fs-5 fw-bold mb-0"><i class="fa-solid fa-user-pen text-warning me-2"></i>Cập Nhật Tài Khoản Nhân Sự</h1>
+        <form method="dialog"><button type="submit" class="btn-close" aria-label="Đóng"></button></form>
+    </div>
+    <form action="@Url.Action("CapNhatNhanVien", "Admin")" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" id="editNvId" name="MaNV" />
+        <div class="adm-dialog-body row g-3">
+            <div class="col-md-6">
+                <label for="editNvHoTen" class="form-label small fw-bold">Họ và tên <span class="text-danger">*</span></label>
+                <input type="text" id="editNvHoTen" name="HoTen" class="form-control form-control-sm" required autofocus />
+            </div>
+            <div class="col-md-6">
+                <label for="editNvEmail" class="form-label small fw-bold">Email <span class="text-danger">*</span></label>
+                <input type="email" id="editNvEmail" name="Email" class="form-control form-control-sm" required />
+            </div>
+            <div class="col-md-6">
+                <label for="editNvSdt" class="form-label small fw-bold">Số điện thoại</label>
+                <input type="tel" id="editNvSdt" name="SoDienThoai" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-6">
+                <label for="editNvQuyen" class="form-label small fw-bold">Vai trò phân quyền</label>
+                <select id="editNvQuyen" name="MaQuyen" class="form-select form-select-sm">
+                    @foreach (var q in dsQuyen)
+                    {
+                        <option value="@q.MaQuyen">@q.TenQuyen</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label for="editNvTrangThai" class="form-label small fw-bold">Trạng thái tài khoản</label>
+                <select id="editNvTrangThai" name="TrangThai" class="form-select form-select-sm">
+                    <option value="true">Đang hoạt động</option>
+                    <option value="false">Đã khóa truy cập</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label for="editNvPassMoi" class="form-label small fw-bold">Đặt lại mật khẩu mới</label>
+                <input type="password" id="editNvPassMoi" name="MatKhauMoi" class="form-control form-control-sm" minlength="6" placeholder="Để trống nếu không đổi" />
+            </div>
+        </div>
+        <div class="adm-dialog-footer">
+            <button type="button" class="btn btn-sm btn-adm-ghost rounded-pill px-3 btn-close-dlg">Hủy</button>
+            <button type="submit" class="btn btn-sm btn-primary rounded-pill px-4 fw-bold">Lưu Thay Đổi</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- 3. Sửa Hồ Sơ Khách Hàng / Điểm Tích Lũy / Đặt Lại Mật Khẩu -->
+<dialog id="dlgSuaKhachHang" class="adm-dialog" closedby="any" aria-labelledby="dlgSuaKhTitle">
+    <div class="adm-dialog-header">
+        <h1 id="dlgSuaKhTitle" class="fs-5 fw-bold mb-0"><i class="fa-solid fa-user-gear text-primary me-2"></i>Cập Nhật Khách Hàng</h1>
+        <form method="dialog"><button type="submit" class="btn-close" aria-label="Đóng"></button></form>
+    </div>
+    <form action="@Url.Action("CapNhatKhachHang", "Admin")" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" id="editKhId" name="MaKH" />
+        <div class="adm-dialog-body row g-3">
+            <div class="col-md-6">
+                <label for="editKhHoTen" class="form-label small fw-bold">Họ và tên <span class="text-danger">*</span></label>
+                <input type="text" id="editKhHoTen" name="HoTen" class="form-control form-control-sm" required autofocus />
+            </div>
+            <div class="col-md-6">
+                <label for="editKhEmail" class="form-label small fw-bold">Email <span class="text-danger">*</span></label>
+                <input type="email" id="editKhEmail" name="Email" class="form-control form-control-sm" required />
+            </div>
+            <div class="col-md-6">
+                <label for="editKhSdt" class="form-label small fw-bold">Số điện thoại <span class="text-danger">*</span></label>
+                <input type="tel" id="editKhSdt" name="DienThoai" class="form-control form-control-sm" required />
+            </div>
+            <div class="col-md-6">
+                <label for="editKhDiem" class="form-label small fw-bold">Điểm tích lũy</label>
+                <input type="number" id="editKhDiem" name="DiemTichLuy" class="form-control form-control-sm" min="0" required />
+            </div>
+            <div class="col-12">
+                <label for="editKhDiaChi" class="form-label small fw-bold">Địa chỉ nhận hàng</label>
+                <input type="text" id="editKhDiaChi" name="DiaChi" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-6">
+                <label for="editKhTrangThai" class="form-label small fw-bold">Trạng thái</label>
+                <select id="editKhTrangThai" name="TrangThai" class="form-select form-select-sm">
+                    <option value="true">Đang hoạt động</option>
+                    <option value="false">Đã khóa truy cập</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label for="editKhPassMoi" class="form-label small fw-bold">Đặt lại mật khẩu mới</label>
+                <input type="password" id="editKhPassMoi" name="MatKhauMoi" class="form-control form-control-sm" minlength="6" placeholder="Để trống nếu không đổi" />
+            </div>
+        </div>
+        <div class="adm-dialog-footer">
+            <button type="button" class="btn btn-sm btn-adm-ghost rounded-pill px-3 btn-close-dlg">Hủy</button>
+            <button type="submit" class="btn btn-sm btn-primary rounded-pill px-4 fw-bold">Lưu Thay Đổi</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- 4. Thăng Cấp / Cấp Quyền Khách Hàng Lên Nhân Sự / Admin -->
+<dialog id="dlgThangCapKhach" class="adm-dialog" closedby="any" aria-labelledby="dlgPromoteTitle">
+    <div class="adm-dialog-header">
+        <h1 id="dlgPromoteTitle" class="fs-5 fw-bold mb-0"><i class="fa-solid fa-user-shield text-info me-2"></i>Cấp Quyền Lên Nhân Sự / Admin</h1>
+        <form method="dialog"><button type="submit" class="btn-close" aria-label="Đóng"></button></form>
+    </div>
+    <form action="@Url.Action("ThangCapKhachHang", "Admin")" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" id="promoteKhId" name="maKH" />
+        <div class="adm-dialog-body">
+            <p class="small mb-3" style="color: var(--adm-text-muted);">
+                Cấp quyền quản trị / bán hàng cho tài khoản khách hàng <strong id="promoteKhName" style="color: var(--adm-text);"></strong> (<span id="promoteKhEmail"></span>).
+            </p>
+            <label for="promoteQuyen" class="form-label small fw-bold">Chọn vai trò mới trong hệ thống <span class="text-danger">*</span></label>
+            <select id="promoteQuyen" name="maQuyen" class="form-select form-select-sm" autofocus required>
+                @foreach (var q in dsQuyen)
+                {
+                    <option value="@q.MaQuyen">@q.TenQuyen</option>
+                }
+            </select>
+        </div>
+        <div class="adm-dialog-footer">
+            <button type="button" class="btn btn-sm btn-adm-ghost rounded-pill px-3 btn-close-dlg">Hủy</button>
+            <button type="submit" class="btn btn-sm btn-primary rounded-pill px-4 fw-bold">Xác Nhận Cấp Quyền</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- 5. Thêm / Sửa Vai Trò Phân Quyền -->
+<dialog id="dlgQuyen" class="adm-dialog" closedby="any" aria-labelledby="dlgQuyenTitle">
+    <div class="adm-dialog-header">
+        <h1 id="dlgQuyenTitle" class="fs-5 fw-bold mb-0"><i class="fa-solid fa-shield-halved text-primary me-2"></i><span id="dlgQuyenHeadingText">Thêm Vai Trò Mới</span></h1>
+        <form method="dialog"><button type="submit" class="btn-close" aria-label="Đóng"></button></form>
+    </div>
+    <form id="frmQuyen" action="@Url.Action("ThemPhanQuyen", "Admin")" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" id="quyenMa" name="MaQuyen" value="0" />
+        <div class="adm-dialog-body">
+            <div class="mb-3">
+                <label for="quyenTen" class="form-label small fw-bold">Tên vai trò <span class="text-danger">*</span></label>
+                <input type="text" id="quyenTen" name="TenQuyen" class="form-control form-control-sm" required autofocus placeholder="VD: Kế toán đối soát" />
+            </div>
+            <div>
+                <label for="quyenMoTa" class="form-label small fw-bold">Mô tả quyền hạn</label>
+                <textarea id="quyenMoTa" name="MoTa" rows="3" class="form-control form-control-sm" placeholder="Mô tả phạm vi nhiệm vụ của vai trò..."></textarea>
+            </div>
+        </div>
+        <div class="adm-dialog-footer">
+            <button type="button" class="btn btn-sm btn-adm-ghost rounded-pill px-3 btn-close-dlg">Hủy</button>
+            <button type="submit" class="btn btn-sm btn-primary rounded-pill px-4 fw-bold">Lưu Vai Trò</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- 6. Hộp Thoại Xác Nhận Xóa An Toàn (Autofocus Nút Hủy) -->
+<dialog id="dlgXacNhanXoa" class="adm-dialog" closedby="any" aria-labelledby="dlgDelTitle">
+    <div class="adm-dialog-header">
+        <h1 id="dlgDelTitle" class="fs-5 fw-bold mb-0 text-danger"><i class="fa-solid fa-triangle-exclamation me-2"></i><span id="dlgDelHeadingText">Xác nhận xóa?</span></h1>
+        <form method="dialog"><button type="submit" class="btn-close" aria-label="Đóng"></button></form>
+    </div>
+    <form id="frmXoaConfirm" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" id="delHiddenInput" />
+        <div class="adm-dialog-body">
+            <p id="dlgDelDesc" class="mb-0 small" style="color: var(--adm-text-muted); line-height: 1.55;"></p>
+        </div>
+        <div class="adm-dialog-footer">
+            <button type="submit" class="btn btn-sm btn-danger rounded-pill px-4 fw-bold">Xác Nhận Xóa</button>
+            <button type="button" class="btn btn-sm btn-adm-ghost rounded-pill px-4 fw-semibold btn-close-dlg" autofocus>Hủy Bỏ</button>
+        </div>
+    </form>
+</dialog>
+
+@section scripts {
+    <script>
+        (function () {
+            const addNvUrl = '@Url.Action("ThemPhanQuyen", "Admin")';
+            const editQuyenUrl = '@Url.Action("SuaPhanQuyen", "Admin")';
+
+            function openModal(id) {
+                const dlg = document.getElementById(id);
+                if (dlg && typeof dlg.showModal === 'function') {
+                    dlg.showModal();
+                }
+            }
+
+            document.querySelectorAll('.btn-close-dlg').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    const dlg = btn.closest('dialog');
+                    if (dlg) dlg.close();
+                });
+            });
+
+            // Light-dismiss fallback for browsers without closedby="any"
+            if (!('closedBy' in HTMLDialogElement.prototype)) {
+                const outside = function (e, dlg) {
+                    const r = dlg.getBoundingClientRect();
+                    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+                };
+                document.querySelectorAll('dialog[closedby="any"]').forEach(function (dlg) {
+                    let pressedOutside = false;
+                    dlg.addEventListener('pointerdown', function (e) { pressedOutside = outside(e, dlg); });
+                    dlg.addEventListener('pointerup', function (e) { if (pressedOutside && outside(e, dlg)) dlg.close(); });
+                });
+            }
+
+            const btnThemNV = document.getElementById('btnOpenThemNV');
+            if (btnThemNV) {
+                btnThemNV.addEventListener('click', function () { openModal('dlgThemNhanVien'); });
+            }
+
+            document.querySelectorAll('.btn-edit-nv').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    document.getElementById('editNvId').value = btn.getAttribute('data-manv');
+                    document.getElementById('editNvHoTen').value = btn.getAttribute('data-hoten') || '';
+                    document.getElementById('editNvEmail').value = btn.getAttribute('data-email') || '';
+                    document.getElementById('editNvSdt').value = btn.getAttribute('data-sdt') || '';
+                    document.getElementById('editNvQuyen').value = btn.getAttribute('data-maquyen') || '1';
+                    document.getElementById('editNvTrangThai').value = btn.getAttribute('data-trangthai') || 'true';
+                    document.getElementById('editNvPassMoi').value = '';
+                    openModal('dlgSuaNhanVien');
+                });
+            });
+
+            document.querySelectorAll('.btn-edit-kh').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    document.getElementById('editKhId').value = btn.getAttribute('data-makh');
+                    document.getElementById('editKhHoTen').value = btn.getAttribute('data-hoten') || '';
+                    document.getElementById('editKhEmail').value = btn.getAttribute('data-email') || '';
+                    document.getElementById('editKhSdt').value = btn.getAttribute('data-sdt') || '';
+                    document.getElementById('editKhDiaChi').value = btn.getAttribute('data-diachi') || '';
+                    document.getElementById('editKhDiem').value = btn.getAttribute('data-diem') || '0';
+                    document.getElementById('editKhTrangThai').value = btn.getAttribute('data-trangthai') || 'true';
+                    document.getElementById('editKhPassMoi').value = '';
+                    openModal('dlgSuaKhachHang');
+                });
+            });
+
+            document.querySelectorAll('.btn-promote-kh').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    document.getElementById('promoteKhId').value = btn.getAttribute('data-makh');
+                    document.getElementById('promoteKhName').textContent = btn.getAttribute('data-hoten') || '';
+                    document.getElementById('promoteKhEmail').textContent = btn.getAttribute('data-email') || '';
+                    openModal('dlgThangCapKhach');
+                });
+            });
+
+            const btnThemQuyen = document.getElementById('btnOpenThemQuyen');
+            if (btnThemQuyen) {
+                btnThemQuyen.addEventListener('click', function () {
+                    document.getElementById('frmQuyen').action = addNvUrl;
+                    document.getElementById('dlgQuyenHeadingText').textContent = 'Thêm Vai Trò Mới';
+                    document.getElementById('quyenMa').value = '0';
+                    document.getElementById('quyenTen').value = '';
+                    document.getElementById('quyenMoTa').value = '';
+                    openModal('dlgQuyen');
+                });
+            }
+
+            document.querySelectorAll('.btn-edit-quyen').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    document.getElementById('frmQuyen').action = editQuyenUrl;
+                    document.getElementById('dlgQuyenHeadingText').textContent = 'Cập Nhật Vai Trò';
+                    document.getElementById('quyenMa').value = btn.getAttribute('data-maquyen') || '0';
+                    document.getElementById('quyenTen').value = btn.getAttribute('data-tenquyen') || '';
+                    document.getElementById('quyenMoTa').value = btn.getAttribute('data-mota') || '';
+                    openModal('dlgQuyen');
+                });
+            });
+
+            document.querySelectorAll('.btn-confirm-delete').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    const frm = document.getElementById('frmXoaConfirm');
+                    const hidden = document.getElementById('delHiddenInput');
+                    frm.action = btn.getAttribute('data-action');
+                    hidden.name = btn.getAttribute('data-field');
+                    hidden.value = btn.getAttribute('data-id');
+                    document.getElementById('dlgDelHeadingText').textContent = btn.getAttribute('data-title') || 'Xác nhận xóa?';
+                    document.getElementById('dlgDelDesc').textContent = btn.getAttribute('data-desc') || '';
+                    openModal('dlgXacNhanXoa');
+                });
+            });
+        })();
+    </script>
+}

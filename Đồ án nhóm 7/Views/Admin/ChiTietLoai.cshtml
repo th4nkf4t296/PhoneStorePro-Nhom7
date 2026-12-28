@@ -1,0 +1,173 @@
+@using Đồ_án_nhóm_7.Models
+@model LoaiSanPham
+@{
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+    ViewBag.Title = "Chi Tiết Loại Sản Phẩm: " + Model.TenLoai;
+    var dsSP = ViewBag.SanPhamThuocLoai as List<SanPham> ?? new List<SanPham>();
+    string currentSort = ViewBag.CurrentSort as string ?? "";
+    string nextNameSort = currentSort == "name_asc" ? "name_desc" : "name_asc";
+    string nextPriceSort = currentSort == "price_asc" ? "price_desc" : "price_asc";
+}
+
+<!-- Page Header -->
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+        <div class="adm-eyebrow mb-1"><i class="fa-solid fa-folder-open me-1"></i>DANH MỤC #@Model.MaLoai • CHI TIẾT</div>
+        <h3 class="adm-page-title mb-0">
+            <i class="@(Model.IconClass ?? "fa-solid fa-folder") me-2" style="color: var(--adm-accent);"></i>@Model.TenLoai
+        </h3>
+        <div class="small mt-1" style="color: var(--adm-text-muted);">
+            Slug: <code>@Model.BiDanh</code> &nbsp;•&nbsp; @dsSP.Count sản phẩm thuộc danh mục
+        </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="@Url.Action("SuaLoai", "Admin", new { id = Model.MaLoai })" class="btn btn-adm-ghost rounded-pill px-3 fw-semibold">
+            <i class="fa-solid fa-pen text-warning me-1"></i>Sửa Loại Này
+        </a>
+        <a href="@Url.Action("XoaLoai", "Admin", new { id = Model.MaLoai })" class="btn btn-adm-ghost rounded-pill px-3 fw-semibold text-danger"
+           onclick="return confirm('Xóa loại [@Model.TenLoai]?');">
+            <i class="fa-solid fa-trash me-1"></i>Xóa
+        </a>
+        <a href="@Url.Action("DanhSachLoai", "Admin")" class="btn btn-primary rounded-pill px-3 fw-bold">
+            <i class="fa-solid fa-arrow-left me-1"></i>Quay Lại Danh Sách
+        </a>
+    </div>
+</div>
+
+<!-- Category Metadata Strip -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="admin-3d-kpi p-3 h-100">
+            <div class="text-uppercase small fw-bold mb-1" style="color: var(--adm-text-muted);">Mã &amp; Trạng Thái</div>
+            <div class="dash-kpi-number fs-4">#@Model.MaLoai</div>
+            <div class="mt-2">
+                @if (Model.TrangThai)
+                {
+                    <span class="delta-pill emerald"><i class="fa-solid fa-check"></i>Đang hiển thị</span>
+                }
+                else
+                {
+                    <span class="delta-pill slate"><i class="fa-solid fa-eye-slash"></i>Đang ẩn</span>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="admin-3d-kpi p-3 h-100">
+            <div class="text-uppercase small fw-bold mb-1" style="color: var(--adm-text-muted);">Phân Cấp Danh Mục</div>
+            <div class="fw-bold fs-6 mt-1">
+                @(Model.LoaiSanPham2 != null ? "Con của: " + Model.LoaiSanPham2.TenLoai : "Danh mục Cấp 1 (Gốc)")
+            </div>
+            <div class="mt-2">
+                <span class="delta-pill @(Model.LoaiSanPham2 != null ? "amber" : "cyan")">
+                    @(Model.LoaiSanPham2 != null ? "Cấp 2" : "Cấp 1")
+                </span>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="admin-3d-kpi p-3 h-100">
+            <div class="text-uppercase small fw-bold mb-1" style="color: var(--adm-text-muted);">Mô Tả Danh Mục</div>
+            <div class="small mt-1" style="color: var(--adm-text);">
+                @(string.IsNullOrWhiteSpace(Model.MoTa) ? "Chưa có mô tả chi tiết cho loại sản phẩm này." : Model.MoTa)
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Sort Bar + Quick Add -->
+<div class="adm-filter-bar mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="small fw-semibold me-1" style="color: var(--adm-text-muted);">
+                <i class="fa-solid fa-arrow-up-wide-short me-1"></i>Sắp xếp @dsSP.Count sản phẩm:
+            </span>
+            <a href="@Url.Action("ChiTietLoai", "Admin", new { id = Model.MaLoai })"
+               class="adm-sort-pill @(string.IsNullOrEmpty(currentSort) ? "active" : "")">Mặc định</a>
+            <a href="@Url.Action("ChiTietLoai", "Admin", new { id = Model.MaLoai, sortBy = "name_asc" })"
+               class="adm-sort-pill @(currentSort == "name_asc" ? "active" : "")">Tên A → Z</a>
+            <a href="@Url.Action("ChiTietLoai", "Admin", new { id = Model.MaLoai, sortBy = "name_desc" })"
+               class="adm-sort-pill @(currentSort == "name_desc" ? "active" : "")">Tên Z → A</a>
+            <a href="@Url.Action("ChiTietLoai", "Admin", new { id = Model.MaLoai, sortBy = "price_asc" })"
+               class="adm-sort-pill @(currentSort == "price_asc" ? "active" : "")">Giá tăng dần</a>
+            <a href="@Url.Action("ChiTietLoai", "Admin", new { id = Model.MaLoai, sortBy = "price_desc" })"
+               class="adm-sort-pill @(currentSort == "price_desc" ? "active" : "")">Giá giảm dần</a>
+        </div>
+        <a href="@Url.Action("ThemSanPham", "Admin")" class="btn btn-primary btn-sm rounded-pill px-3 fw-bold">
+            <i class="fa-solid fa-plus me-1"></i>Thêm Sản Phẩm Vào Loại
+        </a>
+    </div>
+</div>
+
+<!-- Products In Category Table -->
+<div class="admin-glass-card overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th class="ps-3">
+                        <a href="@Url.Action("ChiTietLoai", "Admin", new { id = Model.MaLoai, sortBy = nextNameSort })"
+                           class="text-decoration-none d-inline-flex align-items-center gap-1" style="color: var(--adm-text);">
+                            <span>Sản Phẩm</span>
+                            <i class="fa-solid @(currentSort == "name_asc" ? "fa-sort-up" : currentSort == "name_desc" ? "fa-sort-down" : "fa-sort")" style="opacity: .65;"></i>
+                        </a>
+                    </th>
+                    <th>Thương Hiệu</th>
+                    <th class="text-end">
+                        <a href="@Url.Action("ChiTietLoai", "Admin", new { id = Model.MaLoai, sortBy = nextPriceSort })"
+                           class="text-decoration-none d-inline-flex align-items-center gap-1 justify-content-end" style="color: var(--adm-text);">
+                            <span>Giá Bán</span>
+                            <i class="fa-solid @(currentSort == "price_asc" ? "fa-sort-up" : currentSort == "price_desc" ? "fa-sort-down" : "fa-sort")" style="opacity: .65;"></i>
+                        </a>
+                    </th>
+                    <th class="text-center">Tồn Kho</th>
+                    <th class="text-end pe-3">Thao Tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (dsSP.Any())
+                {
+                    foreach (var sp in dsSP)
+                    {
+                        <tr>
+                            <td class="ps-3">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="brand-logo-chip flex-shrink-0" style="width: 52px; height: 52px; padding: 4px;">
+                                        <img src="@Url.Content("~/Images/product/" + sp.HinhAnh)" alt="@sp.TenSP" style="width:42px;height:42px;object-fit:contain;" />
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold">@sp.TenSP</div>
+                                        <div class="small" style="color: var(--adm-text-muted);">SKU: <code>@sp.MaSKU</code></div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="fw-semibold">@(sp.ThuongHieu != null ? sp.ThuongHieu.TenTH : "")</td>
+                            <td class="text-end fw-bold" style="color: var(--adm-danger); font-variant-numeric: tabular-nums;">@sp.GiaBan.ToString("N0")₫</td>
+                            <td class="text-center">
+                                <span class="delta-pill @(sp.SoLuongTon > 5 ? "emerald" : "rose")">@sp.SoLuongTon máy</span>
+                            </td>
+                            <td class="text-end pe-3 text-nowrap">
+                                <a href="@Url.Action("SuaSanPham", "Admin", new { id = sp.MaSP })" class="btn btn-sm btn-adm-ghost rounded-pill px-2 me-1">
+                                    <i class="fa-solid fa-pen text-warning"></i> Edit
+                                </a>
+                                <a href="@Url.Action("XoaSanPham", "Admin", new { id = sp.MaSP })" class="btn btn-sm btn-adm-ghost rounded-pill px-2 text-danger"
+                                   onclick="return confirm('Xóa sản phẩm [@sp.TenSP]?');">
+                                    <i class="fa-solid fa-trash"></i> Delete
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="5" class="text-center py-5" style="color: var(--adm-text-muted);">
+                            <i class="fa-solid fa-box-open fs-2 d-block mb-2 opacity-50"></i>
+                            Chưa có sản phẩm nào thuộc loại <strong>@Model.TenLoai</strong>.
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

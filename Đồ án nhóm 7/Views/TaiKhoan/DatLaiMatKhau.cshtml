@@ -1,0 +1,100 @@
+@{
+    ViewBag.Title = "Tạo Mật Khẩu Mới - PhoneStore Pro";
+    string maskedEmail = ViewBag.MaskedEmail as string ?? (ViewBag.VerifiedEmail as string ?? "");
+}
+
+<div class="container mt-4">
+    <div class="antigravity-stage">
+        <canvas class="antigravity-canvas" id="resetPassAgCanvas" data-ag-count="40" data-ag-speed="0.65" data-ag-gravity="-0.05" data-ag-shape="mixed" data-ag-pattern="false" data-ag-colors="#2563eb,#10b981,#38bdf8,#6366f1" aria-hidden="true"></canvas>
+        <div class="antigravity-content antigravity-card rounded-4 shadow-sm border p-4 p-md-5 mx-auto" style="max-width: 540px;">
+            <div class="text-center mb-3">
+                <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-success-subtle text-success mb-2" style="width:60px;height:60px;font-size:1.7rem;">
+                    <i class="fa-solid fa-lock-open"></i>
+                </div>
+                <h3 class="fw-bold mb-1">Tạo Mật Khẩu Mới</h3>
+                <p class="small text-secondary mb-0">
+                    Xác thực OTP thành công cho Gmail <strong class="text-primary">@maskedEmail</strong>
+                </p>
+            </div>
+
+            <!-- 3-Step Password Recovery Progress -->
+            <div class="d-flex flex-wrap justify-content-center align-items-center gap-1 gap-sm-2 mb-4 small" aria-label="Tiến trình khôi phục mật khẩu">
+                <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle px-3 py-2 fw-semibold">
+                    <i class="fa-solid fa-check me-1"></i>1. Nhập Gmail
+                </span>
+                <i class="fa-solid fa-chevron-right text-muted" aria-hidden="true"></i>
+                <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle px-3 py-2 fw-semibold">
+                    <i class="fa-solid fa-check me-1"></i>2. Xác thực OTP
+                </span>
+                <i class="fa-solid fa-chevron-right text-muted" aria-hidden="true"></i>
+                <span class="badge rounded-pill bg-primary text-white px-3 py-2 fw-bold" aria-current="step">
+                    3. Mật khẩu mới
+                </span>
+            </div>
+
+            @if (ViewBag.Error != null)
+            {
+                <div class="alert alert-danger rounded-3 small">
+                    <i class="fa-solid fa-circle-exclamation me-2"></i>@ViewBag.Error
+                </div>
+            }
+
+            <form action="@Url.Action("DatLaiMatKhau", "TaiKhoan")" method="post">
+                @Html.AntiForgeryToken()
+
+                <div class="mb-3">
+                    <label for="txtResetNewPass" class="form-label small fw-bold">Mật khẩu mới <span class="text-danger">*</span></label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light"><i class="fa-solid fa-key"></i></span>
+                        <input type="password" id="txtResetNewPass" name="MatKhauMoi" class="form-control" minlength="6" autocomplete="new-password" required placeholder="Tối thiểu 6 ký tự..." />
+                        <button type="button" class="btn btn-outline-secondary btn-toggle-pwd" data-target="#txtResetNewPass" aria-pressed="false" aria-label="Hiện mật khẩu mới">
+                            <i class="fa-regular fa-eye" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label for="txtResetConfirmPass" class="form-label small fw-bold">Nhập lại mật khẩu mới <span class="text-danger">*</span></label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light"><i class="fa-solid fa-shield-halved"></i></span>
+                        <input type="password" id="txtResetConfirmPass" name="MatKhauNhapLai" class="form-control" minlength="6" autocomplete="new-password" required placeholder="Xác nhận lại mật khẩu..." />
+                        <button type="button" class="btn btn-outline-secondary btn-toggle-pwd" data-target="#txtResetConfirmPass" aria-pressed="false" aria-label="Hiện mật khẩu xác nhận">
+                            <i class="fa-regular fa-eye" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg w-100 rounded-pill fw-bold shadow-sm">
+                    <i class="fa-solid fa-check-double me-2"></i>CẬP NHẬT MẬT KHẨU MỚI
+                </button>
+            </form>
+
+            <div class="text-center mt-3 small">
+                <a href="@Url.Action("DangNhap", "TaiKhoan")" class="fw-semibold text-decoration-none">
+                    <i class="fa-solid fa-arrow-left me-1"></i>Quay lại Đăng nhập
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section scripts {
+    <script>
+        (function () {
+            document.querySelectorAll('.btn-toggle-pwd').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    const selector = btn.getAttribute('data-target');
+                    const field = document.querySelector(selector);
+                    if (!field) return;
+                    const showing = field.type === 'text';
+                    field.type = showing ? 'password' : 'text';
+                    btn.setAttribute('aria-pressed', showing ? 'false' : 'true');
+                    const icon = btn.querySelector('i');
+                    if (icon) {
+                        icon.className = showing ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash';
+                    }
+                });
+            });
+        })();
+    </script>
+}

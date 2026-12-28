@@ -1,0 +1,682 @@
+/* ==========================================================================
+   PHONESTORE PRO - COMPREHENSIVE RESPONSIVE MASTER STYLESHEET
+   Mobile-First, Container Queries & Fluid Adaptation for 100% Zoom Across Viewports
+   ========================================================================== */
+
+/* 1. Global Reset, Touch Target Variables & Scroll Padding */
+:root {
+    --target-size: 24px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+}
+
+@media (pointer: coarse) {
+    :root {
+        --target-size: 44px;
+    }
+}
+
+html {
+    max-width: 100%;
+    scroll-padding-top: 7.5rem;
+    scroll-padding-bottom: calc(4.5rem + var(--safe-bottom));
+}
+
+body {
+    max-width: 100%;
+    min-height: 100dvh;
+    padding-left: var(--safe-left);
+    padding-right: var(--safe-right);
+    overflow-wrap: break-word;
+}
+
+:where(a, code) {
+    overflow-wrap: anywhere;
+}
+
+:where(button, select, textarea, input:not([type="checkbox"], [type="radio"]), [role="button"], nav a) {
+    min-block-size: var(--target-size);
+}
+
+img, video, canvas, svg {
+    max-width: 100%;
+    height: auto;
+}
+
+.hero-3d-section,
+.antigravity-stage {
+    overflow-x: clip;
+}
+
+/* Accessible Touch Targets & Prevent iOS Zoom on Small Screens */
+@media (max-width: 767.98px) {
+    .btn, .form-control, .form-select, .nav-link, .dropdown-item {
+        min-height: 40px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="email"],
+    input[type="password"],
+    input[type="tel"],
+    input[type="search"],
+    select,
+    textarea {
+        font-size: 16px !important;
+    }
+}
+
+/* ==========================================================================
+   2. CUSTOMER HEADER & MOBILE NAVIGATION DRAWER
+   ========================================================================== */
+
+@media (max-width: 991.98px) {
+    .top-promo-bar {
+        font-size: 0.78rem;
+        padding: 5px 0;
+    }
+    .top-promo-bar .container {
+        gap: 6px;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .top-promo-bar .container {
+        flex-direction: column;
+        gap: 3px;
+        text-align: center;
+    }
+    .top-promo-bar .container > div:last-child {
+        justify-content: center;
+        gap: 12px;
+    }
+}
+
+@media (max-width: 991.98px) {
+    .main-header .container {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    .brand-logo {
+        font-size: 1.2rem !important;
+    }
+
+    .brand-logo .logo-icon {
+        width: 36px !important;
+        height: 36px !important;
+        font-size: 1.05rem !important;
+    }
+
+    .header-search-form .input-group input {
+        font-size: 0.9rem;
+        padding: 8px 12px;
+    }
+
+    .header-search-form .input-group button {
+        padding: 8px 14px;
+        font-size: 0.85rem;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .brand-logo {
+        font-size: 1.08rem !important;
+    }
+    .brand-logo .logo-icon {
+        width: 32px !important;
+        height: 32px !important;
+        font-size: 0.95rem !important;
+    }
+}
+
+/* Mobile Quick Category Chips Horizontal Scroll Bar */
+.mobile-quick-categories {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    white-space: nowrap;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 9px 12px;
+    background: #ffffff;
+    border-top: 1px solid #e2e8f0;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.mobile-quick-categories::-webkit-scrollbar {
+    display: none;
+}
+
+.mobile-quick-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: #f8fafc;
+    color: #1e293b;
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-decoration: none;
+    border: 1px solid #cbd5e1;
+    flex-shrink: 0;
+    transition: all 0.2s ease;
+}
+
+.mobile-quick-chip:active, .mobile-quick-chip:hover {
+    background: #2563eb;
+    color: #ffffff !important;
+    border-color: #2563eb;
+}
+
+.mobile-quick-chip-glow {
+    background: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%);
+    color: #ffffff !important;
+    border: none;
+    box-shadow: 0 4px 14px rgba(239, 68, 68, 0.35);
+}
+
+/* Mobile Offcanvas Drawer */
+.mobile-offcanvas-drawer {
+    width: 310px !important;
+    max-width: 85dvw;
+    background: #ffffff;
+    box-shadow: 10px 0 35px rgba(15, 23, 42, 0.25);
+}
+
+.mobile-offcanvas-drawer .offcanvas-header {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    color: #ffffff;
+    padding: 14px 18px;
+}
+
+.mobile-offcanvas-drawer .offcanvas-body {
+    padding: 14px 16px;
+}
+
+.mobile-nav-user-box {
+    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+    border: 1px solid #bfdbfe;
+    border-radius: 16px;
+    padding: 12px;
+    margin-bottom: 16px;
+}
+
+.mobile-nav-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.mobile-nav-item {
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.mobile-nav-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 10px;
+    color: #0f172a;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 0.92rem;
+    border-radius: 10px;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.mobile-nav-link:active, .mobile-nav-link:hover {
+    background: #f1f5f9;
+    color: #2563eb;
+}
+
+.mobile-subnav-list {
+    list-style: none;
+    padding: 4px 0 10px 18px;
+    margin: 0;
+}
+
+.mobile-subnav-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 10px;
+    color: #475569;
+    text-decoration: none;
+    font-size: 0.86rem;
+    font-weight: 600;
+}
+
+.mobile-subnav-link:hover {
+    color: #2563eb;
+}
+
+/* ==========================================================================
+   3. CATALOG FILTER SIDEBAR & SIZE-AWARE PRODUCT CARDS
+   ========================================================================== */
+.filter-sidebar-card {
+    top: 106px;
+    max-height: calc(100dvh - 122px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+}
+
+.filter-sidebar-card::-webkit-scrollbar {
+    width: 5px;
+}
+
+.filter-sidebar-card::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 4px;
+}
+
+.filter-sidebar-card .list-group-item {
+    font-size: 0.85rem;
+    padding: 6px 10px;
+    line-height: 1.35;
+}
+
+/* Enable Container Queries on Product Card Columns */
+.row > .col:has(.phone-card) {
+    container: phone-card / inline-size;
+}
+
+/* Fallback Media Query for Older Browsers without Container Queries */
+@media (max-width: 575.98px) {
+    .phone-card {
+        border-radius: 14px !important;
+    }
+
+    .phone-card .img-wrap {
+        height: 146px !important;
+        padding: 28px 10px 10px !important;
+    }
+
+    .phone-card .img-wrap img {
+        max-height: 112px !important;
+    }
+
+    .phone-card .card-body {
+        padding: 10px 11px 12px !important;
+    }
+
+    .phone-card .phone-title {
+        font-size: 0.86rem !important;
+        min-height: 2.6em !important;
+        line-height: 1.32 !important;
+        margin-bottom: 6px !important;
+    }
+
+    .phone-card .spec-pill {
+        font-size: 0.66rem !important;
+        padding: 2px 6px !important;
+    }
+
+    .phone-card .price-current {
+        font-size: 0.96rem !important;
+    }
+
+    .phone-card .price-old {
+        font-size: 0.74rem !important;
+    }
+
+    .phone-card .badge-discount,
+    .phone-card .badge-tragop {
+        top: 8px !important;
+        font-size: 0.66rem !important;
+        padding: 2px 7px !important;
+    }
+    .phone-card .badge-discount { left: 8px !important; }
+    .phone-card .badge-tragop { right: 8px !important; }
+}
+
+/* Modern Size-Aware Container Queries (Baseline Widely Available) */
+@supports (container-type: inline-size) {
+    @container phone-card (max-width: 245px) {
+        .phone-card .img-wrap {
+            height: 162px;
+            padding: 30px 10px 10px;
+        }
+        .phone-card .img-wrap img {
+            max-height: 126px;
+        }
+        .phone-card .card-body {
+            padding: 10px 12px 12px;
+        }
+        .phone-card .phone-title {
+            font-size: 0.88rem;
+            margin-bottom: 6px;
+        }
+        .phone-card .spec-pill {
+            font-size: 0.68rem;
+            padding: 2px 6px;
+        }
+        .phone-card .price-current {
+            font-size: 0.98rem;
+        }
+        .phone-card .badge-discount,
+        .phone-card .badge-tragop {
+            top: 8px;
+            font-size: 0.66rem;
+            padding: 2px 7px;
+        }
+        .phone-card .badge-discount { left: 8px; }
+        .phone-card .badge-tragop { right: 8px; }
+    }
+
+    @container phone-card (max-width: 195px) {
+        .phone-card .img-wrap {
+            height: 134px;
+            padding: 26px 8px 8px;
+        }
+        .phone-card .img-wrap img {
+            max-height: 104px;
+        }
+        .phone-card .card-body {
+            padding: 8px 10px 10px;
+        }
+        .phone-card .phone-title {
+            font-size: 0.82rem;
+            line-height: 1.3;
+        }
+        .phone-card .price-current {
+            font-size: 0.92rem;
+        }
+        .phone-card .badge-tragop {
+            display: none;
+        }
+    }
+}
+
+/* ==========================================================================
+   4. HOMEPAGE 3D HERO & PRODUCT DETAIL STUDIO RESPONSIVE
+   ========================================================================== */
+@media (max-width: 991.98px) {
+    .hero-3d-section {
+        padding: 1.8rem 0 2.2rem !important;
+        text-align: center;
+    }
+
+    .hero-3d-section .d-flex.flex-wrap {
+        justify-content: center;
+    }
+
+    .hero-stage-container {
+        height: 290px !important;
+        margin: 0.8rem auto 0;
+    }
+
+    .hero-3d-rig {
+        width: 280px !important;
+        height: 280px !important;
+    }
+
+    .hero-3d-pedestal {
+        width: 200px !important;
+        height: 200px !important;
+        bottom: -5px !important;
+    }
+
+    .hero-3d-aura-plate {
+        width: 200px !important;
+        height: 280px !important;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .hero-stage-container {
+        height: 250px !important;
+    }
+
+    .hero-3d-rig {
+        width: 245px !important;
+        height: 245px !important;
+    }
+}
+
+@media (max-width: 991.98px) {
+    .stage-3d-wrapper {
+        height: 320px !important;
+    }
+
+    .phone-3d-object {
+        transform: scale(0.85);
+    }
+
+    .main-img-3d-box {
+        height: 270px !important;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .stage-3d-wrapper {
+        height: 270px !important;
+    }
+
+    .phone-3d-object {
+        transform: scale(0.74);
+    }
+
+    .main-img-3d-box {
+        height: 220px !important;
+    }
+}
+
+/* Mobile Sticky Bottom CTA Bar for Product Detail */
+.mobile-bottom-cta-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 1040;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-top: 1px solid #e2e8f0;
+    padding: 10px 16px;
+    padding-bottom: max(10px, var(--safe-bottom));
+    padding-left: max(16px, var(--safe-left));
+    padding-right: max(16px, var(--safe-right));
+    box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.08);
+}
+
+body.has-bottom-cta {
+    padding-bottom: calc(74px + var(--safe-bottom)) !important;
+}
+
+/* ==========================================================================
+   5. SHOPPING CART & CHECKOUT RESPONSIVE
+   ========================================================================== */
+@media (max-width: 767.98px) {
+    .cart-desktop-table {
+        display: none !important;
+    }
+
+    .cart-mobile-list {
+        display: flex !important;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .cart-item-card {
+        background: #ffffff;
+        border-radius: 16px;
+        border: 1px solid #e2e8f0;
+        padding: 14px;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    }
+}
+
+@media (min-width: 768px) {
+    .cart-mobile-list {
+        display: none !important;
+    }
+}
+
+/* ==========================================================================
+   6. LUCKY SPIN WHEEL & FLOATING ACTION BUTTONS (Zero Sidebar Overlap)
+   ========================================================================== */
+@media (min-width: 992px) and (max-width: 1399.98px) {
+    .lucky-spin-fab-wrap {
+        bottom: 78px !important;
+        left: auto !important;
+        right: 18px !important;
+    }
+
+    .lucky-spin-fab {
+        width: 48px !important;
+        height: 48px !important;
+        padding: 0 !important;
+        justify-content: center !important;
+        gap: 0 !important;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .lucky-spin-fab-wrap {
+        bottom: max(14px, calc(var(--safe-bottom) + 12px)) !important;
+        left: max(12px, calc(var(--safe-left) + 10px)) !important;
+    }
+
+    .lucky-spin-fab {
+        width: 46px !important;
+        height: 46px !important;
+    }
+
+    .ai-chat-fab {
+        bottom: max(14px, calc(var(--safe-bottom) + 12px)) !important;
+        right: max(12px, calc(var(--safe-right) + 10px)) !important;
+        width: 46px !important;
+        height: 46px !important;
+        font-size: 1.15rem !important;
+    }
+
+    body.has-bottom-cta .lucky-spin-fab-wrap,
+    body.has-bottom-cta .ai-chat-fab {
+        bottom: calc(76px + var(--safe-bottom)) !important;
+    }
+
+    .ai-chat-window {
+        width: 100dvw !important;
+        max-width: 100dvw !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        height: 82dvh !important;
+        border-radius: 20px 20px 0 0 !important;
+    }
+
+    .lucky-wheel-modal .modal-body {
+        padding: 1.25rem 0.75rem !important;
+    }
+
+    .wheel-stage-wrapper {
+        width: min(84vw, 340px) !important;
+        height: min(84vw, 340px) !important;
+    }
+
+    .wheel-canvas {
+        width: min(78vw, 310px) !important;
+        height: min(78vw, 310px) !important;
+    }
+
+    .btn-spin-hub {
+        width: 68px !important;
+        height: 68px !important;
+    }
+
+    .btn-spin-hub .spin-text {
+        font-size: 0.92rem !important;
+    }
+}
+
+/* ==========================================================================
+   7. ADMIN BACKOFFICE RESPONSIVE
+   ========================================================================== */
+@media (min-width: 992px) and (max-width: 1279.98px) {
+    .admin-sidebar {
+        width: 232px !important;
+    }
+
+    .admin-content {
+        padding: 18px 18px !important;
+    }
+}
+
+@media (max-width: 991.98px) {
+    .admin-sidebar {
+        position: fixed !important;
+        top: 0 !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        width: 270px !important;
+        height: 100dvh !important;
+        z-index: 1060 !important;
+        transform: translateX(-100%);
+        transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;
+        box-shadow: none !important;
+    }
+
+    .admin-wrapper.sidebar-open .admin-sidebar {
+        transform: translateX(0) !important;
+        box-shadow: 12px 0 45px rgba(0, 0, 0, 0.5) !important;
+    }
+
+    .admin-sidebar-backdrop {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.65);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+        z-index: 1055;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+
+    .admin-wrapper.sidebar-open .admin-sidebar-backdrop {
+        display: block;
+        opacity: 1;
+    }
+
+    .admin-topbar {
+        padding: 10px 14px !important;
+    }
+
+    .admin-topbar h5 {
+        font-size: 1rem !important;
+    }
+
+    .admin-content {
+        padding: 14px 12px !important;
+    }
+}
+
+/* Custom Table Responsive Scrollbar & Styling */
+.table-responsive {
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+}
+
+.table-responsive::-webkit-scrollbar {
+    height: 6px;
+}
+
+.table-responsive::-webkit-scrollbar-track {
+    background: #f1f5f9;
+    border-radius: 4px;
+}
+
+.table-responsive::-webkit-scrollbar-thumb {
+    background: #94a3b8;
+    border-radius: 4px;
+}
+
+.table-responsive::-webkit-scrollbar-thumb:hover {
+    background: #64748b;
+}

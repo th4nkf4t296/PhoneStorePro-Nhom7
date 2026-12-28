@@ -1,0 +1,139 @@
+@using Đồ_án_nhóm_7.Models
+@model IEnumerable<ThuongHieu>
+@{
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+    ViewBag.Title = "Quản Lý Thương Hiệu (Hãng Sản Xuất)";
+    var listTH = Model != null ? Model.ToList() : new List<ThuongHieu>();
+    int tongTH = listTH.Count;
+    int dangHoatDong = listTH.Count(x => x.TrangThai);
+    int tongSanPham = listTH.Sum(x => x.SanPhams != null ? x.SanPhams.Count : 0);
+    int maxSp = listTH.Any() ? Math.Max(1, listTH.Max(x => x.SanPhams != null ? x.SanPhams.Count : 0)) : 1;
+}
+
+<!-- Page Header -->
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+        <div class="adm-eyebrow mb-1"><i class="fa-solid fa-award me-1"></i>ĐỐI TÁC • HÃNG SẢN XUẤT</div>
+        <h3 class="adm-page-title mb-0">Quản Lý Thương Hiệu Điện Thoại</h3>
+        <div class="small mt-1" style="color: var(--adm-text-muted);">
+            Logo thương hiệu và phân bổ sản phẩm theo từng hãng phân phối
+        </div>
+    </div>
+    <a href="@Url.Action("ThemThuongHieu", "Admin")" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm">
+        <i class="fa-solid fa-plus me-1"></i>Thêm Thương Hiệu
+    </a>
+</div>
+
+<!-- 3-Card KPI Strip -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="admin-3d-kpi p-3 h-100">
+            <div class="text-uppercase small fw-bold mb-1" style="color: var(--adm-text-muted);">Tổng Thương Hiệu</div>
+            <div class="dash-kpi-number">@tongTH.ToString("N0")</div>
+            <div class="mt-2"><span class="delta-pill cyan"><i class="fa-solid fa-building"></i>Hãng đối tác</span></div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="admin-3d-kpi p-3 h-100">
+            <div class="text-uppercase small fw-bold mb-1" style="color: var(--adm-text-muted);">Đang Kinh Doanh</div>
+            <div class="dash-kpi-number" style="color: #059669;">@dangHoatDong.ToString("N0")</div>
+            <div class="mt-2"><span class="delta-pill emerald"><i class="fa-solid fa-circle-check"></i>Hiển thị trên Store</span></div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="admin-3d-kpi p-3 h-100">
+            <div class="text-uppercase small fw-bold mb-1" style="color: var(--adm-text-muted);">Tổng Sản Phẩm Thuộc Hãng</div>
+            <div class="dash-kpi-number" style="color: var(--adm-accent);">@tongSanPham.ToString("N0")</div>
+            <div class="mt-2"><span class="delta-pill amber"><i class="fa-solid fa-mobile-screen"></i>Mẫu đang phân phối</span></div>
+        </div>
+    </div>
+</div>
+
+<!-- Brands Table -->
+<div class="admin-glass-card overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th class="ps-3" style="width: 72px;">Mã</th>
+                    <th style="width: 110px;">Logo</th>
+                    <th>Tên Thương Hiệu</th>
+                    <th>Quốc Gia</th>
+                    <th style="min-width: 200px;">Tỷ Trọng Sản Phẩm</th>
+                    <th class="text-center">Trạng Thái</th>
+                    <th class="text-end pe-3">Thao Tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (listTH.Any())
+                {
+                    foreach (var item in listTH)
+                    {
+                        int soSP = item.SanPhams != null ? item.SanPhams.Count : 0;
+                        int pctBar = (int)Math.Round((double)soSP * 100 / maxSp);
+                        <tr>
+                            <td class="ps-3 fw-bold" style="color: var(--adm-text-muted);">#@item.MaTH</td>
+                            <td>
+                                @if (!string.IsNullOrEmpty(item.HinhLogo))
+                                {
+                                    <div class="brand-logo-chip">
+                                        <img src="@Url.Content("~/Images/brand/" + item.LogoChuan)" alt="@item.TenTH" style="height:28px;max-width:78px;object-fit:contain;" />
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span class="delta-pill slate">Chưa có logo</span>
+                                }
+                            </td>
+                            <td class="fw-bold fs-6">@item.TenTH</td>
+                            <td>
+                                <span class="small fw-semibold" style="color: var(--adm-text-muted);">
+                                    <i class="fa-solid fa-earth-asia me-1"></i>@(string.IsNullOrWhiteSpace(item.QuocGia) ? "Chưa rõ" : item.QuocGia)
+                                </span>
+                            </td>
+                            <td>
+                                <div class="d-flex justify-content-between align-items-center mb-1 small">
+                                    <span class="fw-bold">@soSP sản phẩm</span>
+                                    <span style="color: var(--adm-text-muted);">@(tongSanPham > 0 ? Math.Round((double)soSP * 100 / tongSanPham, 1) : 0)%</span>
+                                </div>
+                                <div class="sales-bar-track">
+                                    <div class="sales-bar-fill" style="width: @pctBar%;"></div>
+                                </div>
+                            </td>
+                            <td class="text-center">
+                                @if (item.TrangThai)
+                                {
+                                    <span class="delta-pill emerald"><i class="fa-solid fa-check"></i>Đang kinh doanh</span>
+                                }
+                                else
+                                {
+                                    <span class="delta-pill slate"><i class="fa-solid fa-eye-slash"></i>Tạm ẩn</span>
+                                }
+                            </td>
+                            <td class="text-end pe-3 text-nowrap">
+                                <a href="@Url.Action("SuaThuongHieu", "Admin", new { id = item.MaTH })" class="btn btn-sm btn-adm-ghost rounded-pill px-3 me-1">
+                                    <i class="fa-solid fa-pen text-warning me-1"></i>Sửa
+                                </a>
+                                <form action="@Url.Action("XoaThuongHieu", "Admin", new { id = item.MaTH })" method="post" class="d-inline"
+                                      onsubmit="return confirm('Xóa thương hiệu [@item.TenTH]?');">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-adm-ghost rounded-pill px-3 text-danger">
+                                        <i class="fa-solid fa-trash me-1"></i>Xóa
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="7" class="text-center py-5" style="color: var(--adm-text-muted);">
+                            Chưa có thương hiệu nào trong hệ thống.
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

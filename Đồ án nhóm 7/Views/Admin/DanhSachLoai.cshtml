@@ -1,0 +1,227 @@
+@using Đồ_án_nhóm_7.Models
+@model IEnumerable<LoaiSanPham>
+@{
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+    ViewBag.Title = "Quản Lý Bảng Loại Sản Phẩm (Danh Mục 2 Cấp)";
+    var alertMsg = TempData["TB"] ?? ViewBag.AlertMessage ?? TempData["AlertMessage"];
+    string keyword = ViewBag.SearchKeyword as string ?? "";
+    string currentSort = ViewBag.CurrentSort as string ?? "";
+    string nextSort = currentSort == "name_asc" ? "name_desc" : "name_asc";
+
+    var listLoai = Model != null ? Model.ToList() : new List<LoaiSanPham>();
+    int tongLoai = listLoai.Count;
+    int capCha = listLoai.Count(x => !x.MaLoaiCha.HasValue);
+    int capCon = listLoai.Count(x => x.MaLoaiCha.HasValue);
+}
+
+@helper HighlightKeyword(string text, string keyword)
+{
+    if (string.IsNullOrEmpty(text))
+    {
+        return;
+    }
+    if (string.IsNullOrEmpty(keyword))
+    {
+        @text
+    }
+    else
+    {
+        var escaped = System.Text.RegularExpressions.Regex.Escape(keyword.Trim());
+        var regex = new System.Text.RegularExpressions.Regex("(" + escaped + ")", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        var parts = regex.Split(text);
+        foreach (var part in parts)
+        {
+            if (string.Equals(part, keyword.Trim(), System.StringComparison.OrdinalIgnoreCase))
+            {
+                <mark style="background: rgba(245, 158, 11, 0.25); color: inherit; padding: 1px 4px; border-radius: 4px; font-weight: 700;">@part</mark>
+            }
+            else
+            {
+                @part
+            }
+        }
+    }
+}
+
+@if (alertMsg != null)
+{
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            alert('@Html.Raw(HttpUtility.JavaScriptStringEncode(alertMsg.ToString()))');
+        });
+    </script>
+}
+
+<!-- Page Header -->
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+        <div class="adm-eyebrow mb-1"><i class="fa-solid fa-sitemap me-1"></i>CẤU TRÚC DANH MỤC • PHÂN NHÓM 2 CẤP</div>
+        <h3 class="adm-page-title mb-0">Quản Lý Loại Sản Phẩm</h3>
+        <div class="small mt-1" style="color: var(--adm-text-muted);">
+            Tổ chức danh mục cha &amp; danh mục con hiển thị trên thanh điều hướng cửa hàng
+        </div>
+    </div>
+    <a href="@Url.Action("ThemLoai", "Admin")" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm">
+        <i class="fa-solid fa-plus me-1"></i>Thêm Loại Mới
+    </a>
+</div>
+
+<!-- 3-Card KPI Strip -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="admin-3d-kpi p-3 h-100">
+            <div class="text-uppercase small fw-bold mb-1" style="color: var(--adm-text-muted);">Tổng Loại Sản Phẩm</div>
+            <div class="dash-kpi-number">@tongLoai.ToString("N0")</div>
+            <div class="mt-2"><span class="delta-pill cyan"><i class="fa-solid fa-layer-group"></i>Đang hiển thị</span></div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="admin-3d-kpi p-3 h-100">
+            <div class="text-uppercase small fw-bold mb-1" style="color: var(--adm-text-muted);">Danh Mục Cấp 1 (Gốc)</div>
+            <div class="dash-kpi-number" style="color: var(--adm-accent);">@capCha.ToString("N0")</div>
+            <div class="mt-2"><span class="delta-pill emerald"><i class="fa-solid fa-folder-tree"></i>Nhóm chính</span></div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="admin-3d-kpi p-3 h-100">
+            <div class="text-uppercase small fw-bold mb-1" style="color: var(--adm-text-muted);">Danh Mục Cấp 2 (Con)</div>
+            <div class="dash-kpi-number" style="color: #059669;">@capCon.ToString("N0")</div>
+            <div class="mt-2"><span class="delta-pill amber"><i class="fa-solid fa-code-branch"></i>Nhóm chi tiết</span></div>
+        </div>
+    </div>
+</div>
+
+<!-- Filter & Sort Bar -->
+<div class="adm-filter-bar mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <form method="get" action="@Url.Action("DanhSachLoai", "Admin")" class="d-flex flex-wrap gap-2 flex-grow-1" style="max-width: 520px;">
+            <input type="hidden" name="sortBy" value="@currentSort" />
+            <div class="input-group input-group-sm flex-grow-1">
+                <span class="input-group-text"><i class="fa-solid fa-magnifying-glass"></i></span>
+                <input type="text" name="txt_Search" value="@keyword" class="form-control" placeholder="Tìm tên loại, bí danh..." />
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3 fw-bold">Tìm kiếm</button>
+            <a href="@Url.Action("DanhSachLoai", "Admin")" class="btn btn-adm-ghost btn-sm rounded-pill px-3">Tất cả</a>
+        </form>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="small fw-semibold" style="color: var(--adm-text-muted);"><i class="fa-solid fa-arrow-up-wide-short me-1"></i>Sắp xếp:</span>
+            <a href="@Url.Action("DanhSachLoai", "Admin", new { txt_Search = keyword })"
+               class="adm-sort-pill @(string.IsNullOrEmpty(currentSort) ? "active" : "")">Phân cấp</a>
+            <a href="@Url.Action("DanhSachLoai", "Admin", new { txt_Search = keyword, sortBy = "name_asc" })"
+               class="adm-sort-pill @(currentSort == "name_asc" ? "active" : "")">Tên A → Z</a>
+            <a href="@Url.Action("DanhSachLoai", "Admin", new { txt_Search = keyword, sortBy = "name_desc" })"
+               class="adm-sort-pill @(currentSort == "name_desc" ? "active" : "")">Tên Z → A</a>
+            <a href="@Url.Action("DanhSachLoai", "Admin", new { txt_Search = keyword, sortBy = "count_desc" })"
+               class="adm-sort-pill @(currentSort == "count_desc" ? "active" : "")">Nhiều SP nhất</a>
+        </div>
+    </div>
+</div>
+
+<!-- Category Table -->
+<div class="admin-glass-card overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th class="ps-3" style="width: 72px;">Mã</th>
+                    <th>
+                        <a href="@Url.Action("DanhSachLoai", "Admin", new { txt_Search = keyword, sortBy = nextSort })"
+                           class="text-decoration-none d-inline-flex align-items-center gap-1" style="color: var(--adm-text);">
+                            <span>Tên Loại Sản Phẩm</span>
+                            <i class="fa-solid @(currentSort == "name_asc" ? "fa-sort-up" : currentSort == "name_desc" ? "fa-sort-down" : "fa-sort")" style="opacity: .65;"></i>
+                        </a>
+                    </th>
+                    <th>Cấp Danh Mục</th>
+                    <th>Bí Danh (Slug)</th>
+                    <th class="text-center">Số Sản Phẩm</th>
+                    <th class="text-center">Trạng Thái</th>
+                    <th class="text-end pe-3">Thao Tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (listLoai.Any())
+                {
+                    foreach (var item in listLoai)
+                    {
+                        bool isChild = item.MaLoaiCha.HasValue;
+                        bool indentChild = isChild && string.IsNullOrEmpty(currentSort);
+                        int soSP = item.SanPhams != null ? item.SanPhams.Count : 0;
+                        <tr>
+                            <td class="ps-3 fw-bold" style="color: var(--adm-text-muted);">#@item.MaLoai</td>
+                            <td>
+                                <div class="d-flex align-items-center" style="@(indentChild ? "padding-left: 26px;" : "")">
+                                    @if (indentChild)
+                                    {
+                                        <span class="me-2" style="color: var(--adm-text-muted);">↳</span>
+                                    }
+                                    <span class="me-2 d-inline-flex align-items-center justify-content-center rounded-2"
+                                          style="width:30px;height:30px;background:rgba(37,99,235,0.10);color:var(--adm-accent);">
+                                        <i class="@(item.IconClass ?? "fa-solid fa-folder")"></i>
+                                    </span>
+                                    <div>
+                                        <div class="fw-bold">@HighlightKeyword(item.TenLoai, keyword)</div>
+                                        @if (!string.IsNullOrWhiteSpace(item.MoTa))
+                                        {
+                                            <div class="small" style="color: var(--adm-text-muted);">@item.MoTa</div>
+                                        }
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                @if (isChild)
+                                {
+                                    <span class="delta-pill amber">
+                                        Cấp 2 • Con @(item.LoaiSanPham2 != null ? "(" + item.LoaiSanPham2.TenLoai + ")" : "")
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="delta-pill cyan">Cấp 1 • Danh mục gốc</span>
+                                }
+                            </td>
+                            <td class="small"><code>@HighlightKeyword(item.BiDanh, keyword)</code></td>
+                            <td class="text-center">
+                                <a href="@Url.Action("ChiTietLoai", "Admin", new { id = item.MaLoai })"
+                                   class="delta-pill @(soSP > 0 ? "emerald" : "slate") text-decoration-none">
+                                    @soSP mẫu
+                                </a>
+                            </td>
+                            <td class="text-center">
+                                @if (item.TrangThai)
+                                {
+                                    <span class="delta-pill emerald"><i class="fa-solid fa-check"></i>Hiển thị</span>
+                                }
+                                else
+                                {
+                                    <span class="delta-pill slate"><i class="fa-solid fa-eye-slash"></i>Đang ẩn</span>
+                                }
+                            </td>
+                            <td class="text-end pe-3 text-nowrap">
+                                <a href="@Url.Action("ChiTietLoai", "Admin", new { id = item.MaLoai })" class="btn btn-sm btn-adm-ghost rounded-pill px-2 me-1">
+                                    <i class="fa-solid fa-eye text-primary"></i> Detail
+                                </a>
+                                <a href="@Url.Action("SuaLoai", "Admin", new { id = item.MaLoai })" class="btn btn-sm btn-adm-ghost rounded-pill px-2 me-1">
+                                    <i class="fa-solid fa-pen text-warning"></i> Edit
+                                </a>
+                                <a href="@Url.Action("XoaLoai", "Admin", new { id = item.MaLoai })" class="btn btn-sm btn-adm-ghost rounded-pill px-2 text-danger"
+                                   onclick="return confirm('Xóa loại sản phẩm [@item.TenLoai]?\nLưu ý: Nếu còn sản phẩm hoặc danh mục con bên trong sẽ không thể xóa.');">
+                                    <i class="fa-solid fa-trash"></i> Delete
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="7" class="text-center py-5" style="color: var(--adm-text-muted);">
+                            <i class="fa-solid fa-folder-open fs-2 d-block mb-2 opacity-50"></i>
+                            Không tìm thấy loại sản phẩm nào khớp với từ khóa "@keyword"
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

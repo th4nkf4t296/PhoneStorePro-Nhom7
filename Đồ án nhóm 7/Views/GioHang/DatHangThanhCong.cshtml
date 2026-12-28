@@ -1,0 +1,75 @@
+@model Đồ_án_nhóm_7.Models.DonHang
+@{
+    ViewBag.Title = "Đặt Hàng Thành Công - PhoneStore Pro";
+}
+
+<div class="container mt-4">
+    <div class="antigravity-stage">
+        <canvas class="antigravity-canvas" id="orderSuccessAgCanvas" data-ag-count="55" data-ag-speed="0.85" data-ag-gravity="-0.06" data-ag-shape="mixed" data-ag-pattern="false" data-ag-colors="#2563eb,#10b981,#f59e0b,#ec4899,#38bdf8,#a855f7" aria-hidden="true"></canvas>
+        <div class="antigravity-content antigravity-card rounded-4 shadow-sm border p-4 p-md-5 text-center mx-auto" style="max-width: 720px;">
+            <div class="ag-check-wrap is-success">
+                <svg class="ag-check-svg" viewBox="0 0 24 24" aria-hidden="true">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+            </div>
+            <h2 class="fw-bold text-success mb-2">Đặt Hàng Thành Công!</h2>
+            <p class="text-secondary mb-3">
+                Cảm ơn <strong>@Model.HoTenNguoiNhan</strong> đã tin tưởng mua sắm tại <strong>PhoneStore Pro</strong>.
+                Mã đơn hàng của bạn là <span class="badge bg-primary fs-6">@Model.MaDonHangCode</span>
+            </p>
+
+            <div class="mb-4">
+                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold" data-ag-toggle-pattern="#orderSuccessAgCanvas">
+                    <i class="fa-solid fa-wand-magic-sparkles me-1"></i>Chế độ hạt: Bay tự do (Bấm để xếp vòng tròn)
+                </button>
+            </div>
+
+            <div class="text-start bg-light p-4 rounded-4 border mb-4 small">
+                <div class="row g-2">
+                    <div class="col-sm-6"><strong>Người nhận:</strong> @Model.HoTenNguoiNhan (@Model.SoDienThoaiNhan)</div>
+                    <div class="col-sm-6"><strong>Ngày đặt:</strong> @Model.NgayDat.ToString("dd/MM/yyyy HH:mm")</div>
+                    <div class="col-sm-6"><strong>Phương thức TT:</strong> @Model.PhuongThucThanhToan (@Model.TrangThaiThanhToan)</div>
+                    <div class="col-sm-6"><strong>Giao dự kiến:</strong> @(Model.NgayGiaoDuKien.HasValue ? Model.NgayGiaoDuKien.Value.ToString("dd/MM/yyyy") : "")</div>
+                    <div class="col-12"><strong>Địa chỉ nhận hàng:</strong> @Model.DiaChiGiaoHang</div>
+                    <div class="col-12 pt-2 border-top mt-2 d-flex justify-content-between align-items-center">
+                        <span class="fw-bold">Tổng thanh toán:</span>
+                        <span class="fs-5 fw-bold text-danger">@Model.TongThanhToan.ToString("N0") ₫</span>
+                    </div>
+                </div>
+            </div>
+
+            @if (string.Equals(Model.PhuongThucThanhToan, "VIETQR", StringComparison.OrdinalIgnoreCase))
+            {
+                string qrUrl = "https://img.vietqr.io/image/MB-0909686868-compact2.png?amount=" + ((long)Math.Round(Model.TongThanhToan)) + "&addInfo=" + Uri.EscapeDataString(Model.MaDonHangCode ?? "PHONESTORE") + "&accountName=PHONESTORE%20PRO";
+                <div class="p-4 rounded-4 bg-primary-subtle border border-primary-subtle mb-4 text-start">
+                    <div class="row g-3 align-items-center">
+                        <div class="col-sm-5 text-center">
+                            <img src="@qrUrl" alt="Mã VietQR đơn hàng @Model.MaDonHangCode" class="img-fluid rounded-3 bg-white p-2 border shadow-sm" style="max-height: 220px;" />
+                        </div>
+                        <div class="col-sm-7 small">
+                            <h6 class="fw-bold text-primary mb-2"><i class="fa-solid fa-qrcode me-1"></i>Quét Mã VietQR Để Thanh Toán</h6>
+                            <div class="mb-1">Ngân hàng: <strong>MB Bank (Quân Đội)</strong></div>
+                            <div class="mb-1">Số tài khoản: <strong>0909686868</strong> (PHONESTORE PRO)</div>
+                            <div class="mb-1">Số tiền: <strong class="text-danger">@Model.TongThanhToan.ToString("N0") ₫</strong></div>
+                            <div class="mb-2">Nội dung CK: <code class="fs-6 fw-bold text-dark">@Model.MaDonHangCode</code></div>
+                            <div class="text-muted">Hệ thống tự động tạo mã QR chuẩn Napas qua VietQR API kèm đúng số tiền &amp; mã đơn.</div>
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <div class="d-flex flex-wrap justify-content-center gap-3">
+                <a href="@Url.Action("ChiTietDonHangKhach", "GioHang", new { id = Model.MaDH })" class="btn btn-primary rounded-pill px-4 fw-semibold">
+                    <i class="fa-solid fa-file-invoice me-1"></i>Xem Chi Tiết Đơn Hàng
+                </a>
+                <a href="@Url.Action("LichSuDonHang", "GioHang")" class="btn btn-outline-secondary rounded-pill px-4 fw-semibold">
+                    <i class="fa-solid fa-clock-rotate-left me-1"></i>Lịch Sử Đơn Hàng
+                </a>
+                <a href="@Url.Action("TrangChu", "CuaHang")" class="btn btn-outline-primary rounded-pill px-4 fw-semibold">
+                    Về Trang Chủ
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+

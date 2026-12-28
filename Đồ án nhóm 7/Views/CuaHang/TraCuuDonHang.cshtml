@@ -1,0 +1,324 @@
+@{
+    ViewBag.Title = "Tra Cứu Đơn Hàng & Voucher - PhoneStore Pro";
+    var maDonMau = ViewBag.MaDonMau as List<string> ?? new List<string>();
+}
+
+<style>
+    .track-hero-banner {
+        background: linear-gradient(135deg, #070b14 0%, #172554 55%, #1d4ed8 100%);
+        color: #ffffff;
+        border-radius: 24px;
+        padding: clamp(1.35rem, 1.1rem + 1vw, 2rem);
+        box-shadow: 0 18px 44px rgba(15, 23, 42, 0.16);
+        border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    .order-steps-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0.75rem;
+    }
+
+    .order-step-item {
+        background: #f8fafc;
+        border: 1.5px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 0.9rem 0.75rem;
+        text-align: center;
+        color: #64748b;
+        font-weight: 600;
+        font-size: 0.88rem;
+        transition: all 0.25s ease;
+    }
+
+    .order-step-item.is-done {
+        background: #eff6ff;
+        border-color: #3b82f6;
+        color: #1d4ed8;
+    }
+
+    @@media (max-width: 767.98px) {
+        .order-steps-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+</style>
+
+<div class="container mt-4 mb-5">
+    <div class="track-hero-banner mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <span class="badge bg-info text-dark rounded-pill px-3 py-1 mb-2 fw-bold">
+                    <i class="fa-solid fa-magnifying-glass-location me-1"></i>Theo Dõi Vận Đơn Trực Tuyến • RESTful API
+                </span>
+                <h2 class="fw-bold text-white mb-1">Tra Cứu Tình Trạng Đơn Hàng &amp; VietQR</h2>
+                <p class="mb-0 text-white-50 small">
+                    Nhập mã đơn hàng để kiểm tra tiến trình giao nhận 4 bước, thông tin chi tiết, mã QR thanh toán và hiệu lực Voucher.
+                </p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="@Url.Action("SoSanhSanPham", "CuaHang")" class="btn btn-light btn-sm rounded-pill px-3 fw-bold">
+                    <i class="fa-solid fa-scale-balanced me-1"></i>So sánh điện thoại
+                </a>
+                <a href="@Url.Action("TraCuuWebApi", "CuaHang")" class="btn btn-outline-light btn-sm rounded-pill px-3 fw-bold">
+                    <i class="fa-solid fa-server me-1"></i>Trung tâm Web API
+                </a>
+                <a href="@Url.Action("LichSuDonHang", "GioHang")" class="btn btn-outline-info btn-sm rounded-pill px-3 fw-bold">
+                    <i class="fa-solid fa-clock-rotate-left me-1"></i>Lịch sử đơn cá nhân
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="bg-white rounded-4 shadow-sm border p-4 mb-4">
+                <h5 class="fw-bold mb-3" id="orderLookupHeading">
+                    <i class="fa-solid fa-box-open text-primary me-2"></i>Tra Cứu Trạng Thái Đơn Hàng (<code>GET /api/DonHang/{code}</code>)
+                </h5>
+                <search>
+                    <form id="frmOrderLookup" aria-labelledby="orderLookupHeading" class="row g-2 align-items-end mb-3">
+                        <div class="col-sm-8">
+                            <label for="txtOrderCodeLookup" class="form-label small fw-bold">Mã đơn hàng hoặc ID đơn hàng</label>
+                            <input type="search" id="txtOrderCodeLookup" name="code" class="form-control"
+                                   placeholder="VD: DH2026... hoặc 1" value="@(maDonMau.FirstOrDefault() ?? "1")"
+                                   required autocomplete="off" spellcheck="false" />
+                        </div>
+                        <div class="col-sm-4">
+                            <button type="submit" class="btn btn-primary w-100 fw-bold" style="min-height:42px;">
+                                <i class="fa-solid fa-magnifying-glass me-1"></i>Tra cứu đơn
+                            </button>
+                        </div>
+                    </form>
+                </search>
+
+                @if (maDonMau.Any())
+                {
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-3 small">
+                        <span class="text-muted fw-semibold">Mã đơn gần đây:</span>
+                        @foreach (var code in maDonMau)
+                        {
+                            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 btn-sample-order" data-code="@code">@code</button>
+                        }
+                    </div>
+                }
+
+                <div id="orderLookupStatus" role="status" aria-live="polite" class="small text-muted mb-3"></div>
+                <div id="orderLookupResult"></div>
+            </div>
+
+            <!-- Voucher Validator Widget -->
+            <div class="bg-white rounded-4 shadow-sm border p-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <h5 class="fw-bold mb-0"><i class="fa-solid fa-ticket text-danger me-2"></i>Kiểm Tra Mã Khuyến Mãi (<code>POST /api/DonHang/KiemTraVoucher</code>)</h5>
+                    <span class="badge bg-danger-subtle text-danger rounded-pill px-3" id="voucherCountBadge">Đang tải...</span>
+                </div>
+                <form id="frmVoucherCheck" class="row g-2 align-items-end mb-3">
+                    <div class="col-sm-5">
+                        <label for="txtApiVoucherCode" class="form-label small fw-bold">Mã Voucher</label>
+                        <input type="text" id="txtApiVoucherCode" class="form-control text-uppercase fw-bold" value="TECH200K" placeholder="VD: TECH200K" />
+                    </div>
+                    <div class="col-sm-4">
+                        <label for="txtApiVoucherTotal" class="form-label small fw-bold">Tổng tiền đơn (VNĐ)</label>
+                        <input type="number" id="txtApiVoucherTotal" class="form-control" value="15000000" min="0" step="100000" />
+                    </div>
+                    <div class="col-sm-3">
+                        <button type="submit" class="btn btn-danger w-100 fw-bold" style="min-height:38px;">Kiểm tra</button>
+                    </div>
+                </form>
+                <div id="voucherCheckResult" class="mb-3"></div>
+                <div id="activeVoucherChips" class="d-flex flex-wrap gap-2 small"></div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="bg-white rounded-4 shadow-sm border p-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold mb-0"><i class="fa-solid fa-clock-rotate-left text-primary me-2"></i>Đơn Hàng Gần Nhất</h6>
+                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" id="btnReloadRecentOrders" aria-label="Tải lại đơn gần nhất">
+                        <i class="fa-solid fa-rotate"></i>
+                    </button>
+                </div>
+                <div id="recentOrdersList" class="d-flex flex-column gap-2 small">
+                    <div class="text-muted">Đang tải từ <code>/api/DonHang</code>...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section scripts {
+    <script>
+        $(function () {
+            function formatVnd(n) {
+                return Math.round(Number(n) || 0).toLocaleString('vi-VN') + ' ₫';
+            }
+
+            function escapeHtml(str) {
+                return String(str || '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;');
+            }
+
+            function renderOrderResult(res) {
+                if (!res || !res.success || !res.data) {
+                    $('#orderLookupResult').html('<div class="alert alert-warning rounded-3 mb-0">Không tìm thấy thông tin đơn hàng.</div>');
+                    return;
+                }
+                const d = res.data;
+                const step = d.buocTienTrinh;
+                const steps = [
+                    { idx: 1, title: 'Chờ xác nhận', icon: 'fa-clipboard-check' },
+                    { idx: 2, title: 'Đã xác nhận', icon: 'fa-box-open' },
+                    { idx: 3, title: 'Đang giao hàng', icon: 'fa-truck-fast' },
+                    { idx: 4, title: 'Giao thành công', icon: 'fa-circle-check' }
+                ];
+
+                let stepsHtml = '<div class="order-steps-grid mb-3">';
+                if (step === 0) {
+                    stepsHtml = '<div class="alert alert-danger rounded-3 mb-3"><i class="fa-solid fa-ban me-2"></i><strong>Đơn hàng đã hủy.</strong> ' + escapeHtml(d.lyDoHuy || '') + '</div>';
+                } else {
+                    steps.forEach(function (st) {
+                        stepsHtml += '<div class="order-step-item ' + (step >= st.idx ? 'is-done' : '') + '"><i class="fa-solid ' + st.icon + ' d-block fs-5 mb-1"></i>' + st.title + '</div>';
+                    });
+                    stepsHtml += '</div>';
+                }
+
+                let rowsHtml = '';
+                (d.chiTiet || []).forEach(function (ct) {
+                    rowsHtml += '<tr>' +
+                        '<td><div class="d-flex align-items-center gap-2"><img src="' + escapeHtml(ct.hinhAnh) + '" alt="' + escapeHtml(ct.tenSP) + '" style="width:36px;height:36px;object-fit:contain;" />' +
+                        '<div><div class="fw-bold small">' + escapeHtml(ct.tenSP) + '</div><small class="text-muted">' + escapeHtml(ct.mauSacChon) + ' | ' + escapeHtml(ct.dungLuongChon) + '</small></div></div></td>' +
+                        '<td class="text-center">' + ct.soLuong + '</td>' +
+                        '<td class="text-end fw-bold text-danger text-nowrap">' + formatVnd(ct.thanhTien) + '</td>' +
+                        '</tr>';
+                });
+
+                $('#orderLookupResult').html(
+                    '<div class="border rounded-4 p-3 p-md-4 bg-light">' +
+                        '<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">' +
+                            '<div><span class="badge bg-primary fs-6 me-2">' + escapeHtml(d.maDonHangCode) + '</span><span class="badge bg-dark">' + escapeHtml(d.trangThaiDonHang) + '</span></div>' +
+                            '<div class="small text-muted">Ngày đặt: <strong>' + escapeHtml(d.ngayDat) + '</strong></div>' +
+                        '</div>' +
+                        stepsHtml +
+                        '<div class="row g-3">' +
+                            '<div class="col-md-8">' +
+                                '<div class="bg-white rounded-3 p-3 border small mb-3">' +
+                                    '<div><strong>Người nhận:</strong> ' + escapeHtml(d.hoTenNguoiNhan) + ' (' + escapeHtml(d.soDienThoaiAn) + ')</div>' +
+                                    '<div><strong>Địa chỉ:</strong> ' + escapeHtml(d.diaChiGiaoHang) + '</div>' +
+                                    '<div><strong>Thanh toán:</strong> ' + escapeHtml(d.phuongThucThanhToan) + ' (' + escapeHtml(d.trangThaiThanhToan) + ')</div>' +
+                                    '<div><strong>Dự kiến giao:</strong> ' + escapeHtml(d.ngayGiaoDuKien) + '</div>' +
+                                '</div>' +
+                                '<div class="table-responsive bg-white rounded-3 border">' +
+                                    '<table class="table table-sm align-middle mb-0"><thead class="table-light"><tr><th>Sản phẩm</th><th class="text-center">SL</th><th class="text-end">Thành tiền</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>' +
+                                '</div>' +
+                                '<div class="d-flex justify-content-between align-items-center mt-3 px-1"><span class="fw-bold">Tổng thanh toán:</span><span class="fs-5 fw-extrabold text-danger">' + formatVnd(d.tongThanhToan) + '</span></div>' +
+                            '</div>' +
+                            '<div class="col-md-4 text-center">' +
+                                '<div class="bg-white rounded-3 p-3 border h-100">' +
+                                    '<div class="small fw-bold text-primary mb-2"><i class="fa-solid fa-qrcode me-1"></i>VietQR Thanh Toán</div>' +
+                                    '<img src="' + escapeHtml(d.vietQrUrl) + '" alt="Mã VietQR đơn hàng ' + escapeHtml(d.maDonHangCode) + '" class="img-fluid rounded border mb-2" style="max-height:190px;" />' +
+                                    '<div class="text-muted" style="font-size:0.78rem;">MB Bank • 0909686868<br/>ND: <strong>' + escapeHtml(d.maDonHangCode) + '</strong></div>' +
+                                '</div>' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>'
+                );
+            }
+
+            function lookupOrder(code) {
+                if (!code || !code.trim()) return;
+                $('#orderLookupStatus').text('Đang gọi GET /api/DonHang/' + code + ' ...');
+                fetch('/api/DonHang/' + encodeURIComponent(code.trim()))
+                    .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, json: j }; }); })
+                    .then(function (wrap) {
+                        if (!wrap.ok) {
+                            $('#orderLookupStatus').text('');
+                            $('#orderLookupResult').html('<div class="alert alert-warning rounded-3 mb-0">' + escapeHtml(wrap.json && wrap.json.message ? wrap.json.message : 'Không tìm thấy đơn hàng.') + '</div>');
+                            return;
+                        }
+                        $('#orderLookupStatus').html('<i class="fa-solid fa-circle-check text-success me-1"></i>Đã tải JSON từ <code>GET /api/DonHang/' + escapeHtml(code) + '</code>');
+                        renderOrderResult(wrap.json);
+                    });
+            }
+
+            function loadRecentOrders() {
+                fetch('/api/DonHang')
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) {
+                        if (!res || !res.data || res.data.length === 0) {
+                            $('#recentOrdersList').html('<div class="text-muted">Chưa có đơn hàng nào.</div>');
+                            return;
+                        }
+                        let html = '';
+                        res.data.slice(0, 8).forEach(function (d) {
+                            html += '<button type="button" class="btn btn-light border text-start p-2 rounded-3 btn-sample-order" data-code="' + escapeHtml(d.maDonHangCode) + '">' +
+                                '<div class="d-flex justify-content-between"><strong class="text-primary">' + escapeHtml(d.maDonHangCode) + '</strong><span class="text-danger fw-bold">' + formatVnd(d.tongThanhToan) + '</span></div>' +
+                                '<div class="text-muted" style="font-size:0.78rem;">' + escapeHtml(d.hoTenNguoiNhan) + ' • ' + escapeHtml(d.trangThaiDonHang) + '</div>' +
+                                '</button>';
+                        });
+                        $('#recentOrdersList').html(html);
+                    });
+            }
+
+            function loadActiveVouchers() {
+                fetch('/api/DonHang/KhuyenMai')
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) {
+                        const list = (res && res.data) || [];
+                        $('#voucherCountBadge').text(list.length + ' mã khả dụng');
+                        $('#activeVoucherChips').html(list.map(function (k) {
+                            return '<button type="button" class="btn btn-xs btn-outline-danger rounded-pill px-2 py-1 js-pick-voucher-api" data-code="' + escapeHtml(k.maCode) + '">' + escapeHtml(k.maCode) + ' (' + escapeHtml(k.tenKM) + ')</button>';
+                        }).join(''));
+                    });
+            }
+
+            function checkVoucherApi() {
+                const code = $('#txtApiVoucherCode').val();
+                const total = parseFloat($('#txtApiVoucherTotal').val()) || 0;
+                fetch('/api/DonHang/KiemTraVoucher', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ maCode: code, tongTien: total })
+                })
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) {
+                        if (!res) return;
+                        if (res.success && window.PixelFX) {
+                            const btn = document.querySelector('#frmVoucherCheck button[type="submit"]');
+                            if (btn) {
+                                const r = btn.getBoundingClientRect();
+                                window.PixelFX.play('voucherSpark', r.left + r.width / 2, r.top);
+                            }
+                        }
+                        $('#voucherCheckResult').html(
+                            '<div class="alert ' + (res.success ? 'alert-success' : 'alert-warning') + ' py-2 px-3 small mb-0">' +
+                                '<strong>' + escapeHtml(res.message) + '</strong>' +
+                                (res.success ? ' • Thanh toán sau giảm: <strong class="text-danger">' + formatVnd(res.thanhTienSauGiam) + '</strong>' : '') +
+                            '</div>'
+                        );
+                    });
+            }
+
+            $('#frmOrderLookup').on('submit', function (e) { e.preventDefault(); lookupOrder($('#txtOrderCodeLookup').val()); });
+            $(document).on('click', '.btn-sample-order', function () {
+                const c = $(this).data('code');
+                $('#txtOrderCodeLookup').val(c);
+                lookupOrder(c);
+            });
+            $('#btnReloadRecentOrders').on('click', loadRecentOrders);
+            $('#frmVoucherCheck').on('submit', function (e) { e.preventDefault(); checkVoucherApi(); });
+            $(document).on('click', '.js-pick-voucher-api', function () {
+                $('#txtApiVoucherCode').val($(this).data('code'));
+                checkVoucherApi();
+            });
+
+            loadRecentOrders();
+            const initCode = $('#txtOrderCodeLookup').val();
+            if (initCode) lookupOrder(initCode);
+            loadActiveVouchers();
+        });
+    </script>
+}

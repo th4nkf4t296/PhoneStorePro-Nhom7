@@ -1,0 +1,1343 @@
+@using Đồ_án_nhóm_7.Models
+@{
+    var nv = Session["NhanVien"] as NhanVien;
+    var tenQuyen = Session["TenQuyen"] as string ?? "Quản trị viên";
+    string currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+}
+<!DOCTYPE html>
+<html lang="vi" data-bs-theme="light" data-admin-theme="phonestore">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+        try {
+            var savedAdmTheme = localStorage.getItem('adminThemeMode');
+            if (savedAdmTheme === 'obsidian') {
+                document.documentElement.setAttribute('data-admin-theme', 'obsidian');
+                document.documentElement.setAttribute('data-bs-theme', 'dark');
+            } else {
+                document.documentElement.setAttribute('data-admin-theme', 'phonestore');
+                document.documentElement.setAttribute('data-bs-theme', 'light');
+            }
+        } catch (e) { }
+    </script>
+    <title>@(ViewBag.Title ?? "Quản Trị Cửa Hàng Điện Thoại - PhoneStore Pro")</title>
+    <link rel="icon" type="image/svg+xml" href="@Url.Content("~/Images/brand/phonestore-pro-mark.svg")" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="~/Content/bootstrap-icons.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <link href="~/Content/fontawesome/css/all.min.css" rel="stylesheet" />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+    <link href="~/Content/responsive-master.css" rel="stylesheet" />
+    <style>
+        /* =====================================================================
+           PHONESTORE PRO ADMIN THEME SYSTEM (Default: Storefront Brand Light + Deep Navy Sidebar)
+           ===================================================================== */
+        :root,
+        [data-admin-theme="phonestore"] {
+            color-scheme: light;
+            --adm-bg: #f3f6fc;
+            --adm-bg-mesh-1: rgba(37, 99, 235, 0.08);
+            --adm-bg-mesh-2: rgba(56, 189, 248, 0.09);
+            --adm-sidebar: linear-gradient(180deg, #070b14 0%, #0f172a 58%, #172554 100%);
+            --adm-topbar: rgba(255, 255, 255, 0.90);
+            --adm-surface: #ffffff;
+            --adm-surface-2: #f8fafc;
+            --adm-surface-3: #eff6ff;
+            --adm-border: rgba(148, 163, 184, 0.30);
+            --adm-border-hover: rgba(37, 99, 235, 0.48);
+            --adm-text: #0f172a;
+            --adm-text-muted: #475569;
+            --adm-accent: #2563eb;
+            --adm-accent-2: #0284c7;
+            --adm-danger: #e11d48;
+            --adm-glow: rgba(37, 99, 235, 0.16);
+            --adm-nav-active: linear-gradient(135deg, #2563eb 0%, #0284c7 100%);
+            --adm-table-head: linear-gradient(180deg, #eff6ff 0%, #e0f2fe 100%);
+            --adm-table-head-text: #1e3a8a;
+            --adm-scroll-track: #e2e8f0;
+            --adm-scroll-thumb: #94a3b8;
+            --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+            --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+            scrollbar-color: var(--adm-scroll-thumb) var(--adm-scroll-track);
+        }
+
+        [data-admin-theme="obsidian"] {
+            color-scheme: dark;
+            --adm-bg: #08090d;
+            --adm-bg-mesh-1: rgba(37, 99, 235, 0.16);
+            --adm-bg-mesh-2: rgba(56, 189, 248, 0.12);
+            --adm-sidebar: #0b0e16;
+            --adm-topbar: rgba(12, 16, 26, 0.88);
+            --adm-surface: #121724;
+            --adm-surface-2: #181f30;
+            --adm-surface-3: #1f283d;
+            --adm-border: rgba(255, 255, 255, 0.10);
+            --adm-border-hover: rgba(56, 189, 248, 0.50);
+            --adm-text: #f8fafc;
+            --adm-text-muted: #94a3b8;
+            --adm-accent: #3b82f6;
+            --adm-accent-2: #38bdf8;
+            --adm-danger: #fb7185;
+            --adm-glow: rgba(59, 130, 246, 0.24);
+            --adm-nav-active: linear-gradient(135deg, #2563eb 0%, #0284c7 100%);
+            --adm-table-head: #1a2234;
+            --adm-table-head-text: #cbd5e1;
+            --adm-scroll-track: #0c0e14;
+            --adm-scroll-thumb: #334155;
+            scrollbar-color: var(--adm-scroll-thumb) var(--adm-scroll-track);
+        }
+
+        html {
+            font-size: 100%;
+        }
+
+        body {
+            font-family: 'Be Vietnam Pro', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+            font-size: 0.92rem;
+            line-height: 1.55;
+            -webkit-font-smoothing: antialiased;
+            background-color: var(--adm-bg);
+            background-image:
+                radial-gradient(60% 45% at 12% 0%, var(--adm-bg-mesh-1) 0px, transparent 65%),
+                radial-gradient(50% 45% at 92% 100%, var(--adm-bg-mesh-2) 0px, transparent 65%);
+            background-attachment: fixed;
+            color: var(--adm-text);
+            min-height: 100dvh;
+            transition: background-color 0.3s ease, color 0.25s ease;
+        }
+
+        h1, h2, h3, h4, h5, h6 {
+            font-family: 'Be Vietnam Pro', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: var(--adm-text);
+            text-wrap: balance;
+        }
+
+        small, .small {
+            font-size: 0.82rem;
+        }
+
+        .admin-wrapper {
+            display: flex;
+            min-height: 100dvh;
+            position: relative;
+        }
+
+        /* Brand Deep Navy Sidebar (matches storefront header & footer navy) */
+        .admin-sidebar {
+            width: 256px;
+            background: var(--adm-sidebar);
+            color: #f1f5f9;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid rgba(255, 255, 255, 0.10);
+            box-shadow: 10px 0 36px rgba(15, 23, 42, 0.22);
+            position: sticky;
+            top: 0;
+            height: 100dvh;
+            overflow-y: auto;
+            z-index: 1020;
+        }
+
+        .admin-sidebar .brand-box {
+            padding: 18px 14px 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+            font-weight: 800;
+            font-size: 1.08rem;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            min-width: 0;
+        }
+
+        .admin-sidebar .brand-title-line {
+            white-space: nowrap;
+            letter-spacing: -0.02em;
+            line-height: 1.15;
+        }
+
+        .admin-sidebar .brand-mark-wrap {
+            width: 38px;
+            height: 38px;
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.35s var(--ease-spring);
+        }
+
+        .admin-sidebar .brand-box:hover .brand-mark-wrap {
+            transform: scale(1.07) rotate(-4deg);
+        }
+
+        .sidebar-search-wrap {
+            padding: 12px 14px 4px;
+        }
+
+        .sidebar-search-input {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 11px;
+            color: #ffffff;
+            font-size: 0.85rem;
+            padding: 8px 54px 8px 34px;
+            width: 100%;
+            outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .sidebar-search-input::placeholder {
+            color: #94a3b8;
+        }
+
+        .sidebar-search-input:focus {
+            border-color: #38bdf8;
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.24);
+        }
+
+        .sidebar-search-icon {
+            position: absolute;
+            left: 26px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94a3b8;
+            font-size: 0.82rem;
+            pointer-events: none;
+        }
+
+        .sidebar-kbd {
+            position: absolute;
+            right: 22px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(255, 255, 255, 0.10);
+            color: #cbd5e1;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 6px;
+            padding: 1px 6px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            pointer-events: none;
+        }
+
+        .admin-nav {
+            list-style: none;
+            padding: 8px 12px 12px;
+            margin: 0;
+            flex-grow: 1;
+        }
+
+        .admin-nav-label {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.09em;
+            color: #94a3b8;
+            font-weight: 800;
+            padding: 14px 12px 6px;
+        }
+
+        .admin-nav li a {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 9px 12px;
+            color: #e2e8f0;
+            text-decoration: none;
+            border-radius: 12px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            margin-bottom: 4px;
+            border: 1px solid transparent;
+            transition: transform 0.22s var(--ease-out-expo), background 0.22s ease, color 0.22s ease, border-color 0.22s ease;
+        }
+
+        .admin-nav li a .nav-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+            flex: 1 1 auto;
+        }
+
+        .admin-nav li a .nav-left span {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .admin-nav li a i {
+            width: 20px;
+            font-size: 1rem;
+            text-align: center;
+            flex-shrink: 0;
+            transition: transform 0.3s var(--ease-spring);
+        }
+
+        .admin-nav li a:hover {
+            background: rgba(255, 255, 255, 0.10);
+            color: #ffffff;
+            border-color: rgba(255, 255, 255, 0.14);
+            transform: translateX(4px);
+        }
+
+        .admin-nav li a:hover i {
+            transform: scale(1.15);
+        }
+
+        .admin-nav li a.active {
+            background: var(--adm-nav-active);
+            color: #ffffff;
+            border-color: rgba(255, 255, 255, 0.26);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 8px 22px rgba(37, 99, 235, 0.42);
+            font-weight: 700;
+        }
+
+        .nav-pill-mini {
+            font-size: 0.68rem;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.12);
+            color: #cbd5e1;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            white-space: nowrap;
+            flex-shrink: 0;
+            line-height: 1.3;
+        }
+
+        .admin-nav li a.active .nav-pill-mini {
+            background: rgba(255, 255, 255, 0.24);
+            color: #ffffff;
+            border-color: rgba(255, 255, 255, 0.36);
+        }
+
+        /* Sidebar Live Status Block */
+        .sidebar-live-card {
+            margin: 8px 12px 12px;
+            padding: 12px 14px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 16px;
+        }
+
+        .sidebar-live-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            padding: 4px 0;
+            color: #cbd5e1;
+        }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+            flex-shrink: 0;
+        }
+
+        .live-dot.pulse {
+            animation: admPulse 2s infinite;
+        }
+
+        @@keyframes admPulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.35); opacity: 0.65; }
+        }
+
+        .admin-main {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            max-width: 100%;
+            overflow-x: clip;
+        }
+
+        /* Frosted Glass Topbar (matches main site header) */
+        .admin-topbar {
+            background: var(--adm-topbar);
+            backdrop-filter: blur(18px) saturate(160%);
+            -webkit-backdrop-filter: blur(18px) saturate(160%);
+            padding: 12px 22px;
+            border-bottom: 1px solid var(--adm-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            max-width: 100%;
+            position: sticky;
+            top: 0;
+            z-index: 1010;
+            box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
+        }
+
+        .admin-topbar h5 {
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: var(--adm-text);
+        }
+
+        .admin-toggle-drawer-btn {
+            border: 1px solid var(--adm-border);
+            background: var(--adm-surface);
+            color: var(--adm-text);
+        }
+
+        /* Theme Switcher Pill (Sáng vs Tối) */
+        .theme-switcher-pill {
+            display: inline-flex;
+            background: var(--adm-surface-2);
+            border: 1px solid var(--adm-border);
+            border-radius: 999px;
+            padding: 3px;
+            gap: 3px;
+        }
+
+        .theme-switch-btn {
+            border: 0;
+            background: transparent;
+            color: var(--adm-text-muted);
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 5px 12px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .theme-switch-btn:hover {
+            color: var(--adm-text);
+        }
+
+        .theme-switch-btn.is-active {
+            background: linear-gradient(135deg, var(--adm-accent), var(--adm-accent-2));
+            color: #ffffff;
+            box-shadow: 0 4px 12px var(--adm-glow);
+        }
+
+        .admin-content {
+            padding: 24px 28px 36px;
+            flex-grow: 1;
+        }
+
+        /* Interactive Card & Cursor Spotlight */
+        .admin-3d-kpi,
+        .admin-glass-card {
+            --mouse-x: 50%;
+            --mouse-y: 50%;
+            background: var(--adm-surface);
+            border-radius: 20px;
+            border: 1.5px solid var(--adm-border);
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.28s var(--ease-out-expo), box-shadow 0.28s ease, border-color 0.28s ease;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+        }
+
+        [data-admin-theme="obsidian"] .admin-3d-kpi,
+        [data-admin-theme="obsidian"] .admin-glass-card {
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+        }
+
+        .admin-3d-kpi::before,
+        .admin-glass-card::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(
+                300px circle at var(--mouse-x) var(--mouse-y),
+                var(--adm-glow),
+                transparent 68%
+            );
+            opacity: 0;
+            transition: opacity 0.25s ease;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .admin-3d-kpi > *,
+        .admin-glass-card > * {
+            position: relative;
+            z-index: 1;
+        }
+
+        .admin-3d-kpi:hover,
+        .admin-glass-card:hover {
+            transform: translateY(-3px);
+            border-color: var(--adm-border-hover);
+            box-shadow: 0 18px 38px rgba(37, 99, 235, 0.14);
+        }
+
+        .admin-3d-kpi:hover::before,
+        .admin-glass-card:hover::before {
+            opacity: 1;
+        }
+
+        .kpi-icon-orb {
+            width: 46px;
+            height: 46px;
+            border-radius: 14px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 8px 18px rgba(37, 99, 235, 0.22);
+            transition: transform 0.3s var(--ease-spring);
+        }
+
+        .admin-3d-kpi:hover .kpi-icon-orb {
+            transform: scale(1.1) rotate(-6deg);
+        }
+
+        /* Light Storefront Table Styling (default) */
+        .admin-content .bg-white,
+        .admin-content .card {
+            border-radius: 20px;
+            border-color: var(--adm-border) !important;
+        }
+
+        .admin-content .table {
+            font-size: 0.94rem;
+        }
+
+        .admin-content .table thead th,
+        .admin-content .table .table-light th {
+            background: var(--adm-table-head) !important;
+            color: var(--adm-table-head-text) !important;
+            font-weight: 800;
+            font-size: 0.80rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            padding: 12px 14px;
+            border-bottom: 1.5px solid var(--adm-border) !important;
+        }
+
+        .admin-content .table tbody td {
+            padding: 12px 14px;
+            vertical-align: middle;
+        }
+
+        .admin-content .table tbody tr img {
+            background: rgba(255, 255, 255, 0.96);
+            border-radius: 10px;
+            padding: 3px;
+            transition: transform 0.3s var(--ease-spring);
+        }
+
+        .admin-content .table tbody tr:hover img {
+            transform: scale(1.14);
+        }
+
+        .admin-sync-banner {
+            background: linear-gradient(135deg, #eff6ff 0%, #e0e7ff 100%);
+            border: 1px solid #bfdbfe !important;
+        }
+
+        /* Optional Obsidian Dark Subpage Overrides (only active when user switches to Dark) */
+        [data-admin-theme="obsidian"] .admin-sync-banner,
+        [data-admin-theme="obsidian"] .admin-content .alert-primary {
+            background: linear-gradient(135deg, rgba(37, 99, 235, 0.22) 0%, rgba(56, 189, 248, 0.14) 100%) !important;
+            border: 1px solid rgba(56, 189, 248, 0.35) !important;
+            color: #f8fafc !important;
+        }
+
+        [data-admin-theme="obsidian"] .admin-content .bg-white,
+        [data-admin-theme="obsidian"] .admin-content .card {
+            background-color: var(--adm-surface) !important;
+            color: var(--adm-text);
+        }
+
+        [data-admin-theme="obsidian"] .admin-content .bg-light,
+        [data-admin-theme="obsidian"] .admin-content .card-header {
+            background-color: var(--adm-surface-2) !important;
+            color: var(--adm-text) !important;
+            border-color: var(--adm-border) !important;
+        }
+
+        [data-admin-theme="obsidian"] .admin-content .bg-primary-subtle {
+            background-color: rgba(37, 99, 235, 0.20) !important;
+            color: #93c5fd !important;
+        }
+
+        [data-admin-theme="obsidian"] .admin-content .bg-info-subtle {
+            background-color: rgba(14, 165, 233, 0.20) !important;
+            color: #7dd3fc !important;
+        }
+
+        [data-admin-theme="obsidian"] .admin-content .bg-warning-subtle {
+            background-color: rgba(245, 158, 11, 0.18) !important;
+            color: #fcd34d !important;
+        }
+
+        [data-admin-theme="obsidian"] .admin-content .bg-danger-subtle {
+            background-color: rgba(225, 29, 72, 0.20) !important;
+            color: #fda4af !important;
+        }
+
+        [data-admin-theme="obsidian"] .admin-content .border,
+        [data-admin-theme="obsidian"] .admin-content .border-top,
+        [data-admin-theme="obsidian"] .admin-content .border-bottom {
+            border-color: var(--adm-border) !important;
+        }
+
+        [data-admin-theme="obsidian"] .admin-content .text-dark {
+            color: var(--adm-text) !important;
+        }
+
+        [data-admin-theme="obsidian"] .admin-content .badge.bg-warning.text-dark,
+        [data-admin-theme="obsidian"] .admin-content .badge.bg-info.text-dark,
+        [data-admin-theme="obsidian"] .admin-content .kpi-icon-orb.text-dark {
+            color: #0f172a !important;
+        }
+
+        [data-admin-theme="obsidian"] .admin-content .text-muted,
+        [data-admin-theme="obsidian"] .admin-content .text-secondary {
+            color: var(--adm-text-muted) !important;
+        }
+
+        [data-admin-theme="obsidian"] .admin-content .table {
+            --bs-table-bg: transparent;
+            --bs-table-color: var(--adm-text);
+            --bs-table-border-color: var(--adm-border);
+            --bs-table-hover-bg: rgba(59, 130, 246, 0.12);
+            --bs-table-hover-color: #ffffff;
+            color: var(--adm-text);
+        }
+
+        [data-admin-theme="obsidian"] .admin-content .form-control,
+        [data-admin-theme="obsidian"] .admin-content .form-select,
+        [data-admin-theme="obsidian"] .admin-content .input-group-text {
+            background-color: var(--adm-surface-2);
+            color: var(--adm-text);
+            border-color: var(--adm-border);
+        }
+
+        [data-admin-theme="obsidian"] .admin-content .btn-outline-dark {
+            color: #e2e8f0;
+            border-color: rgba(226, 232, 240, 0.35);
+        }
+
+        [data-admin-theme="obsidian"] .admin-content .badge.bg-light {
+            background-color: var(--adm-surface-3) !important;
+            color: var(--adm-text) !important;
+        }
+
+        .btn {
+            font-weight: 700;
+            transition: transform 0.2s var(--ease-out-expo), box-shadow 0.2s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 55%, #0284c7 100%);
+            border-color: #1d4ed8;
+            box-shadow: 0 6px 18px rgba(37, 99, 235, 0.32);
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        /* =====================================================================
+           SHARED RESTRAINED ADMIN COMPONENTS (Synced across all Admin CRUD views)
+           ===================================================================== */
+        .adm-eyebrow {
+            font-size: 0.76rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--adm-accent);
+        }
+
+        .adm-page-title {
+            font-size: clamp(1.38rem, 1.15rem + 0.9vw, 1.85rem);
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            color: var(--adm-text);
+        }
+
+        .dash-kpi-number {
+            font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
+            font-size: clamp(1.45rem, 1.2rem + 0.7vw, 1.95rem);
+            font-weight: 700;
+            letter-spacing: -0.025em;
+            font-variant-numeric: tabular-nums;
+            color: var(--adm-text);
+        }
+
+        .dash-kpi-number.is-revenue {
+            color: var(--adm-danger);
+        }
+
+        .delta-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        .delta-pill.emerald {
+            background: rgba(5, 150, 105, 0.12);
+            color: #047857;
+            border: 1px solid rgba(5, 150, 105, 0.25);
+        }
+
+        .delta-pill.amber {
+            background: rgba(217, 119, 6, 0.12);
+            color: #b45309;
+            border: 1px solid rgba(217, 119, 6, 0.28);
+        }
+
+        .delta-pill.cyan {
+            background: rgba(37, 99, 235, 0.10);
+            color: #1d4ed8;
+            border: 1px solid rgba(37, 99, 235, 0.24);
+        }
+
+        .delta-pill.rose {
+            background: rgba(225, 29, 72, 0.11);
+            color: #be123c;
+            border: 1px solid rgba(225, 29, 72, 0.25);
+        }
+
+        .delta-pill.slate {
+            background: rgba(100, 116, 139, 0.12);
+            color: #475569;
+            border: 1px solid rgba(100, 116, 139, 0.25);
+        }
+
+        [data-admin-theme="obsidian"] .delta-pill.emerald {
+            color: #34d399;
+            background: rgba(16, 185, 129, 0.16);
+        }
+
+        [data-admin-theme="obsidian"] .delta-pill.amber {
+            color: #fbbf24;
+            background: rgba(245, 158, 11, 0.16);
+        }
+
+        [data-admin-theme="obsidian"] .delta-pill.cyan {
+            color: #38bdf8;
+            background: rgba(56, 189, 248, 0.16);
+        }
+
+        [data-admin-theme="obsidian"] .delta-pill.rose {
+            color: #fb7185;
+            background: rgba(244, 63, 94, 0.16);
+        }
+
+        [data-admin-theme="obsidian"] .delta-pill.slate {
+            color: #cbd5e1;
+            background: rgba(148, 163, 184, 0.16);
+        }
+
+        .btn-adm-ghost {
+            background: var(--adm-surface);
+            color: var(--adm-text);
+            border: 1.5px solid var(--adm-border);
+        }
+
+        .btn-adm-ghost:hover {
+            background: var(--adm-surface-3);
+            color: var(--adm-accent);
+            border-color: var(--adm-border-hover);
+        }
+
+        .adm-filter-bar {
+            background: var(--adm-surface-2);
+            border: 1px solid var(--adm-border);
+            border-radius: 16px;
+            padding: 12px 16px;
+        }
+
+        .adm-sort-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            padding: 5px 13px;
+            border-radius: 999px;
+            text-decoration: none;
+            background: var(--adm-surface);
+            color: var(--adm-text-muted);
+            border: 1px solid var(--adm-border);
+            transition: all 0.2s ease;
+        }
+
+        .adm-sort-pill:hover {
+            color: var(--adm-accent);
+            border-color: var(--adm-border-hover);
+            background: var(--adm-surface-3);
+        }
+
+        .adm-sort-pill.is-active {
+            background: linear-gradient(135deg, #2563eb, #0284c7);
+            color: #ffffff !important;
+            border-color: #2563eb;
+            box-shadow: 0 4px 12px var(--adm-glow);
+        }
+
+        .sales-bar-track {
+            height: 6px;
+            border-radius: 999px;
+            background: var(--adm-surface-3);
+            overflow: hidden;
+            margin-top: 4px;
+        }
+
+        .sales-bar-fill {
+            height: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #2563eb, #38bdf8);
+        }
+
+        .brand-logo-chip {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: #ffffff;
+            border: 1px solid var(--adm-border);
+            border-radius: 10px;
+            padding: 5px 10px;
+            min-width: 78px;
+            height: 38px;
+        }
+
+        .feedback-card {
+            background: var(--adm-surface);
+            border: 1px solid var(--adm-border);
+            border-left: 4px solid var(--adm-accent);
+            border-radius: 16px;
+            padding: 18px 20px;
+            transition: transform 0.25s var(--ease-out-expo), box-shadow 0.25s ease;
+        }
+
+        .feedback-card.is-pending {
+            border-left-color: #d97706;
+        }
+
+        .feedback-card.is-done {
+            border-left-color: #059669;
+        }
+
+        .feedback-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 26px rgba(15, 23, 42, 0.08);
+        }
+
+        .adm-step-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.75rem;
+        }
+
+        .adm-step-box {
+            background: var(--adm-surface-2);
+            border: 1px solid var(--adm-border);
+            border-radius: 14px;
+            padding: 0.85rem 0.75rem;
+            text-align: center;
+            color: var(--adm-text-muted);
+            font-size: 0.84rem;
+            font-weight: 700;
+        }
+
+        .adm-step-box.is-done {
+            background: rgba(37, 99, 235, 0.10);
+            border-color: rgba(37, 99, 235, 0.35);
+            color: var(--adm-accent);
+        }
+
+        [data-admin-theme="obsidian"] .adm-step-box.is-done {
+            background: rgba(56, 189, 248, 0.16);
+            border-color: rgba(56, 189, 248, 0.40);
+            color: #38bdf8;
+        }
+
+        @@media (max-width: 767.98px) {
+            .adm-step-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @@media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        /* Clean Native <dialog> Modal & IAM Badges (Light & Obsidian Dark Theme Aware) */
+        dialog.adm-dialog {
+            margin: auto;
+            padding: 0;
+            width: min(560px, calc(100dvw - 2rem));
+            max-width: 100%;
+            max-height: calc(100dvh - 2rem);
+            border: 1px solid var(--adm-border);
+            border-radius: 22px;
+            background: var(--adm-surface);
+            color: var(--adm-text);
+            box-shadow: 0 28px 70px rgba(7, 11, 20, 0.38);
+            overflow: auto;
+        }
+
+        dialog.adm-dialog[open] {
+            display: block;
+            animation: admDialogIn 0.22s var(--ease-out-expo);
+        }
+
+        dialog.adm-dialog:modal {
+            overscroll-behavior: contain;
+        }
+
+        dialog.adm-dialog::backdrop {
+            background: rgba(7, 11, 20, 0.58);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            overflow: hidden;
+            overscroll-behavior: contain;
+        }
+
+        @@keyframes admDialogIn {
+            from { opacity: 0; transform: translateY(10px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .adm-dialog-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 1rem 1.35rem;
+            border-bottom: 1px solid var(--adm-border);
+            background: var(--adm-surface-2);
+        }
+
+        .adm-dialog-body {
+            padding: 1.25rem 1.35rem;
+        }
+
+        .adm-dialog-footer {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 0.5rem;
+            padding: 0.9rem 1.35rem 1.2rem;
+            border-top: 1px solid var(--adm-border);
+            background: var(--adm-surface-2);
+        }
+
+        .adm-avatar-chip {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, rgba(37, 99, 235, 0.14), rgba(56, 189, 248, 0.18));
+            border: 1px solid rgba(37, 99, 235, 0.28);
+            color: var(--adm-accent);
+            font-weight: 800;
+            font-size: 0.85rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .adm-tab-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 0.52rem 1.05rem;
+            border-radius: 999px;
+            font-size: 0.86rem;
+            font-weight: 700;
+            text-decoration: none;
+            background: var(--adm-surface);
+            color: var(--adm-text-muted);
+            border: 1px solid var(--adm-border);
+            transition: all 0.2s ease;
+        }
+
+        .adm-tab-pill:hover {
+            color: var(--adm-accent);
+            border-color: var(--adm-border-hover);
+            background: var(--adm-surface-3);
+        }
+
+        .adm-tab-pill.is-active {
+            background: var(--adm-nav-active);
+            color: #ffffff !important;
+            border-color: transparent;
+            box-shadow: 0 6px 16px var(--adm-glow);
+        }
+
+        /* Clean Light Print Layout for Reports / PDF */
+        @@media print {
+            body {
+                background: #ffffff !important;
+                color: #0f172a !important;
+            }
+            .admin-sidebar,
+            .admin-topbar,
+            .admin-no-print {
+                display: none !important;
+            }
+            .admin-content {
+                padding: 0 !important;
+            }
+            .admin-content .bg-white,
+            .admin-3d-kpi,
+            .admin-glass-card {
+                background: #ffffff !important;
+                color: #0f172a !important;
+                border: 1px solid #cbd5e1 !important;
+                box-shadow: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <svg width="0" height="0" style="position:absolute;overflow:hidden;" aria-hidden="true">
+        <defs>
+            <linearGradient id="psAdmMarkBg" x1="4" y1="3" x2="44" y2="45" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#0b1329"/>
+                <stop offset="52%" stop-color="#1d4ed8"/>
+                <stop offset="100%" stop-color="#06b6d4"/>
+            </linearGradient>
+            <linearGradient id="psAdmMarkRim" x1="6" y1="2" x2="42" y2="46" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.55"/>
+                <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.18"/>
+            </linearGradient>
+        </defs>
+        <symbol id="ps-brandmark" viewBox="0 0 48 48">
+            <rect x="2" y="2" width="44" height="44" rx="12" fill="url(#psAdmMarkBg)"/>
+            <rect x="2.75" y="2.75" width="42.5" height="42.5" rx="11.25" stroke="url(#psAdmMarkRim)" stroke-width="1.5"/>
+            <path d="M16.5 13V35.5" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round"/>
+            <circle cx="24" cy="20.5" r="7.5" stroke="#ffffff" stroke-width="4.2" fill="none"/>
+            <circle cx="24" cy="20.5" r="2.7" fill="#38bdf8"/>
+            <circle cx="34.5" cy="13.5" r="2.4" fill="#e0f2fe"/>
+        </symbol>
+    </svg>
+    <div class="admin-wrapper">
+        <!-- Backdrop for mobile drawer -->
+        <div class="admin-sidebar-backdrop" id="adminSidebarBackdrop"></div>
+
+        <!-- Sidebar -->
+        <aside class="admin-sidebar">
+            <div class="d-flex align-items-center justify-content-between pe-2">
+                <a href="@Url.Action("Index", "Admin")" class="brand-box flex-grow-1">
+                    <span class="brand-mark-wrap" aria-hidden="true">
+                        <svg width="38" height="38" aria-hidden="true"><use href="#ps-brandmark"></use></svg>
+                    </span>
+                    <div class="min-w-0">
+                        <div class="brand-title-line">PhoneStore<span style="color:#38bdf8;">Pro</span></div>
+                        <small class="fw-semibold d-block text-nowrap" style="font-size:0.68rem;margin-top:-1px;color:#94a3b8;">Kênh Quản Trị 2026</small>
+                    </div>
+                </a>
+                <button type="button" class="btn btn-sm btn-outline-light d-lg-none rounded-circle" id="btnCloseAdminSidebar" style="width:34px;height:34px;padding:0;" aria-label="Đóng menu">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Sidebar Quick Search -->
+            <div class="sidebar-search-wrap position-relative">
+                <i class="fa-solid fa-magnifying-glass sidebar-search-icon"></i>
+                <label for="adminSidebarSearch" class="visually-hidden">Tìm nhanh menu quản trị</label>
+                <input type="search" id="adminSidebarSearch" class="sidebar-search-input" placeholder="Tìm chức năng..." autocomplete="off" />
+                <span class="sidebar-kbd">Ctrl+K</span>
+            </div>
+
+            <ul class="admin-nav" id="adminSidebarNav">
+                <li class="admin-nav-label">Tổng quan &amp; Báo cáo</li>
+                <li>
+                    <a href="@Url.Action("Index", "Admin")" class="@(currentAction == "Index" ? "active" : "")">
+                        <span class="nav-left"><i class="fa-solid fa-chart-pie"></i><span>Thống kê doanh thu</span></span>
+                        <span class="nav-pill-mini">Live</span>
+                    </a>
+                </li>
+
+                <li class="admin-nav-label">Quản lý danh mục &amp; SP</li>
+                <li>
+                    <a href="@Url.Action("DanhSachLoai", "Admin")" class="@(currentAction.Contains("Loai") ? "active" : "")">
+                        <span class="nav-left"><i class="fa-solid fa-layer-group"></i><span>Bảng Loại sản phẩm</span></span>
+                    </a>
+                </li>
+                <li>
+                    <a href="@Url.Action("DanhSachThuongHieu", "Admin")" class="@(currentAction.Contains("ThuongHieu") ? "active" : "")">
+                        <span class="nav-left"><i class="fa-solid fa-award"></i><span>Bảng Thương hiệu</span></span>
+                    </a>
+                </li>
+                <li>
+                    <a href="@Url.Action("DanhSachSanPham", "Admin")" class="@(currentAction.Contains("SanPham") ? "active" : "")">
+                        <span class="nav-left"><i class="fa-solid fa-mobile-screen-button"></i><span>Bảng Sản phẩm</span></span>
+                        <span class="nav-pill-mini" id="navBadgeSp">--</span>
+                    </a>
+                </li>
+
+                <li class="admin-nav-label">Bán hàng &amp; Marketing</li>
+                <li>
+                    <a href="@Url.Action("DanhSachDonHang", "Admin")" class="@(currentAction.Contains("DonHang") ? "active" : "")">
+                        <span class="nav-left"><i class="fa-solid fa-file-invoice-dollar"></i><span>Quản lý Đơn hàng</span></span>
+                        <span class="nav-pill-mini" id="navBadgeDh">--</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="@Url.Action("DanhSachKhuyenMai", "Admin")" class="@(currentAction.Contains("KhuyenMai") ? "active" : "")">
+                        <span class="nav-left"><i class="fa-solid fa-ticket"></i><span>Quản lý Khuyến mãi</span></span>
+                    </a>
+                </li>
+                <li>
+                    <a href="@Url.Action("DanhSachPhanHoi", "Admin")" class="@(currentAction.Contains("PhanHoi") ? "active" : "")">
+                        <span class="nav-left"><i class="fa-solid fa-comments"></i><span>Phản hồi khách hàng</span></span>
+                    </a>
+                </li>
+
+                <li class="admin-nav-label">Xuất dữ liệu &amp; API</li>
+                <li>
+                    <a href="@Url.Action("XuatExcelDoanhThu", "Admin")">
+                        <span class="nav-left"><i class="fa-solid fa-file-excel text-success"></i><span>Xuất Excel Doanh thu</span></span>
+                    </a>
+                </li>
+                <li>
+                    <a href="@Url.Action("XuatExcelSanPham", "Admin")">
+                        <span class="nav-left"><i class="fa-solid fa-boxes-stacked text-info"></i><span>Xuất Excel Tồn kho</span></span>
+                    </a>
+                </li>
+                <li>
+                    <a href="@Url.Action("TraCuuWebApi", "CuaHang")">
+                        <span class="nav-left"><i class="fa-solid fa-plug-circle-check text-warning"></i><span>Trung tâm Web API</span></span>
+                        <span class="nav-pill-mini" style="background:rgba(16,185,129,0.22);color:#34d399;border-color:rgba(16,185,129,0.4);">New</span>
+                    </a>
+                </li>
+
+                @if (nv != null && nv.MaQuyen == 1)
+                {
+                    <li class="admin-nav-label">Hệ thống &amp; Phân quyền</li>
+                    <li>
+                        <a href="@Url.Action("DanhSachTaiKhoan", "Admin")" class="@(currentAction == "DanhSachTaiKhoan" ? "active" : "")">
+                            <span class="nav-left"><i class="fa-solid fa-users-gear text-info"></i><span>Tài khoản &amp; Phân quyền</span></span>
+                            <span class="nav-pill-mini">IAM</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="@Url.Action("CauHinhEmail", "Admin")" class="@(currentAction == "CauHinhEmail" ? "active" : "")">
+                            <span class="nav-left"><i class="fa-solid fa-envelope-circle-check text-info"></i><span>Cấu hình Gmail OTP</span></span>
+                            <span class="nav-pill-mini">SMTP</span>
+                        </a>
+                    </li>
+                }
+            </ul>
+
+            <!-- Live System Telemetry Block -->
+            <div class="sidebar-live-card">
+                <div class="small fw-bold text-uppercase mb-2" style="font-size:0.7rem;letter-spacing:0.08em;color:#94a3b8;">Trạng thái hệ thống</div>
+                <div class="sidebar-live-row">
+                    <span><span class="live-dot pulse bg-success"></span>Cửa hàng Web API</span>
+                    <span class="fw-bold text-success">200 OK</span>
+                </div>
+                <div class="sidebar-live-row">
+                    <span><span class="live-dot bg-info"></span>Tỷ giá USD/VNĐ</span>
+                    <span class="fw-bold text-info" id="sidebarUsdRate">--</span>
+                </div>
+                <div class="sidebar-live-row">
+                    <span><span class="live-dot bg-warning"></span>Thời tiết HCM</span>
+                    <span class="fw-bold text-warning" id="sidebarWeatherHcm">--</span>
+                </div>
+            </div>
+
+            <div class="p-3 border-top" style="border-color:rgba(255,255,255,0.12) !important;">
+                <a href="@Url.Action("TrangChu", "CuaHang")" class="btn btn-outline-light btn-sm rounded-pill w-100 mb-2 fw-semibold">
+                    <i class="fa-solid fa-store me-1 text-info"></i> Giao Diện Khách Hàng
+                </a>
+                <a href="@Url.Action("DangXuat", "TaiKhoan")" class="btn btn-danger btn-sm rounded-pill w-100 fw-semibold">
+                    <i class="fa-solid fa-right-from-bracket me-1"></i> Đăng xuất
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <div class="admin-main">
+            <header class="admin-topbar">
+                <div class="d-flex align-items-center gap-2 gap-sm-3 min-w-0">
+                    <button type="button" class="btn admin-toggle-drawer-btn d-lg-none rounded-3 px-2 py-1 flex-shrink-0" id="btnToggleAdminSidebar" aria-label="Mở menu quản trị">
+                        <i class="fa-solid fa-bars fs-5"></i>
+                    </button>
+                    <div class="d-flex align-items-center gap-2 min-w-0">
+                        <span class="live-dot pulse bg-success d-none d-sm-inline-block" title="Hệ thống trực tuyến"></span>
+                        <h5 class="mb-0 fw-bold text-truncate">@(ViewBag.Title ?? "Hệ Thống Quản Trị Bán Hàng")</h5>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center gap-2 gap-md-3 flex-shrink-0">
+                    <!-- Theme Switcher: Sáng (mặc định) vs Tối (Obsidian) -->
+                    <div class="theme-switcher-pill" role="group" aria-label="Chọn giao diện Admin">
+                        <button type="button" class="theme-switch-btn" data-set-admin-theme="phonestore" title="Giao diện Sáng">
+                            <i class="fa-solid fa-sun"></i><span class="d-none d-sm-inline">Sáng</span>
+                        </button>
+                        <button type="button" class="theme-switch-btn" data-set-admin-theme="obsidian" title="Giao diện Tối">
+                            <i class="fa-solid fa-moon"></i><span class="d-none d-sm-inline">Tối</span>
+                        </button>
+                    </div>
+
+                    @if (nv != null)
+                    {
+                        <div class="d-flex align-items-center gap-2 px-3 py-1 rounded-pill border" style="background:var(--adm-surface-2);border-color:var(--adm-border) !important;">
+                            <span class="rounded-circle d-inline-flex align-items-center justify-content-center fw-bold text-white" style="width:30px;height:30px;font-size:0.78rem;background:linear-gradient(135deg,#2563eb,#0284c7);">
+                                @(string.IsNullOrWhiteSpace(nv.HoTen) ? "A" : nv.HoTen.Trim().Substring(0, 1).ToUpper())
+                            </span>
+                            <div class="text-start lh-1 d-none d-md-block">
+                                <div class="fw-bold" style="font-size:0.82rem;color:var(--adm-text);">@nv.HoTen</div>
+                                <small style="font-size:0.7rem;color:var(--adm-accent);">@tenQuyen</small>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </header>
+
+            <div class="admin-content">
+                @if (TempData["Success"] != null)
+                {
+                    <div class="alert alert-success alert-dismissible fade show shadow-sm border-0 rounded-4" role="alert">
+                        <i class="fa-solid fa-circle-check me-2"></i>@TempData["Success"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                }
+                @if (TempData["Error"] != null)
+                {
+                    <div class="alert alert-danger alert-dismissible fade show shadow-sm border-0 rounded-4" role="alert">
+                        <i class="fa-solid fa-triangle-exclamation me-2"></i>@TempData["Error"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                }
+
+                @RenderBody()
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="@Url.Content("~/Scripts/phonestore-pixelfx.js")"></script>
+    <script>
+        $(function () {
+            const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+            // 1. Theme Switcher (Sáng <-> Tối Obsidian) with localStorage sync
+            function applyAdminTheme(mode) {
+                const validMode = (mode === 'obsidian') ? 'obsidian' : 'phonestore';
+                document.documentElement.setAttribute('data-admin-theme', validMode);
+                document.documentElement.setAttribute('data-bs-theme', validMode === 'obsidian' ? 'dark' : 'light');
+                $('.theme-switch-btn').removeClass('is-active');
+                $('.theme-switch-btn[data-set-admin-theme="' + validMode + '"]').addClass('is-active');
+                try { localStorage.setItem('adminThemeMode', validMode); } catch (e) { }
+                window.dispatchEvent(new CustomEvent('adminThemeChanged', { detail: validMode }));
+            }
+
+            applyAdminTheme(document.documentElement.getAttribute('data-admin-theme') || 'phonestore');
+
+            $(document).on('click', '.theme-switch-btn', function () {
+                applyAdminTheme($(this).data('set-admin-theme'));
+            });
+
+            // 2. Smooth GSAP Entrance + Cursor Spotlight Glow
+            if (!prefersReducedMotion) {
+                const adminPanels = document.querySelectorAll('.admin-content .bg-white, .admin-3d-kpi, .admin-glass-card');
+                if (window.gsap && adminPanels.length > 0) {
+                    gsap.fromTo(adminPanels,
+                        { opacity: 0, y: 18 },
+                        { opacity: 1, y: 0, duration: 0.45, stagger: 0.04, ease: 'power3.out', clearProps: 'transform,opacity' }
+                    );
+                }
+
+                $(document).on('pointermove', '.admin-3d-kpi, .admin-glass-card', function (e) {
+                    const rect = this.getBoundingClientRect();
+                    this.style.setProperty('--mouse-x', (e.clientX - rect.left) + 'px');
+                    this.style.setProperty('--mouse-y', (e.clientY - rect.top) + 'px');
+                });
+            }
+
+            // 3. Sidebar Search Filter + Ctrl+K Shortcut
+            const $sidebarSearch = $('#adminSidebarSearch');
+            $sidebarSearch.on('input', function () {
+                const q = ($(this).val() || '').trim().toLowerCase();
+                $('#adminSidebarNav li').each(function () {
+                    const $li = $(this);
+                    if ($li.hasClass('admin-nav-label')) {
+                        $li.toggle(!q);
+                        return;
+                    }
+                    const txt = $li.text().toLowerCase();
+                    $li.toggle(!q || txt.indexOf(q) >= 0);
+                });
+            });
+
+            $(document).on('keydown', function (e) {
+                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+                    e.preventDefault();
+                    $sidebarSearch.focus().select();
+                }
+                if (e.key === 'Escape' && $('.admin-wrapper').hasClass('sidebar-open')) {
+                    $('.admin-wrapper').removeClass('sidebar-open');
+                }
+            });
+
+            // Mobile Sidebar Drawer
+            $('#btnToggleAdminSidebar, #adminSidebarBackdrop, #btnCloseAdminSidebar').on('click', function () {
+                $('.admin-wrapper').toggleClass('sidebar-open');
+            });
+
+            // 4. Populate Live Badges & Telemetry from Internal/External Web APIs
+            fetch('/api/SanPham')
+                .then(function (r) { return r.json(); })
+                .then(function (list) {
+                    if (Array.isArray(list)) $('#navBadgeSp').text(list.length);
+                })
+                .catch(function () { });
+
+            fetch('/api/DonHang')
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    if (res && Array.isArray(res.data)) $('#navBadgeDh').text(res.data.length);
+                })
+                .catch(function () { });
+
+            fetch('/api/TienIch/TyGia')
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    if (res && res.usdToVnd) {
+                        $('#sidebarUsdRate').text(Number(res.usdToVnd).toLocaleString('vi-VN') + '₫');
+                    }
+                })
+                .catch(function () { });
+
+            fetch('/api/TienIch/ThoiTiet?thanhPho=HCM')
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    if (res && res.hienTai) {
+                        $('#sidebarWeatherHcm').text(res.hienTai.tempC + '°C');
+                    }
+                })
+                .catch(function () { });
+        });
+    </script>
+    @RenderSection("scripts", required: false)
+</body>
+</html>

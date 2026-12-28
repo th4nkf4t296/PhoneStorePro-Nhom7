@@ -1,0 +1,136 @@
+@using Đồ_án_nhóm_7.Models
+@model IEnumerable<PhanHoiGopY>
+@{
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+    ViewBag.Title = "Quản Lý Phản Hồi & Góp Ý Khách Hàng Thực Tế";
+    var listPH = Model != null ? Model.ToList() : new List<PhanHoiGopY>();
+    int tongPH = listPH.Count;
+    int choXuLy = listPH.Count(x => !x.DaXuLy);
+    int daXuLy = listPH.Count(x => x.DaXuLy);
+    double diemTB = listPH.Any() ? Math.Round(listPH.Average(x => (double)x.DanhGiaSaoWeb), 1) : 0;
+}
+
+<!-- Page Header -->
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+        <div class="adm-eyebrow mb-1"><i class="fa-solid fa-comments me-1"></i>CSKH • ĐÁNH GIÁ &amp; Ý KIẾN NGƯỜI DÙNG</div>
+        <h3 class="adm-page-title mb-0">Phản Hồi &amp; Góp Ý Khách Hàng</h3>
+        <div class="small mt-1" style="color: var(--adm-text-muted);">
+            Theo dõi mức độ hài lòng và phúc đáp trực tiếp các đóng góp từ khách hàng
+        </div>
+    </div>
+    <div>
+        @if (choXuLy > 0)
+        {
+            <span class="delta-pill amber"><i class="fa-solid fa-inbox"></i>@choXuLy góp ý chờ xử lý</span>
+        }
+        else
+        {
+            <span class="delta-pill emerald"><i class="fa-solid fa-check-double"></i>Đã phúc đáp toàn bộ</span>
+        }
+    </div>
+</div>
+
+<!-- 3-Card KPI Strip -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="admin-3d-kpi p-3 h-100">
+            <div class="text-uppercase small fw-bold mb-1" style="color: var(--adm-text-muted);">Tổng Lượt Góp Ý</div>
+            <div class="dash-kpi-number">@tongPH.ToString("N0")</div>
+            <div class="mt-2"><span class="delta-pill cyan"><i class="fa-solid fa-message"></i>Ghi nhận thực tế</span></div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="admin-3d-kpi p-3 h-100">
+            <div class="text-uppercase small fw-bold mb-1" style="color: var(--adm-text-muted);">Chờ / Đã Phản Hồi</div>
+            <div class="dash-kpi-number" style="color: @(choXuLy > 0 ? "#d97706" : "#059669");">@choXuLy / @daXuLy</div>
+            <div class="mt-2">
+                <span class="delta-pill @(choXuLy > 0 ? "amber" : "emerald")">
+                    <i class="fa-solid @(choXuLy > 0 ? "fa-clock" : "fa-circle-check")"></i>
+                    @(choXuLy > 0 ? "Cần Admin trả lời" : "Hoàn tất 100%")
+                </span>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="admin-3d-kpi p-3 h-100">
+            <div class="text-uppercase small fw-bold mb-1" style="color: var(--adm-text-muted);">Điểm Hài Lòng Trung Bình</div>
+            <div class="dash-kpi-number" style="color: #d97706;">@diemTB.ToString("0.0") ★</div>
+            <div class="mt-2"><span class="delta-pill amber"><i class="fa-solid fa-star"></i>Thang 5 sao</span></div>
+        </div>
+    </div>
+</div>
+
+<!-- Feedback List -->
+<div class="row g-3">
+    @if (listPH.Any())
+    {
+        foreach (var item in listPH)
+        {
+            <div class="col-12">
+                <div class="feedback-card @(item.DaXuLy ? "is-done" : "is-pending") p-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                        <div>
+                            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                <span class="delta-pill slate">#@item.MaPH</span>
+                                <span class="fw-bold fs-6">@item.HoTen</span>
+                                <span class="delta-pill cyan">@item.ChuDeGopY</span>
+                                @if (item.DaXuLy)
+                                {
+                                    <span class="delta-pill emerald"><i class="fa-solid fa-check-double"></i>Đã xử lý</span>
+                                }
+                                else
+                                {
+                                    <span class="delta-pill amber"><i class="fa-solid fa-hourglass-half"></i>Chờ phản hồi</span>
+                                }
+                            </div>
+                            <div class="small" style="color: var(--adm-text-muted);">
+                                <i class="fa-solid fa-envelope me-1"></i>@item.Email
+                                &nbsp;•&nbsp;<i class="fa-solid fa-phone me-1"></i>@(string.IsNullOrWhiteSpace(item.DienThoai) ? "Không có SĐT" : item.DienThoai)
+                                &nbsp;•&nbsp;<i class="fa-solid fa-calendar-day me-1"></i>@item.NgayGui.ToString("dd/MM/yyyy HH:mm")
+                            </div>
+                        </div>
+
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="delta-pill amber">
+                                @for (int s = 1; s <= item.DanhGiaSaoWeb; s++)
+                                {
+                                    <i class="fa-solid fa-star"></i>
+                                }
+                                <span class="ms-1">@item.DanhGiaSaoWeb/5</span>
+                            </span>
+                            <form action="@Url.Action("XoaPhanHoi", "Admin", new { id = item.MaPH })" method="post" onsubmit="return confirm('Xóa góp ý này?');">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-adm-ghost rounded-pill px-3 text-danger">
+                                    <i class="fa-solid fa-trash me-1"></i>Xóa
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="p-3 rounded-3 my-3" style="background: var(--adm-surface-2); border: 1px solid var(--adm-border);">
+                        @item.NoiDung
+                    </div>
+
+                    <form action="@Url.Action("PhucDapPhanHoi", "Admin")" method="post" class="d-flex flex-wrap gap-2">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="maPH" value="@item.MaPH" />
+                        <input type="text" name="phanHoiAdmin" class="form-control form-control-sm flex-grow-1" value="@item.PhanHoiAdmin" placeholder="Nhập phản hồi của Quản trị viên..." />
+                        <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold">
+                            <i class="fa-solid fa-reply me-1"></i>Lưu &amp; Đánh Dấu Đã Xử Lý
+                        </button>
+                    </form>
+                </div>
+            </div>
+        }
+    }
+    else
+    {
+        <div class="col-12">
+            <div class="admin-glass-card p-5 text-center" style="color: var(--adm-text-muted);">
+                <i class="fa-solid fa-inbox fs-2 d-block mb-2 opacity-50"></i>
+                Chưa có phản hồi hoặc góp ý nào từ khách hàng.
+            </div>
+        </div>
+    }
+</div>

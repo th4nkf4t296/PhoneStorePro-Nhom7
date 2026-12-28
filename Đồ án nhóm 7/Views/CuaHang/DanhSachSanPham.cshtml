@@ -1,0 +1,417 @@
+@model IEnumerable<Đồ_án_nhóm_7.Models.SanPham>
+@using Đồ_án_nhóm_7.Models
+@{
+    string tieuDe = ViewBag.TieuDeTrang as string ?? "Tất Cả Điện Thoại Chính Hãng";
+    ViewBag.Title = tieuDe + " - PhoneStore Pro";
+    var dsLoai = ViewBag.DanhSachLoai as List<LoaiSanPham> ?? new List<LoaiSanPham>();
+    var dsTH = ViewBag.DanhSachThuongHieu as List<ThuongHieu> ?? new List<ThuongHieu>();
+    int? maLoaiChon = ViewBag.MaLoaiChon as int?;
+    int? maTHChon = ViewBag.MaTHChon as int?;
+    string mucGia = ViewBag.MucGia as string ?? "";
+    string ramChon = ViewBag.RamChon as string ?? "";
+    string sapXep = ViewBag.SapXep as string ?? "";
+    string tuKhoa = ViewBag.TuKhoa as string ?? "";
+    bool isFiltering = maLoaiChon != null || maTHChon != null || !string.IsNullOrEmpty(mucGia) || !string.IsNullOrEmpty(ramChon);
+}
+
+@helper HighlightKeyword(string text, string keyword)
+{
+    if (string.IsNullOrEmpty(keyword) || string.IsNullOrEmpty(text))
+    {
+        @Html.Raw(Html.Encode(text))
+    }
+    else
+    {
+        int index = text.IndexOf(keyword, StringComparison.OrdinalIgnoreCase);
+        if (index >= 0)
+        {
+            string before = text.Substring(0, index);
+            string match = text.Substring(index, keyword.Length);
+            string after = text.Substring(index + keyword.Length);
+            @Html.Raw(Html.Encode(before) + "<span style=\"background-color: #fef08a; color: #854d0e; padding: 2px 6px; border-radius: 4px; font-weight: 600;\">" + Html.Encode(match) + "</span>" + Html.Encode(after))
+        }
+        else
+        {
+            @Html.Raw(Html.Encode(text))
+        }
+    }
+}
+
+@helper RenderFilterContent(List<LoaiSanPham> dsLoai, List<ThuongHieu> dsTH, int? maLoaiChon, int? maTHChon, string mucGia, string ramChon, string sapXep, string tuKhoa)
+{
+    <div class="d-flex justify-content-between align-items-center gap-2 border-bottom pb-2 mb-3">
+        <h5 class="fw-bold mb-0 fs-6 text-nowrap"><i class="fa-solid fa-filter text-primary me-1"></i>Bộ Lọc</h5>
+        <a href="@Url.Action("DanhSachSanPham", "CuaHang")" class="small text-danger fw-bold text-decoration-none text-nowrap flex-shrink-0">
+            <i class="fa-solid fa-rotate-left me-1"></i>Xóa lọc
+        </a>
+    </div>
+
+    <!-- Lọc theo Danh mục / Loại sản phẩm -->
+    <div class="mb-3">
+        <div class="fw-bold small text-uppercase text-secondary mb-2">Danh mục sản phẩm</div>
+        <div class="list-group list-group-flush">
+            <a href="@Url.Action("DanhSachSanPham", "CuaHang", new { maTH = maTHChon, mucGia = mucGia, ram = ramChon, sapXep = sapXep, tuKhoa = tuKhoa })"
+               class="list-group-item list-group-item-action rounded-3 border-0 py-1 px-2 fw-bold @(maLoaiChon == null ? "active" : "")">
+                <i class="fa-solid fa-border-all me-2"></i>Tất cả danh mục
+            </a>
+            @foreach (var loai in dsLoai.Where(l => l.MaLoaiCha == null))
+            {
+                <a href="@Url.Action("DanhSachSanPham", "CuaHang", new { maLoai = loai.MaLoai, maTH = maTHChon, mucGia = mucGia, ram = ramChon, sapXep = sapXep, tuKhoa = tuKhoa })"
+                   class="list-group-item list-group-item-action rounded-3 border-0 py-1 px-2 fw-bold @(maLoaiChon == loai.MaLoai ? "active" : "")">
+                    <i class="@(loai.IconClass ?? "fa-solid fa-folder") me-2"></i>@loai.TenLoai
+                </a>
+                foreach (var con in dsLoai.Where(c => c.MaLoaiCha == loai.MaLoai))
+                {
+                    <a href="@Url.Action("DanhSachSanPham", "CuaHang", new { maLoai = con.MaLoai, maTH = maTHChon, mucGia = mucGia, ram = ramChon, sapXep = sapXep, tuKhoa = tuKhoa })"
+                       class="list-group-item list-group-item-action rounded-3 border-0 py-1 ps-4 pe-2 @(maLoaiChon == con.MaLoai ? "active fw-bold" : "text-secondary fw-semibold")">
+                        <i class="fa-solid fa-angle-right me-1"></i>@con.TenLoai
+                    </a>
+                }
+            }
+        </div>
+    </div>
+
+    <!-- Lọc theo Thương hiệu -->
+    <div class="mb-3 border-top pt-3">
+        <div class="fw-bold small text-uppercase text-secondary mb-2">Hãng sản xuất</div>
+        <div class="d-flex flex-wrap gap-1">
+            @foreach (var th in dsTH)
+            {
+                <a href="@Url.Action("DanhSachSanPham", "CuaHang", new { maLoai = maLoaiChon, maTH = th.MaTH, mucGia = mucGia, ram = ramChon, sapXep = sapXep, tuKhoa = tuKhoa })"
+                   class="btn btn-sm @(maTHChon == th.MaTH ? "btn-primary" : "btn-outline-secondary") rounded-pill px-2 py-1 fw-bold" style="font-size:0.8rem;">
+                    @th.TenTH
+                </a>
+            }
+        </div>
+    </div>
+
+    <!-- Lọc theo Mức giá -->
+    <div class="mb-3 border-top pt-3">
+        <div class="fw-bold small text-uppercase text-secondary mb-2">Mức giá</div>
+        <div class="d-grid gap-1">
+            <a href="@Url.Action("DanhSachSanPham", "CuaHang", new { maLoai = maLoaiChon, maTH = maTHChon, mucGia = "duoi-5tr", ram = ramChon, sapXep = sapXep, tuKhoa = tuKhoa })"
+               class="btn btn-sm @(mucGia == "duoi-5tr" ? "btn-primary" : "btn-outline-secondary") text-start rounded-pill px-3 py-1 fw-semibold">
+                Dưới 5 triệu
+            </a>
+            <a href="@Url.Action("DanhSachSanPham", "CuaHang", new { maLoai = maLoaiChon, maTH = maTHChon, mucGia = "5-10tr", ram = ramChon, sapXep = sapXep, tuKhoa = tuKhoa })"
+               class="btn btn-sm @(mucGia == "5-10tr" ? "btn-primary" : "btn-outline-secondary") text-start rounded-pill px-3 py-1 fw-semibold">
+                Từ 5 - 10 triệu
+            </a>
+            <a href="@Url.Action("DanhSachSanPham", "CuaHang", new { maLoai = maLoaiChon, maTH = maTHChon, mucGia = "10-20tr", ram = ramChon, sapXep = sapXep, tuKhoa = tuKhoa })"
+               class="btn btn-sm @(mucGia == "10-20tr" ? "btn-primary" : "btn-outline-secondary") text-start rounded-pill px-3 py-1 fw-semibold">
+                Từ 10 - 20 triệu
+            </a>
+            <a href="@Url.Action("DanhSachSanPham", "CuaHang", new { maLoai = maLoaiChon, maTH = maTHChon, mucGia = "tren-20tr", ram = ramChon, sapXep = sapXep, tuKhoa = tuKhoa })"
+               class="btn btn-sm @(mucGia == "tren-20tr" ? "btn-primary" : "btn-outline-secondary") text-start rounded-pill px-3 py-1 fw-semibold">
+                Trên 20 triệu
+            </a>
+        </div>
+    </div>
+
+    <!-- Lọc theo RAM -->
+    <div class="border-top pt-3">
+        <div class="fw-bold small text-uppercase text-secondary mb-2">Bộ nhớ RAM</div>
+        <div class="d-flex flex-wrap gap-1">
+            @foreach (var r in new[] { "4GB", "8GB", "12GB", "16GB" })
+            {
+                <a href="@Url.Action("DanhSachSanPham", "CuaHang", new { maLoai = maLoaiChon, maTH = maTHChon, mucGia = mucGia, ram = r, sapXep = sapXep, tuKhoa = tuKhoa })"
+                   class="btn btn-sm @(ramChon == r ? "btn-primary" : "btn-outline-secondary") rounded-pill px-2 py-1 fw-bold" style="font-size:0.8rem;">@r</a>
+            }
+        </div>
+    </div>
+}
+
+<div class="container mt-3 mt-lg-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small mb-0">
+            <li class="breadcrumb-item"><a href="@Url.Action("TrangChu", "CuaHang")" class="text-decoration-none">Trang chủ</a></li>
+            <li class="breadcrumb-item active" aria-current="page">@tieuDe</li>
+        </ol>
+    </nav>
+
+    <div class="row g-3 g-lg-4">
+        <!-- Cột Trái: Desktop Sticky Filter Sidebar -->
+        <div class="col-lg-3 d-none d-lg-block" id="catalogFilterSidebar">
+            <div class="bg-white rounded-4 shadow-sm border p-3 sticky-top filter-sidebar-card" style="border-color: #cbd5e1 !important;">
+                @RenderFilterContent(dsLoai, dsTH, maLoaiChon, maTHChon, mucGia, ramChon, sapXep, tuKhoa)
+            </div>
+        </div>
+
+        <!-- Cột Phải: Danh Sách Sản Phẩm -->
+        <div class="col-12 col-lg-9" id="catalogProductsCol">
+            <!-- Header & Sắp xếp Toolbar -->
+            <div class="bg-white rounded-4 shadow-sm border p-3 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2" style="border-color: #cbd5e1 !important;">
+                <div>
+                    <h3 class="fw-bold mb-1" style="font-size: clamp(1.15rem, 1rem + 0.65vw, 1.5rem);">@tieuDe</h3>
+                    <span class="text-muted small">Tìm thấy <strong class="text-primary">@ViewBag.TongSoSanPham</strong> sản phẩm phù hợp</span>
+                </div>
+
+                <div class="d-flex align-items-center gap-2 flex-wrap ms-auto">
+                    <!-- Mobile Filter Trigger Button -->
+                    <button type="button" class="btn btn-outline-primary btn-sm rounded-pill d-lg-none fw-bold px-3 py-2" data-bs-toggle="offcanvas" data-bs-target="#mobileFilterOffcanvas" aria-controls="mobileFilterOffcanvas">
+                        <i class="fa-solid fa-sliders me-1"></i> Bộ lọc
+                        @if (isFiltering)
+                        {
+                            <span class="badge bg-danger ms-1">Đang lọc</span>
+                        }
+                    </button>
+
+                    <!-- Sort Options -->
+                    <div class="dropdown">
+                        <button class="btn btn-outline-secondary btn-sm rounded-pill dropdown-toggle px-3 py-2 fw-semibold" type="button" data-bs-toggle="dropdown">
+                            <i class="fa-solid fa-arrow-down-short-wide me-1"></i>
+                            @(sapXep == "gia-tang" ? "Giá thấp → cao" :
+                              sapXep == "gia-giam" ? "Giá cao → thấp" :
+                              sapXep == "ten-az" ? "Tên A → Z" :
+                              sapXep == "ten-za" ? "Tên Z → A" :
+                              sapXep == "moi-nhat" ? "Mới nhất" : "Bán chạy")
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-3 mt-1">
+                            <li><a class="dropdown-item @(string.IsNullOrEmpty(sapXep) || sapXep == "ban-chay" ? "active fw-bold" : "")" href="@Url.Action("DanhSachSanPham", "CuaHang", new { maLoai = maLoaiChon, maTH = maTHChon, mucGia = mucGia, ram = ramChon, tuKhoa = tuKhoa, sapXep = "ban-chay" })">Bán chạy nhất</a></li>
+                            <li><a class="dropdown-item @(sapXep == "gia-tang" ? "active fw-bold" : "")" href="@Url.Action("DanhSachSanPham", "CuaHang", new { maLoai = maLoaiChon, maTH = maTHChon, mucGia = mucGia, ram = ramChon, tuKhoa = tuKhoa, sapXep = "gia-tang" })">Giá thấp → cao</a></li>
+                            <li><a class="dropdown-item @(sapXep == "gia-giam" ? "active fw-bold" : "")" href="@Url.Action("DanhSachSanPham", "CuaHang", new { maLoai = maLoaiChon, maTH = maTHChon, mucGia = mucGia, ram = ramChon, tuKhoa = tuKhoa, sapXep = "gia-giam" })">Giá cao → thấp</a></li>
+                            <li><a class="dropdown-item @(sapXep == "ten-az" ? "active fw-bold" : "")" href="@Url.Action("DanhSachSanPham", "CuaHang", new { maLoai = maLoaiChon, maTH = maTHChon, mucGia = mucGia, ram = ramChon, tuKhoa = tuKhoa, sapXep = "ten-az" })">Tên A → Z</a></li>
+                            <li><a class="dropdown-item @(sapXep == "ten-za" ? "active fw-bold" : "")" href="@Url.Action("DanhSachSanPham", "CuaHang", new { maLoai = maLoaiChon, maTH = maTHChon, mucGia = mucGia, ram = ramChon, tuKhoa = tuKhoa, sapXep = "ten-za" })">Tên Z → A</a></li>
+                            <li><a class="dropdown-item @(sapXep == "moi-nhat" ? "active fw-bold" : "")" href="@Url.Action("DanhSachSanPham", "CuaHang", new { maLoai = maLoaiChon, maTH = maTHChon, mucGia = mucGia, ram = ramChon, tuKhoa = tuKhoa, sapXep = "moi-nhat" })">Mới ra mắt</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Active Filter Badges (if any) -->
+            @if (isFiltering)
+            {
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                    <span class="small text-muted fw-bold">Đang lọc theo:</span>
+                    @if (maLoaiChon != null)
+                    {
+                        var loaiHienTai = dsLoai.FirstOrDefault(l => l.MaLoai == maLoaiChon);
+                        <span class="badge bg-primary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-1">
+                            Loại: @(loaiHienTai != null ? loaiHienTai.TenLoai : maLoaiChon.ToString())
+                            <a href="@Url.Action("DanhSachSanPham", "CuaHang", new { maTH = maTHChon, mucGia = mucGia, ram = ramChon, sapXep = sapXep, tuKhoa = tuKhoa })" class="text-white ms-1 text-decoration-none">&times;</a>
+                        </span>
+                    }
+                    @if (maTHChon != null)
+                    {
+                        var thHienTai = dsTH.FirstOrDefault(t => t.MaTH == maTHChon);
+                        <span class="badge bg-info text-dark rounded-pill px-3 py-2 d-inline-flex align-items-center gap-1">
+                            Hãng: @(thHienTai != null ? thHienTai.TenTH : maTHChon.ToString())
+                            <a href="@Url.Action("DanhSachSanPham", "CuaHang", new { maLoai = maLoaiChon, mucGia = mucGia, ram = ramChon, sapXep = sapXep, tuKhoa = tuKhoa })" class="text-dark ms-1 text-decoration-none">&times;</a>
+                        </span>
+                    }
+                    @if (!string.IsNullOrEmpty(mucGia))
+                    {
+                        <span class="badge bg-warning text-dark rounded-pill px-3 py-2 d-inline-flex align-items-center gap-1">
+                            Giá: @mucGia
+                            <a href="@Url.Action("DanhSachSanPham", "CuaHang", new { maLoai = maLoaiChon, maTH = maTHChon, ram = ramChon, sapXep = sapXep, tuKhoa = tuKhoa })" class="text-dark ms-1 text-decoration-none">&times;</a>
+                        </span>
+                    }
+                    @if (!string.IsNullOrEmpty(ramChon))
+                    {
+                        <span class="badge bg-secondary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-1">
+                            RAM: @ramChon
+                            <a href="@Url.Action("DanhSachSanPham", "CuaHang", new { maLoai = maLoaiChon, maTH = maTHChon, mucGia = mucGia, sapXep = sapXep, tuKhoa = tuKhoa })" class="text-white ms-1 text-decoration-none">&times;</a>
+                        </span>
+                    }
+                    <a href="@Url.Action("DanhSachSanPham", "CuaHang")" class="small text-danger fw-bold ms-2">Xóa tất cả</a>
+                </div>
+            }
+
+            @if (!Model.Any())
+            {
+                <div class="bg-white rounded-4 border p-5 text-center shadow-sm">
+                    <i class="fa-solid fa-box-open display-3 text-muted mb-3"></i>
+                    <h4 class="fw-bold">Không tìm thấy sản phẩm nào khớp với tiêu chí lọc</h4>
+                    <p class="text-muted">Bạn hãy thử bỏ bớt điều kiện lọc hoặc tìm kiếm với từ khóa khác nhé.</p>
+                    <a href="@Url.Action("DanhSachSanPham", "CuaHang")" class="btn btn-primary rounded-pill px-4 fw-bold">Xem tất cả sản phẩm</a>
+                </div>
+            }
+            else
+            {
+                <!-- 2 Columns on Mobile, 3 on Tablet/Laptop with sidebar, 4 on XXL -->
+                <div class="row row-cols-2 row-cols-sm-2 row-cols-md-3 row-cols-lg-3 row-cols-xxl-4 g-2 g-sm-3">
+                    @foreach (var sp in Model)
+                    {
+                        <div class="col">
+                            <div class="phone-card scroll-reveal-3d">
+                                @if (sp.PhanTramGiam > 0)
+                                {
+                                    <span class="badge-discount">Giảm @sp.PhanTramGiam%</span>
+                                }
+                                @if (sp.TraGop0PhanTram)
+                                {
+                                    <span class="badge-tragop">Trả góp 0%</span>
+                                }
+                                <div class="img-wrap">
+                                    <a href="@Url.Action("ChiTietSanPham", "CuaHang", new { id = sp.MaSP })">
+                                        <img src="@(Url.Content("~/Images/product/" + sp.HinhAnh) + "?v=20261107")" alt="@sp.TenSP" loading="lazy" />
+                                    </a>
+                                    <button type="button"
+                                            class="btn-quick-view-float js-quick-view"
+                                            data-masp="@sp.MaSP"
+                                            title="Xem nhanh qua Web API"
+                                            aria-label="Xem nhanh @sp.TenSP">
+                                        <i class="fa-regular fa-eye"></i>
+                                    </button>
+                                </div>
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-center mb-1 mb-sm-2">
+                                        <span class="badge bg-primary-subtle text-primary fw-bold px-2 py-1" style="font-size:0.74rem;">@(sp.ThuongHieu != null ? sp.ThuongHieu.TenTH : "")</span>
+                                        <span class="text-warning fw-bold small" style="font-size:0.82rem;"><i class="fa-solid fa-star"></i> @sp.DanhGiaTrungBinh (@sp.TongSoDanhGia)</span>
+                                    </div>
+                                    <a href="@Url.Action("ChiTietSanPham", "CuaHang", new { id = sp.MaSP })" class="phone-title" title="@sp.TenSP">
+                                        @HighlightKeyword(sp.TenSP, tuKhoa)
+                                    </a>
+                                    <div class="spec-pills">
+                                        @if (!string.IsNullOrEmpty(sp.RAM))
+                                        {
+                                            <span class="spec-pill">@sp.RAM</span>
+                                        }
+                                        @if (!string.IsNullOrEmpty(sp.BoNhoTrong))
+                                        {
+                                            <span class="spec-pill">@sp.BoNhoTrong</span>
+                                        }
+                                        @if (sp.HoTro5G)
+                                        {
+                                            <span class="spec-pill text-primary">5G</span>
+                                        }
+                                    </div>
+                                    <p class="text-muted mb-2 d-none d-sm-block" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:0.88rem;">
+                                        @sp.MoTaNgan
+                                    </p>
+                                    <div class="mt-auto">
+                                        <div class="mb-2">
+                                            <span class="price-current">@sp.GiaBan.ToString("N0") ₫</span>
+                                            @if (sp.GiaGoc > sp.GiaBan)
+                                            {
+                                                <span class="price-old d-none d-sm-inline">@sp.GiaGoc.ToString("N0") ₫</span>
+                                            }
+                                        </div>
+                                        <div class="card-action-row">
+                                            <a href="@Url.Action("ThemGioHang", "GioHang", new { maSP = sp.MaSP, strURL = Request.RawUrl })"
+                                               class="btn btn-primary btn-sm rounded-pill flex-grow-1 fw-bold text-nowrap d-inline-flex align-items-center justify-content-center gap-1 js-ajax-add-cart"
+                                               data-masp="@sp.MaSP">
+                                                <i class="fa-solid fa-cart-plus"></i><span>Chọn mua</span>
+                                            </a>
+                                            @if (!string.IsNullOrEmpty(sp.Model3D_Path))
+                                            {
+                                                <a href="@Url.Action("ChiTietSanPham", "CuaHang", new { id = sp.MaSP })"
+                                                   class="btn btn-outline-primary btn-sm rounded-pill text-nowrap d-inline-flex align-items-center justify-content-center gap-1 flex-shrink-0"
+                                                   title="Xem phòng Lab 3D">
+                                                    <i class="fa-solid fa-cube"></i><span>3D</span>
+                                                </a>
+                                            }
+                                            else
+                                            {
+                                                <a href="@Url.Action("ChiTietSanPham", "CuaHang", new { id = sp.MaSP })"
+                                                   class="btn btn-outline-secondary btn-sm rounded-pill text-nowrap d-inline-flex align-items-center justify-content-center gap-1 flex-shrink-0"
+                                                   title="Xem thông tin chi tiết">
+                                                    <i class="fa-solid fa-circle-info"></i><span class="d-none d-sm-inline">Chi tiết</span>
+                                                </a>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- =========================================================================
+     MOBILE OFFCANVAS FILTER DRAWER (Sliders / Filters on Mobile)
+     ========================================================================= -->
+<div class="offcanvas offcanvas-start d-lg-none" tabindex="-1" id="mobileFilterOffcanvas" aria-labelledby="mobileFilterOffcanvasLabel" style="width: 320px; max-width: 85dvw;">
+    <div class="offcanvas-header border-bottom bg-light">
+        <h5 class="offcanvas-title fw-bold" id="mobileFilterOffcanvasLabel">
+            <i class="fa-solid fa-sliders text-primary me-2"></i>Bộ Lọc Sản Phẩm
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Đóng"></button>
+    </div>
+    <div class="offcanvas-body" id="catalogMobileFilterBody">
+        @RenderFilterContent(dsLoai, dsTH, maLoaiChon, maTHChon, mucGia, ramChon, sapXep, tuKhoa)
+    </div>
+</div>
+
+@section scripts {
+    <script>
+        $(function () {
+            const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            let activeAbort = null;
+
+            function loadCatalogUrl(url, pushHistory) {
+                if (!url) return;
+                if (activeAbort) activeAbort.abort();
+                activeAbort = typeof AbortController !== 'undefined' ? new AbortController() : null;
+
+                const $col = $('#catalogProductsCol');
+                $col.css({ opacity: 0.55, pointerEvents: 'none', transition: 'opacity 0.18s ease' });
+
+                fetch(url, activeAbort ? { signal: activeAbort.signal } : {})
+                    .then(function (r) { return r.text(); })
+                    .then(function (html) {
+                        const doc = new DOMParser().parseFromString(html, 'text/html');
+                        const nextSidebar = doc.getElementById('catalogFilterSidebar');
+                        const nextProducts = doc.getElementById('catalogProductsCol');
+                        const nextMobile = doc.getElementById('catalogMobileFilterBody');
+                        const nextBread = doc.querySelector('nav[aria-label="breadcrumb"]');
+                        const curBread = document.querySelector('nav[aria-label="breadcrumb"]');
+
+                        if (nextSidebar) $('#catalogFilterSidebar').html(nextSidebar.innerHTML);
+                        if (nextProducts) $col.html(nextProducts.innerHTML);
+                        if (nextMobile) $('#catalogMobileFilterBody').html(nextMobile.innerHTML);
+                        if (nextBread && curBread) curBread.innerHTML = nextBread.innerHTML;
+                        if (doc.title) document.title = doc.title;
+
+                        if (pushHistory && window.history && window.history.pushState) {
+                            window.history.pushState({ catalogUrl: url }, doc.title || '', url);
+                        }
+
+                        $col.css({ opacity: 1, pointerEvents: '' });
+
+                        // Close mobile filter offcanvas if open
+                        const offEl = document.getElementById('mobileFilterOffcanvas');
+                        if (offEl && window.bootstrap) {
+                            const inst = bootstrap.Offcanvas.getInstance(offEl);
+                            if (inst) inst.hide();
+                        }
+
+                        if (!prefersReduced && window.gsap) {
+                            gsap.fromTo('#catalogProductsCol .phone-card',
+                                { y: 16 },
+                                { y: 0, duration: 0.38, stagger: 0.035, ease: 'power3.out', clearProps: 'transform' }
+                            );
+                        }
+                        if (window.refreshPhoneStoreMotion) {
+                            window.refreshPhoneStoreMotion(document.getElementById('catalogProductsCol'));
+                        }
+                    })
+                    .catch(function (err) {
+                        if (err && err.name === 'AbortError') return;
+                        $col.css({ opacity: 1, pointerEvents: '' });
+                        window.location.href = url;
+                    });
+            }
+
+            $(document).on('click', '#catalogFilterSidebar a, #catalogMobileFilterBody a, #catalogProductsCol .dropdown-menu a, #catalogProductsCol a[href*="DanhSachSanPham"]', function (e) {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                const $a = $(this);
+                if ($a.hasClass('js-ajax-add-cart') || $a.attr('href').indexOf('ChiTietSanPham') >= 0) return;
+                const href = $a.attr('href');
+                if (!href || href.indexOf('DanhSachSanPham') < 0) return;
+                e.preventDefault();
+                loadCatalogUrl(href, true);
+            });
+
+            window.addEventListener('popstate', function () {
+                if (window.location.pathname.indexOf('DanhSachSanPham') >= 0) {
+                    loadCatalogUrl(window.location.href, false);
+                }
+            });
+        });
+    </script>
+}

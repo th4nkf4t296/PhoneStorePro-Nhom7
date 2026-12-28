@@ -1,0 +1,104 @@
+@model Đồ_án_nhóm_7.Models.DonHang
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <title>Hóa Đơn Bán Hàng #@Model.MaDonHangCode - PhoneStore Pro</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <style>
+        body { font-family: Arial, sans-serif; color: #000; background: #fff; }
+        .invoice-box { max-width: 820px; margin: 24px auto; padding: 32px; border: 1px solid #cbd5e1; border-radius: 12px; }
+        @@media print {
+            .no-print { display: none !important; }
+            .invoice-box { border: none; margin: 0; padding: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="invoice-box">
+        <div class="text-end mb-3 no-print">
+            <button onclick="window.print();" class="btn btn-primary btn-sm px-4 fw-bold">🖨️ In Hóa Đơn / Lưu PDF</button>
+            <button onclick="window.close();" class="btn btn-outline-secondary btn-sm">Đóng</button>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-3">
+            <div>
+                <h4 class="fw-bold mb-1">PHONESTORE PRO - HỆ THỐNG BÁN LẺ ĐIỆN THOẠI</h4>
+                <div class="small">Địa chỉ: 140 Lê Trọng Tấn, Quận Tân Phú, TP. Hồ Chí Minh</div>
+                <div class="small">Hotline: 1900 6868 | Website: phonestorepro.vn</div>
+            </div>
+            <div class="text-end">
+                <h5 class="fw-bold text-uppercase mb-1">HÓA ĐƠN BÁN HÀNG</h5>
+                <div class="small">Mã đơn: <strong>#@Model.MaDonHangCode</strong></div>
+                <div class="small">Ngày lập: @Model.NgayDat.ToString("dd/MM/yyyy HH:mm")</div>
+            </div>
+        </div>
+
+        <div class="row mb-3 small">
+            <div class="col-6">
+                <div><strong>Khách hàng nhận:</strong> @Model.HoTenNguoiNhan</div>
+                <div><strong>Điện thoại:</strong> @Model.SoDienThoaiNhan</div>
+                <div><strong>Địa chỉ giao:</strong> @Model.DiaChiGiaoHang</div>
+            </div>
+            <div class="col-6 text-end">
+                <div><strong>Phương thức TT:</strong> @Model.PhuongThucThanhToan</div>
+                <div><strong>Trạng thái TT:</strong> @Model.TrangThaiThanhToan</div>
+                <div><strong>Trạng thái đơn:</strong> @Model.TrangThaiDonHang</div>
+            </div>
+        </div>
+
+        <table class="table table-bordered align-middle small">
+            <thead class="table-light">
+                <tr>
+                    <th>STT</th>
+                    <th>Tên Sản Phẩm Điện Thoại</th>
+                    <th>Phiên Bản</th>
+                    <th class="text-center">SL</th>
+                    <th class="text-end">Đơn Giá</th>
+                    <th class="text-end">Thành Tiền</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{ int stt = 1; }
+                @foreach (var ct in Model.ChiTietDonHangs)
+                {
+                    <tr>
+                        <td>@(stt++)</td>
+                        <td class="fw-bold">@(ct.SanPham != null ? ct.SanPham.TenSP : "Sản phẩm #" + ct.MaSP)</td>
+                        <td>@ct.MauSacChon / @ct.DungLuongChon</td>
+                        <td class="text-center">@ct.SoLuong</td>
+                        <td class="text-end">@ct.DonGia.ToString("N0") ₫</td>
+                        <td class="text-end fw-bold">@ct.ThanhTien.ToString("N0") ₫</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <div class="row justify-content-end">
+            <div class="col-md-5 small">
+                <div class="d-flex justify-content-between mb-1"><span>Cộng tiền hàng:</span><strong>@Model.TongTienHang.ToString("N0") ₫</strong></div>
+                <div class="d-flex justify-content-between mb-1"><span>Chiết khấu khuyến mãi:</span><strong>-@Model.SoTienGiam.ToString("N0") ₫</strong></div>
+                <div class="d-flex justify-content-between mb-2"><span>Phí vận chuyển:</span><strong>@Model.PhiGiaoHang.ToString("N0") ₫</strong></div>
+                <div class="d-flex justify-content-between border-top pt-2 fs-6 fw-bold">
+                    <span>TỔNG THANH TOÁN:</span><span>@Model.TongThanhToan.ToString("N0") ₫</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mt-5 text-center small">
+            <div class="col-6">
+                <strong>Khách Hàng Mua Hàng</strong>
+                <div class="text-muted">(Ký, ghi rõ họ tên)</div>
+            </div>
+            <div class="col-6">
+                <strong>Đại Diện Cửa Hàng PhoneStore Pro</strong>
+                <div class="text-muted">(Ký, đóng dấu)</div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
+

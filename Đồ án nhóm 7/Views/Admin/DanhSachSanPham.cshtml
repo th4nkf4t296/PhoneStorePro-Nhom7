@@ -1,0 +1,297 @@
+@using Đồ_án_nhóm_7.Models
+@model IEnumerable<SanPham>
+@{
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+    ViewBag.Title = "Quản Lý Bảng Sản Phẩm Điện Thoại";
+    var alertMsg = TempData["TB"] ?? ViewBag.AlertMessage ?? TempData["AlertMessage"];
+    string keyword = ViewBag.TuKhoa as string ?? "";
+    string currentSort = ViewBag.CurrentSort as string ?? "";
+    int? selLoai = ViewBag.SelectedMaLoai as int?;
+    int? selTH = ViewBag.SelectedMaTH as int?;
+
+    var listSP = Model != null ? Model.ToList() : new List<SanPham>();
+    int tongMau = listSP.Count;
+    int tongTon = listSP.Sum(x => x.SoLuongTon);
+    int sapHet = listSP.Count(x => x.SoLuongTon <= 5);
+    int tongDaBan = listSP.Sum(x => x.SoLuongDaBan);
+
+    string nameNextSort = currentSort == "name_asc" ? "name_desc" : "name_asc";
+    string catNextSort = currentSort == "cat_asc" ? "cat_desc" : "cat_asc";
+    string priceNextSort = currentSort == "price_asc" ? "price_desc" : "price_asc";
+}
+
+@helper HighlightKeyword(string text, string keyword)
+{
+    if (string.IsNullOrEmpty(text))
+    {
+        return;
+    }
+    if (string.IsNullOrEmpty(keyword))
+    {
+        @text
+    }
+    else
+    {
+        var escaped = System.Text.RegularExpressions.Regex.Escape(keyword.Trim());
+        var regex = new System.Text.RegularExpressions.Regex("(" + escaped + ")", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        var parts = regex.Split(text);
+        foreach (var part in parts)
+        {
+            if (string.Equals(part, keyword.Trim(), System.StringComparison.OrdinalIgnoreCase))
+            {
+                <mark style="background: rgba(245, 158, 11, 0.25); color: inherit; padding: 1px 4px; border-radius: 4px; font-weight: 700;">@part</mark>
+            }
+            else
+            {
+                @part
+            }
+        }
+    }
+}
+
+@if (alertMsg != null)
+{
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            alert('@Html.Raw(HttpUtility.JavaScriptStringEncode(alertMsg.ToString()))');
+        });
+    </script>
+}
+
+<!-- Page Header -->
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+        <div class="adm-eyebrow mb-1"><i class="fa-solid fa-mobile-screen-button me-1"></i>KHO HÀNG • DANH MỤC ĐIỆN THOẠI</div>
+        <h3 class="adm-page-title mb-0">Quản Lý Sản Phẩm Điện Thoại</h3>
+        <div class="small mt-1" style="color: var(--adm-text-muted);">
+            Hiển thị <strong>@tongMau</strong> mẫu sản phẩm khớp bộ lọc hiện tại
+        </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="@Url.Action("XuatExcelSanPham", "Admin")" class="btn btn-adm-ghost rounded-pill px-3 fw-semibold">
+            <i class="fa-solid fa-file-excel text-success me-1"></i>Xuất Excel Kho Hàng
+        </a>
+        <a href="@Url.Action("ThemSanPham", "Admin")" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm">
+            <i class="fa-solid fa-plus me-1"></i>Thêm Điện Thoại Mới
+        </a>
+    </div>
+</div>
+
+<!-- 4-Card KPI Strip -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3">
+        <div class="admin-3d-kpi p-3 h-100">
+            <div class="text-uppercase small fw-bold mb-1" style="color: var(--adm-text-muted);">Mẫu Sản Phẩm</div>
+            <div class="dash-kpi-number">@tongMau.ToString("N0")</div>
+            <div class="mt-2"><span class="delta-pill cyan"><i class="fa-solid fa-cubes"></i>Đang hiển thị</span></div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="admin-3d-kpi p-3 h-100">
+            <div class="text-uppercase small fw-bold mb-1" style="color: var(--adm-text-muted);">Tổng Tồn Kho</div>
+            <div class="dash-kpi-number" style="color: var(--adm-accent);">@tongTon.ToString("N0")</div>
+            <div class="mt-2"><span class="delta-pill emerald"><i class="fa-solid fa-warehouse"></i>Máy sẵn sàng</span></div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="admin-3d-kpi p-3 h-100">
+            <div class="text-uppercase small fw-bold mb-1" style="color: var(--adm-text-muted);">Sắp Hết Hàng (≤ 5)</div>
+            <div class="dash-kpi-number" style="color: var(--adm-danger);">@sapHet.ToString("N0")</div>
+            <div class="mt-2">
+                @if (sapHet > 0)
+                {
+                    <span class="delta-pill rose"><i class="fa-solid fa-triangle-exclamation"></i>Cần nhập thêm</span>
+                }
+                else
+                {
+                    <span class="delta-pill emerald"><i class="fa-solid fa-check"></i>Kho ổn định</span>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="admin-3d-kpi p-3 h-100">
+            <div class="text-uppercase small fw-bold mb-1" style="color: var(--adm-text-muted);">Tổng Lượt Đã Bán</div>
+            <div class="dash-kpi-number" style="color: #059669;">@tongDaBan.ToString("N0")</div>
+            <div class="mt-2"><span class="delta-pill amber"><i class="fa-solid fa-fire"></i>Lũy kế xuất kho</span></div>
+        </div>
+    </div>
+</div>
+
+<!-- Filter & Sort Bar -->
+<div class="adm-filter-bar mb-4">
+    <form action="@Url.Action("DanhSachSanPham", "Admin")" method="get" class="row g-2 align-items-center">
+        <input type="hidden" name="sortBy" value="@currentSort" />
+        <div class="col-md-4">
+            <div class="input-group input-group-sm">
+                <span class="input-group-text"><i class="fa-solid fa-magnifying-glass"></i></span>
+                <input type="text" name="tuKhoa" value="@keyword" class="form-control" placeholder="Tìm tên điện thoại, SKU, loại, hãng..." />
+            </div>
+        </div>
+        <div class="col-md-3">
+            @Html.DropDownList("maLoai", null, "-- Tất cả Loại SP --", new { @class = "form-select form-select-sm" })
+        </div>
+        <div class="col-md-3">
+            @Html.DropDownList("maTH", null, "-- Tất cả Thương hiệu --", new { @class = "form-select form-select-sm" })
+        </div>
+        <div class="col-md-2 d-flex gap-1">
+            <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3 fw-bold flex-fill">Lọc</button>
+            <a href="@Url.Action("DanhSachSanPham", "Admin")" class="btn btn-adm-ghost btn-sm rounded-pill px-3">Tất cả</a>
+        </div>
+    </form>
+
+    <div class="d-flex flex-wrap align-items-center gap-2 mt-3 pt-2" style="border-top: 1px dashed var(--adm-border);">
+        <span class="small fw-semibold me-1" style="color: var(--adm-text-muted);"><i class="fa-solid fa-arrow-up-wide-short me-1"></i>Sắp xếp:</span>
+        <a href="@Url.Action("DanhSachSanPham", "Admin", new { tuKhoa = keyword, maLoai = selLoai, maTH = selTH })"
+           class="adm-sort-pill @(string.IsNullOrEmpty(currentSort) ? "active" : "")">Mới nhất</a>
+        <a href="@Url.Action("DanhSachSanPham", "Admin", new { tuKhoa = keyword, maLoai = selLoai, maTH = selTH, sortBy = "name_asc" })"
+           class="adm-sort-pill @(currentSort == "name_asc" ? "active" : "")">Tên A → Z</a>
+        <a href="@Url.Action("DanhSachSanPham", "Admin", new { tuKhoa = keyword, maLoai = selLoai, maTH = selTH, sortBy = "name_desc" })"
+           class="adm-sort-pill @(currentSort == "name_desc" ? "active" : "")">Tên Z → A</a>
+        <a href="@Url.Action("DanhSachSanPham", "Admin", new { tuKhoa = keyword, maLoai = selLoai, maTH = selTH, sortBy = "cat_asc" })"
+           class="adm-sort-pill @(currentSort == "cat_asc" ? "active" : "")">Loại A → Z</a>
+        <a href="@Url.Action("DanhSachSanPham", "Admin", new { tuKhoa = keyword, maLoai = selLoai, maTH = selTH, sortBy = "cat_desc" })"
+           class="adm-sort-pill @(currentSort == "cat_desc" ? "active" : "")">Loại Z → A</a>
+        <a href="@Url.Action("DanhSachSanPham", "Admin", new { tuKhoa = keyword, maLoai = selLoai, maTH = selTH, sortBy = "price_asc" })"
+           class="adm-sort-pill @(currentSort == "price_asc" ? "active" : "")">Giá tăng dần</a>
+        <a href="@Url.Action("DanhSachSanPham", "Admin", new { tuKhoa = keyword, maLoai = selLoai, maTH = selTH, sortBy = "price_desc" })"
+           class="adm-sort-pill @(currentSort == "price_desc" ? "active" : "")">Giá giảm dần</a>
+    </div>
+</div>
+
+<!-- Product Table -->
+<div class="admin-glass-card overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th class="ps-3">
+                        <a href="@Url.Action("DanhSachSanPham", "Admin", new { tuKhoa = keyword, maLoai = selLoai, maTH = selTH, sortBy = nameNextSort })"
+                           class="text-decoration-none d-inline-flex align-items-center gap-1" style="color: var(--adm-text);">
+                            <span>Sản phẩm / SKU</span>
+                            <i class="fa-solid @(currentSort == "name_asc" ? "fa-sort-up" : currentSort == "name_desc" ? "fa-sort-down" : "fa-sort")" style="opacity: .65;"></i>
+                        </a>
+                    </th>
+                    <th>
+                        <a href="@Url.Action("DanhSachSanPham", "Admin", new { tuKhoa = keyword, maLoai = selLoai, maTH = selTH, sortBy = catNextSort })"
+                           class="text-decoration-none d-inline-flex align-items-center gap-1" style="color: var(--adm-text);">
+                            <span>Loại &amp; Hãng</span>
+                            <i class="fa-solid @(currentSort == "cat_asc" ? "fa-sort-up" : currentSort == "cat_desc" ? "fa-sort-down" : "fa-sort")" style="opacity: .65;"></i>
+                        </a>
+                    </th>
+                    <th>Cấu hình</th>
+                    <th class="text-end">
+                        <a href="@Url.Action("DanhSachSanPham", "Admin", new { tuKhoa = keyword, maLoai = selLoai, maTH = selTH, sortBy = priceNextSort })"
+                           class="text-decoration-none d-inline-flex align-items-center gap-1 justify-content-end" style="color: var(--adm-text);">
+                            <span>Giá bán</span>
+                            <i class="fa-solid @(currentSort == "price_asc" ? "fa-sort-up" : currentSort == "price_desc" ? "fa-sort-down" : "fa-sort")" style="opacity: .65;"></i>
+                        </a>
+                    </th>
+                    <th class="text-center">Kho &amp; Đã bán</th>
+                    <th>Nhãn nổi bật</th>
+                    <th class="text-end pe-3">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (listSP.Any())
+                {
+                    foreach (var item in listSP)
+                    {
+                        <tr>
+                            <td class="ps-3">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="brand-logo-chip flex-shrink-0" style="width: 56px; height: 56px; padding: 4px;">
+                                        <img src="@Url.Content("~/Images/product/" + item.HinhAnh)" alt="@item.TenSP" style="width:46px;height:46px;object-fit:contain;" />
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold">@HighlightKeyword(item.TenSP, keyword)</div>
+                                        <div class="small" style="color: var(--adm-text-muted);">
+                                            SKU: <code>@HighlightKeyword(item.MaSKU, keyword)</code>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold small">@HighlightKeyword(item.LoaiSanPham != null ? item.LoaiSanPham.TenLoai : "", keyword)</div>
+                                <div class="small" style="color: var(--adm-text-muted);">@HighlightKeyword(item.ThuongHieu != null ? item.ThuongHieu.TenTH : "", keyword)</div>
+                            </td>
+                            <td class="small">
+                                @if (!string.IsNullOrEmpty(item.RAM) || !string.IsNullOrEmpty(item.BoNhoTrong))
+                                {
+                                    <div class="fw-semibold">@item.RAM / @item.BoNhoTrong</div>
+                                }
+                                @if (!string.IsNullOrEmpty(item.HeDieuHanh))
+                                {
+                                    <div style="color: var(--adm-text-muted);">@item.HeDieuHanh</div>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <div class="fw-bold" style="color: var(--adm-danger); font-variant-numeric: tabular-nums;">@item.GiaBan.ToString("N0")₫</div>
+                                @if (item.GiaGoc > item.GiaBan)
+                                {
+                                    <del class="small" style="color: var(--adm-text-muted);">@item.GiaGoc.ToString("N0")₫</del>
+                                }
+                            </td>
+                            <td class="text-center">
+                                @if (item.SoLuongTon > 5)
+                                {
+                                    <span class="delta-pill emerald">Kho: @item.SoLuongTon</span>
+                                }
+                                else
+                                {
+                                    <span class="delta-pill rose"><i class="fa-solid fa-triangle-exclamation"></i>Kho: @item.SoLuongTon</span>
+                                }
+                                <div class="small mt-1" style="color: var(--adm-text-muted);">Đã bán: <strong>@item.SoLuongDaBan</strong></div>
+                            </td>
+                            <td>
+                                <div class="d-flex flex-wrap gap-1">
+                                    @if (item.SanPhamHot)
+                                    {
+                                        <span class="delta-pill rose">Hot</span>
+                                    }
+                                    @if (item.SanPhamMoi)
+                                    {
+                                        <span class="delta-pill cyan">Mới</span>
+                                    }
+                                    @if (item.TraGop0PhanTram)
+                                    {
+                                        <span class="delta-pill amber">Trả góp 0%</span>
+                                    }
+                                    @if (item.HoTro5G)
+                                    {
+                                        <span class="delta-pill emerald">5G</span>
+                                    }
+                                    @if (!item.SanPhamHot && !item.SanPhamMoi && !item.TraGop0PhanTram && !item.HoTro5G)
+                                    {
+                                        <span class="small" style="color: var(--adm-text-muted);">Tiêu chuẩn</span>
+                                    }
+                                </div>
+                            </td>
+                            <td class="text-end pe-3 text-nowrap">
+                                <a href="@Url.Action("ChiTietSanPham", "CuaHang", new { id = item.MaSP })" target="_blank" class="btn btn-sm btn-adm-ghost rounded-pill px-2 me-1" title="Xem trên web">
+                                    <i class="fa-solid fa-eye text-primary"></i> Detail
+                                </a>
+                                <a href="@Url.Action("SuaSanPham", "Admin", new { id = item.MaSP })" class="btn btn-sm btn-adm-ghost rounded-pill px-2 me-1" title="Chỉnh sửa">
+                                    <i class="fa-solid fa-pen text-warning"></i> Edit
+                                </a>
+                                <a href="@Url.Action("XoaSanPham", "Admin", new { id = item.MaSP })" class="btn btn-sm btn-adm-ghost rounded-pill px-2 text-danger"
+                                   onclick="return confirm('Xóa sản phẩm [@item.TenSP]?\nLưu ý: Sản phẩm có trong đơn hàng đã bán sẽ không thể xóa.');">
+                                    <i class="fa-solid fa-trash"></i> Delete
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="7" class="text-center py-5" style="color: var(--adm-text-muted);">
+                            <i class="fa-solid fa-box-open fs-2 d-block mb-2 opacity-50"></i>
+                            Không tìm thấy sản phẩm nào khớp với điều kiện lọc.
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

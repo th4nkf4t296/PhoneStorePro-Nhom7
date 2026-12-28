@@ -1,0 +1,412 @@
+@model IEnumerable<Đồ_án_nhóm_7.Models.LoaiSanPham>
+@using Đồ_án_nhóm_7.Models
+@{
+    var dsThuongHieu = ViewBag.MenuThuongHieu as List<ThuongHieu> ?? new List<ThuongHieu>();
+    var kh = Session["KhachHang"] as KhachHang;
+}
+
+<!-- =========================================================================
+     1. DESKTOP 2-LEVEL & 3-LEVEL CASCADING NAVIGATION (CLO1 & CLO2 Standard)
+     ========================================================================= -->
+<ul class="menu-level-1 d-none d-lg-flex">
+    <li>
+        <a href="@Url.Action("TrangChu", "CuaHang")">
+            <i class="fa-solid fa-house"></i> Trang chủ
+        </a>
+    </li>
+    <li>
+        <a href="@Url.Action("DanhSachSanPham", "CuaHang")">
+            <i class="fa-solid fa-border-all"></i> Tất cả sản phẩm
+        </a>
+    </li>
+
+    <!-- Danh mục cha -> Danh mục con lồng nhau (Cascading Flyout Navigation) -->
+    @if (Model != null)
+    {
+        foreach (var loaiCha in Model)
+        {
+            var loaiCons = loaiCha.LoaiSanPham1 != null
+                ? loaiCha.LoaiSanPham1.Where(c => c.TrangThai).OrderBy(c => c.ThuTuHienThi).ToList()
+                : new List<LoaiSanPham>();
+
+            <li>
+                <a href="@Url.Action("DanhSachSanPham", "CuaHang", new { maLoai = loaiCha.MaLoai })">
+                    <i class="@(string.IsNullOrEmpty(loaiCha.IconClass) ? "fa-solid fa-mobile-screen" : loaiCha.IconClass)"></i>
+                    @loaiCha.TenLoai
+                    @if (loaiCons.Any())
+                    {
+                        <i class="fa-solid fa-chevron-down ms-1" style="font-size:0.7rem;"></i>
+                    }
+                </a>
+                @if (loaiCons.Any())
+                {
+                    <ul class="menu-level-2">
+                        @foreach (var con in loaiCons)
+                        {
+                            var topSP = con.SanPhams != null 
+                                ? con.SanPhams.Where(s => s.TrangThai).Take(4).ToList() 
+                                : new List<SanPham>();
+
+                            <li class="has-flyout-sub">
+                                <a href="@Url.Action("DanhSachSanPham", "CuaHang", new { maLoai = con.MaLoai })">
+                                    <span>
+                                        <i class="@(string.IsNullOrEmpty(con.IconClass) ? "fa-solid fa-angle-right" : con.IconClass) me-2 text-primary"></i>
+                                        @con.TenLoai
+                                    </span>
+                                    <span class="d-flex align-items-center gap-1">
+                                        <span class="badge bg-light text-muted border small" style="font-size:0.7rem;">@(con.SanPhams != null ? con.SanPhams.Count(s => s.TrangThai) : 0)</span>
+                                        <i class="fa-solid fa-chevron-right text-muted small"></i>
+                                    </span>
+                                </a>
+                                @if (topSP.Any())
+                                {
+                                    <ul class="menu-level-3">
+                                        <li class="menu-header-badge">
+                                            <span><i class="fa-solid fa-fire me-1 text-danger"></i> @con.TenLoai Nổi Bật</span>
+                                            <span class="badge bg-danger text-white">Hot</span>
+                                        </li>
+                                        @foreach (var sp in topSP)
+                                        {
+                                            <li>
+                                                <a href="@Url.Action("ChiTietSanPham", "CuaHang", new { id = sp.MaSP })">
+                                                    <span class="text-truncate" style="max-width: 190px;" title="@sp.TenSP">
+                                                        @if (sp.Model3D_Path != null)
+                                                        {
+                                                            <span class="badge bg-info text-white me-1" style="font-size:0.62rem;">3D</span>
+                                                        }
+                                                        @sp.TenSP
+                                                    </span>
+                                                    <span class="text-danger fw-bold small">@(sp.GiaBan.ToString("N0"))₫</span>
+                                                </a>
+                                            </li>
+                                        }
+                                        <li class="menu-footer-link">
+                                            <a href="@Url.Action("DanhSachSanPham", "CuaHang", new { maLoai = con.MaLoai })">
+                                                <i class="fa-solid fa-arrow-right-long me-1"></i> Xem tất cả @(con.SanPhams != null ? con.SanPhams.Count(s => s.TrangThai) : 0) @con.TenLoai
+                                            </a>
+                                        </li>
+                                    </ul>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+            </li>
+        }
+    }
+
+    <!-- Menu Thương hiệu (Flyout sang trái để không tràn màn hình) -->
+    <li>
+        <a href="@Url.Action("DanhSachSanPham", "CuaHang")">
+            <i class="fa-solid fa-award"></i> Thương hiệu <i class="fa-solid fa-chevron-down ms-1" style="font-size:0.7rem;"></i>
+        </a>
+        <ul class="menu-level-2 flyout-left">
+            @foreach (var th in dsThuongHieu)
+            {
+                var topSP = th.SanPhams != null 
+                    ? th.SanPhams.Where(s => s.TrangThai).Take(4).ToList() 
+                    : new List<SanPham>();
+
+                <li class="has-flyout-sub">
+                    <a href="@Url.Action("DanhSachSanPham", "CuaHang", new { maTH = th.MaTH })">
+                        <span><i class="fa-solid fa-mobile-button me-2 text-primary"></i>@th.TenTH</span>
+                        <span class="d-flex align-items-center gap-1">
+                            <span class="badge bg-light text-secondary border">@th.QuocGia</span>
+                            <i class="fa-solid fa-chevron-left text-muted small ms-1"></i>
+                        </span>
+                    </a>
+                    @if (topSP.Any())
+                    {
+                        <ul class="menu-level-3">
+                            <li class="menu-header-badge">
+                                <span><i class="fa-solid fa-mobile me-1 text-primary"></i> Điện Thoại @th.TenTH</span>
+                                <span class="badge bg-primary text-white">@(th.SanPhams != null ? th.SanPhams.Count(s => s.TrangThai) : 0) máy</span>
+                            </li>
+                            @foreach (var sp in topSP)
+                            {
+                                <li>
+                                    <a href="@Url.Action("ChiTietSanPham", "CuaHang", new { id = sp.MaSP })">
+                                        <span class="text-truncate" style="max-width: 190px;" title="@sp.TenSP">
+                                            @if (sp.Model3D_Path != null)
+                                            {
+                                                <span class="badge bg-info text-white me-1" style="font-size:0.62rem;">3D</span>
+                                            }
+                                            @sp.TenSP
+                                        </span>
+                                        <span class="text-danger fw-bold small">@(sp.GiaBan.ToString("N0"))₫</span>
+                                    </a>
+                                </li>
+                            }
+                            <li class="menu-footer-link">
+                                <a href="@Url.Action("DanhSachSanPham", "CuaHang", new { maTH = th.MaTH })">
+                                    <i class="fa-solid fa-arrow-right-long me-1"></i> Xem tất cả @th.TenTH
+                                </a>
+                            </li>
+                        </ul>
+                    }
+                </li>
+            }
+        </ul>
+    </li>
+
+    <li class="ms-xl-auto">
+        <a href="@Url.Action("TraCuuDonHang", "CuaHang")" class="text-info">
+            <i class="fa-solid fa-magnifying-glass-location"></i> Tra cứu đơn
+        </a>
+    </li>
+    <li>
+        <a href="@Url.Action("SoSanhSanPham", "CuaHang")" class="text-info">
+            <i class="fa-solid fa-scale-balanced"></i> So sánh
+        </a>
+    </li>
+    <li>
+        <a href="@Url.Action("TraCuuWebApi", "CuaHang")">
+            <i class="fa-solid fa-plug-circle-check"></i> Web API
+        </a>
+    </li>
+    <li>
+        <a href="@Url.Action("GopYHeThong", "CuaHang")" class="text-warning">
+            <i class="fa-solid fa-star"></i> Góp ý
+        </a>
+    </li>
+</ul>
+
+<!-- =========================================================================
+     2. MOBILE HORIZONTAL QUICK CATEGORY CHIPS BAR (Touch-first Swipable Bar)
+     ========================================================================= -->
+<div class="mobile-quick-categories d-lg-none">
+    <a href="@Url.Action("TrangChu", "CuaHang")" class="mobile-quick-chip">
+        <i class="fa-solid fa-house text-primary"></i> Trang chủ
+    </a>
+    <a href="@Url.Action("DanhSachSanPham", "CuaHang")" class="mobile-quick-chip">
+        <i class="fa-solid fa-border-all text-secondary"></i> Tất cả
+    </a>
+    <a href="@Url.Action("TraCuuDonHang", "CuaHang")" class="mobile-quick-chip">
+        <i class="fa-solid fa-magnifying-glass-location text-primary"></i> Tra cứu đơn
+    </a>
+    <a href="@Url.Action("SoSanhSanPham", "CuaHang")" class="mobile-quick-chip">
+        <i class="fa-solid fa-scale-balanced text-info"></i> So sánh máy
+    </a>
+    <a href="#" data-bs-toggle="modal" data-bs-target="#luckySpinModal" class="mobile-quick-chip mobile-quick-chip-glow">
+        <i class="fa-solid fa-dharmachakra fa-spin"></i> Vòng quay Voucher
+    </a>
+    @foreach (var th in dsThuongHieu.Take(6))
+    {
+        <a href="@Url.Action("DanhSachSanPham", "CuaHang", new { maTH = th.MaTH })" class="mobile-quick-chip">
+            <i class="fa-solid fa-mobile-screen text-info"></i> @th.TenTH
+        </a>
+    }
+    @if (Model != null)
+    {
+        foreach (var loaiCha in Model.Take(3))
+        {
+            <a href="@Url.Action("DanhSachSanPham", "CuaHang", new { maLoai = loaiCha.MaLoai })" class="mobile-quick-chip">
+                <i class="@(string.IsNullOrEmpty(loaiCha.IconClass) ? "fa-solid fa-layer-group" : loaiCha.IconClass) text-primary"></i> @loaiCha.TenLoai
+            </a>
+        }
+    }
+</div>
+
+<!-- =========================================================================
+     3. MOBILE OFFCANVAS NAVIGATION DRAWER (Full-feature Touch Drawer)
+     ========================================================================= -->
+<div class="offcanvas offcanvas-start mobile-offcanvas-drawer d-lg-none" tabindex="-1" id="mobileNavOffcanvas" aria-labelledby="mobileNavOffcanvasLabel">
+    <!-- Drawer Header -->
+    <div class="offcanvas-header border-bottom">
+        <div class="d-flex align-items-center gap-2">
+            <span class="rounded-3 bg-primary text-white p-2 d-inline-flex align-items-center justify-content-center" style="width:36px;height:36px;">
+                <i class="fa-solid fa-mobile-screen-button"></i>
+            </span>
+            <div>
+                <h6 class="offcanvas-title fw-bold text-white mb-0" id="mobileNavOffcanvasLabel">PhoneStore<span class="text-info">Pro</span></h6>
+                <small class="text-white-50" style="font-size:0.7rem;">Flagship &amp; AI Authorized</small>
+            </div>
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Đóng"></button>
+    </div>
+
+    <!-- Drawer Body -->
+    <div class="offcanvas-body">
+        <!-- User Account Box -->
+        <div class="mobile-nav-user-box">
+            @if (kh != null)
+            {
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <i class="fa-solid fa-circle-user fs-3 text-primary"></i>
+                    <div>
+                        <div class="fw-bold text-dark" style="font-size:0.95rem;">@kh.HoTen</div>
+                        <small class="text-primary fw-semibold"><i class="fa-solid fa-coins text-warning me-1"></i>@kh.DiemTichLuy điểm</small>
+                    </div>
+                </div>
+                <div class="d-flex gap-2 mt-2">
+                    <a href="@Url.Action("ThongTinCaNhan", "TaiKhoan")" class="btn btn-sm btn-outline-primary rounded-pill flex-grow-1">
+                        <i class="fa-regular fa-id-card me-1"></i>Hồ sơ
+                    </a>
+                    <a href="@Url.Action("LichSuDonHang", "GioHang")" class="btn btn-sm btn-outline-success rounded-pill flex-grow-1">
+                        <i class="fa-solid fa-box me-1"></i>Đơn hàng
+                    </a>
+                    <a href="@Url.Action("DangXuat", "TaiKhoan")" class="btn btn-sm btn-outline-danger rounded-pill px-2" title="Đăng xuất">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                    </a>
+                </div>
+            }
+            else
+            {
+                <div class="text-center">
+                    <p class="small text-secondary mb-2">Đăng nhập để nhận ngay <strong>Voucher 200K</strong> và tích lũy điểm thưởng!</p>
+                    <div class="d-grid gap-2 d-flex">
+                        <a href="@Url.Action("DangNhap", "TaiKhoan")" class="btn btn-primary btn-sm rounded-pill flex-grow-1 fw-bold">
+                            <i class="fa-regular fa-user me-1"></i>Đăng nhập
+                        </a>
+                        <a href="@Url.Action("DangKy", "TaiKhoan")" class="btn btn-outline-secondary btn-sm rounded-pill flex-grow-1 fw-semibold">
+                            <i class="fa-solid fa-user-plus me-1"></i>Đăng ký
+                        </a>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Navigation Accordion -->
+        <div class="accordion accordion-flush" id="mobileMenuAccordion">
+            <!-- Trang chủ -->
+            <div class="mobile-nav-item">
+                <a href="@Url.Action("TrangChu", "CuaHang")" class="mobile-nav-link">
+                    <span><i class="fa-solid fa-house text-primary me-2"></i>Trang chủ</span>
+                    <i class="fa-solid fa-chevron-right text-muted small"></i>
+                </a>
+            </div>
+
+            <!-- Tất cả sản phẩm -->
+            <div class="mobile-nav-item">
+                <a href="@Url.Action("DanhSachSanPham", "CuaHang")" class="mobile-nav-link">
+                    <span><i class="fa-solid fa-border-all text-info me-2"></i>Tất cả điện thoại</span>
+                    <i class="fa-solid fa-chevron-right text-muted small"></i>
+                </a>
+            </div>
+
+            <!-- Danh mục sản phẩm (Accordion) -->
+            @if (Model != null)
+            {
+                <div class="accordion-item border-0">
+                    <h2 class="accordion-header" id="headingCategories">
+                        <button class="accordion-button collapsed px-2 py-3 fw-bold text-dark" type="button" data-bs-toggle="collapse" data-bs-target="#collapseCategories" aria-expanded="false" aria-controls="collapseCategories">
+                            <i class="fa-solid fa-layer-group text-primary me-2"></i>Danh mục sản phẩm
+                        </button>
+                    </h2>
+                    <div id="collapseCategories" class="accordion-collapse collapse" aria-labelledby="headingCategories" data-bs-parent="#mobileMenuAccordion">
+                        <div class="accordion-body p-0">
+                            <ul class="mobile-subnav-list">
+                                @foreach (var loaiCha in Model)
+                                {
+                                    var loaiCons = loaiCha.LoaiSanPham1 != null
+                                        ? loaiCha.LoaiSanPham1.Where(c => c.TrangThai).OrderBy(c => c.ThuTuHienThi).ToList()
+                                        : new List<LoaiSanPham>();
+
+                                    <li>
+                                        <a href="@Url.Action("DanhSachSanPham", "CuaHang", new { maLoai = loaiCha.MaLoai })" class="mobile-subnav-link fw-bold text-dark">
+                                            <span><i class="@(string.IsNullOrEmpty(loaiCha.IconClass) ? "fa-solid fa-mobile" : loaiCha.IconClass) me-2 text-primary"></i>@loaiCha.TenLoai</span>
+                                            <span class="badge bg-light text-muted border">@(loaiCha.SanPhams != null ? loaiCha.SanPhams.Count(s => s.TrangThai) : 0)</span>
+                                        </a>
+                                        @if (loaiCons.Any())
+                                        {
+                                            <div class="ps-3 border-start ms-2 mb-2">
+                                                @foreach (var con in loaiCons)
+                                                {
+                                                    <a href="@Url.Action("DanhSachSanPham", "CuaHang", new { maLoai = con.MaLoai })" class="mobile-subnav-link py-1">
+                                                        <span><i class="fa-solid fa-angle-right me-1 text-muted"></i>@con.TenLoai</span>
+                                                        <span class="badge bg-light text-muted small">@(con.SanPhams != null ? con.SanPhams.Count(s => s.TrangThai) : 0)</span>
+                                                    </a>
+                                                }
+                                            </div>
+                                        }
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <!-- Thương hiệu (Accordion) -->
+            <div class="accordion-item border-0">
+                <h2 class="accordion-header" id="headingBrands">
+                    <button class="accordion-button collapsed px-2 py-3 fw-bold text-dark" type="button" data-bs-toggle="collapse" data-bs-target="#collapseBrands" aria-expanded="false" aria-controls="collapseBrands">
+                        <i class="fa-solid fa-award text-warning me-2"></i>Hãng sản xuất &amp; Thương hiệu
+                    </button>
+                </h2>
+                <div id="collapseBrands" class="accordion-collapse collapse" aria-labelledby="headingBrands" data-bs-parent="#mobileMenuAccordion">
+                    <div class="accordion-body p-0">
+                        <ul class="mobile-subnav-list">
+                            @foreach (var th in dsThuongHieu)
+                            {
+                                <li>
+                                    <a href="@Url.Action("DanhSachSanPham", "CuaHang", new { maTH = th.MaTH })" class="mobile-subnav-link">
+                                        <span><i class="fa-solid fa-mobile-button me-2 text-primary"></i>@th.TenTH</span>
+                                        <span class="badge bg-light text-muted border">@(th.SanPhams != null ? th.SanPhams.Count(s => s.TrangThai) : 0) máy</span>
+                                    </a>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Vòng quay may mắn -->
+            <div class="mobile-nav-item">
+                <a href="#" data-bs-toggle="modal" data-bs-target="#luckySpinModal" class="mobile-nav-link text-danger" data-bs-dismiss="offcanvas">
+                    <span><i class="fa-solid fa-dharmachakra fa-spin text-warning me-2"></i>Vòng quay may mắn (100% trúng Voucher)</span>
+                    <span class="badge bg-danger text-white">Hot</span>
+                </a>
+            </div>
+
+            <!-- Tra cứu đơn hàng -->
+            <div class="mobile-nav-item">
+                <a href="@Url.Action("TraCuuDonHang", "CuaHang")" class="mobile-nav-link text-primary">
+                    <span><i class="fa-solid fa-magnifying-glass-location text-primary me-2"></i>Tra cứu tình trạng đơn hàng</span>
+                    <i class="fa-solid fa-chevron-right text-muted small"></i>
+                </a>
+            </div>
+
+            <!-- So sánh điện thoại -->
+            <div class="mobile-nav-item">
+                <a href="@Url.Action("SoSanhSanPham", "CuaHang")" class="mobile-nav-link text-info">
+                    <span><i class="fa-solid fa-scale-balanced text-info me-2"></i>So sánh điện thoại (API)</span>
+                    <i class="fa-solid fa-chevron-right text-muted small"></i>
+                </a>
+            </div>
+
+            <!-- Trung tâm Web API -->
+            <div class="mobile-nav-item">
+                <a href="@Url.Action("TraCuuWebApi", "CuaHang")" class="mobile-nav-link text-secondary">
+                    <span><i class="fa-solid fa-plug-circle-check text-primary me-2"></i>Trung tâm Web API &amp; Tỷ giá</span>
+                    <i class="fa-solid fa-chevron-right text-muted small"></i>
+                </a>
+            </div>
+
+            <!-- Đánh giá & Góp ý -->
+            <div class="mobile-nav-item">
+                <a href="@Url.Action("GopYHeThong", "CuaHang")" class="mobile-nav-link text-warning">
+                    <span><i class="fa-solid fa-star text-warning me-2"></i>Đánh giá &amp; Góp ý trải nghiệm</span>
+                    <i class="fa-solid fa-chevron-right text-muted small"></i>
+                </a>
+            </div>
+
+            <!-- Kênh Người Bán / Admin -->
+            <div class="mobile-nav-item">
+                <a href="@Url.Action("Index", "Admin")" class="mobile-nav-link text-secondary">
+                    <span><i class="fa-solid fa-user-shield text-info me-2"></i>Kênh Quản Trị / Bán Hàng</span>
+                    <i class="fa-solid fa-chevron-right text-muted small"></i>
+                </a>
+            </div>
+        </div>
+
+        <!-- Hot Support Line -->
+        <div class="mt-4 p-3 bg-light rounded-4 text-center border">
+            <div class="small text-muted mb-1">Tổng đài hỗ trợ kỹ thuật &amp; tư vấn:</div>
+            <a href="tel:19006868" class="fw-bold text-primary fs-5 text-decoration-none d-block">
+                <i class="fa-solid fa-phone-volume me-1"></i>1900 6868
+            </a>
+            <small class="text-secondary">(Miễn phí cuộc gọi 24/7)</small>
+        </div>
+    </div>
+</div>

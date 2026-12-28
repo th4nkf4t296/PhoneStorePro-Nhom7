@@ -1,0 +1,166 @@
+@model Đồ_án_nhóm_7.Models.SmtpSettingsModel
+@{
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+    ViewBag.Title = "Cấu Hình Gửi Email OTP Gmail (SMTP)";
+    bool isConfigured = ViewBag.IsConfigured != null && (bool)ViewBag.IsConfigured;
+    bool hasPassword = ViewBag.HasPassword != null && (bool)ViewBag.HasPassword;
+}
+
+<!-- Page Header -->
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+        <div class="adm-eyebrow mb-1"><i class="fa-solid fa-envelope-circle-check me-1"></i>HỆ THỐNG • XÁC THỰC ĐĂNG KÝ QUA GMAIL</div>
+        <h3 class="adm-page-title mb-0">Cấu Hình Gửi Mã OTP Qua Gmail SMTP</h3>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        @if (isConfigured)
+        {
+            <span class="delta-pill emerald"><i class="fa-solid fa-circle-check"></i>Đã kích hoạt gửi Gmail thật</span>
+        }
+        else
+        {
+            <span class="delta-pill rose"><i class="fa-solid fa-triangle-exclamation"></i>Chưa cấu hình Gmail SMTP (chưa thể gửi OTP)</span>
+        }
+    </div>
+</div>
+
+<!-- 3-Card Status Strip -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="admin-3d-kpi p-3 h-100">
+            <div class="text-uppercase small fw-bold mb-1" style="color:var(--adm-text-muted);">Máy Chủ SMTP</div>
+            <div class="fw-bold fs-5" style="color:var(--adm-accent);">@Model.SmtpHost : @Model.SmtpPort</div>
+            <small style="color:var(--adm-text-muted);">Chuẩn mã hóa STARTTLS / SSL</small>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="admin-3d-kpi p-3 h-100">
+            <div class="text-uppercase small fw-bold mb-1" style="color:var(--adm-text-muted);">Gmail Gửi Đi</div>
+            <div class="fw-bold fs-6 text-truncate">@(string.IsNullOrWhiteSpace(Model.SmtpEmail) ? "Chưa cấu hình" : Model.SmtpEmail)</div>
+            <small style="color:var(--adm-text-muted);">Tên hiển thị: @Model.SenderName</small>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="admin-3d-kpi p-3 h-100">
+            <div class="text-uppercase small fw-bold mb-1" style="color:var(--adm-text-muted);">Trạng Thái Mật Khẩu Ứng Dụng</div>
+            <div class="mt-1">
+                @if (hasPassword)
+                {
+                    <span class="delta-pill emerald"><i class="fa-solid fa-key"></i>Đã lưu App Password an toàn</span>
+                }
+                else
+                {
+                    <span class="delta-pill rose"><i class="fa-solid fa-triangle-exclamation"></i>Chưa có App Password</span>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Left: Form lưu cấu hình Gmail SMTP -->
+    <div class="col-lg-7">
+        <div class="admin-glass-card p-4 h-100">
+            <h6 class="fw-bold border-bottom pb-2 mb-3">
+                <i class="fa-solid fa-sliders me-2" style="color:var(--adm-accent);"></i>1. Thông Tin Tài Khoản Gmail Gửi OTP
+            </h6>
+
+            <form action="@Url.Action("CauHinhEmail", "Admin")" method="post">
+                @Html.AntiForgeryToken()
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <label for="SmtpHost" class="form-label small fw-bold">Máy chủ SMTP</label>
+                        <input type="text" id="SmtpHost" name="SmtpHost" class="form-control" value="@Model.SmtpHost" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label for="SmtpPort" class="form-label small fw-bold">Cổng (Port)</label>
+                        <input type="number" id="SmtpPort" name="SmtpPort" class="form-control" value="@Model.SmtpPort" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label for="SenderName" class="form-label small fw-bold">Tên người gửi hiển thị</label>
+                        <input type="text" id="SenderName" name="SenderName" class="form-control" value="@Model.SenderName" placeholder="PhoneStore Pro" />
+                    </div>
+                    <div class="col-md-6">
+                        <label for="SmtpEmail" class="form-label small fw-bold">Địa chỉ Gmail gửi đi <span class="text-danger">*</span></label>
+                        <input type="email" id="SmtpEmail" name="SmtpEmail" class="form-control" value="@Model.SmtpEmail" required placeholder="shopcuaban@gmail.com" />
+                        <small style="color:var(--adm-text-muted);" class="d-block mt-1">
+                            Đây là Gmail của hệ thống dùng để gửi thư đi. Khi khách Đăng ký hoặc Quên mật khẩu, OTP sẽ gửi về đúng Gmail mà khách nhập.
+                        </small>
+                    </div>
+                    <div class="col-12">
+                        <label for="SmtpAppPassword" class="form-label small fw-bold">
+                            Mật khẩu ứng dụng Google (App Password 16 ký tự)
+                            @if (hasPassword)
+                            {
+                                <span class="badge bg-success ms-1">Đã lưu (để trống nếu giữ nguyên)</span>
+                            }
+                        </label>
+                        <div class="input-group">
+                            <input type="password" id="SmtpAppPassword" name="SmtpAppPassword" class="form-control" placeholder="@(hasPassword ? "•••••••••••• (để trống nếu không đổi)" : "Nhập 16 ký tự App Password, VD: abcd efgh ijkl mnop")" autocomplete="new-password" />
+                            <button type="button" class="btn btn-adm-ghost" id="btnTogglePass" aria-label="Hiện/ẩn mật khẩu">
+                                <i class="fa-regular fa-eye"></i>
+                            </button>
+                        </div>
+                        <small style="color:var(--adm-text-muted);" class="d-block mt-1">
+                            Lưu trực tiếp vào <code>App_Data/smtp-settings.json</code>, có hiệu lực ngay lập tức mà không làm mất phiên đăng nhập.
+                        </small>
+                    </div>
+                </div>
+
+                <div class="mt-4 d-flex flex-wrap gap-2">
+                    <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">
+                        <i class="fa-solid fa-floppy-disk me-1"></i>Lưu Cấu Hình Gmail
+                    </button>
+                    <a href="@Url.Action("DangKy", "TaiKhoan")" target="_blank" class="btn btn-adm-ghost rounded-pill px-4 fw-semibold">
+                        <i class="fa-solid fa-arrow-up-right-from-square me-1"></i>Mở trang Đăng ký thử
+                    </a>
+                    <a href="@Url.Action("QuenMatKhau", "TaiKhoan")" target="_blank" class="btn btn-adm-ghost rounded-pill px-4 fw-semibold">
+                        <i class="fa-solid fa-key me-1"></i>Mở trang Quên mật khẩu
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Right: Gửi thử OTP thật + Hướng dẫn tạo App Password -->
+    <div class="col-lg-5">
+        <div class="admin-glass-card p-4 mb-4">
+            <h6 class="fw-bold border-bottom pb-2 mb-3">
+                <i class="fa-solid fa-paper-plane text-success me-2"></i>2. Gửi Thử Mã OTP Về Gmail Ngay
+            </h6>
+            <form action="@Url.Action("GuiTestOtpEmail", "Admin")" method="post">
+                @Html.AntiForgeryToken()
+                <div class="mb-3">
+                    <label for="testEmail" class="form-label small fw-bold">Email nhận thử nghiệm</label>
+                    <input type="email" id="testEmail" name="testEmail" class="form-control" required placeholder="nhapemailnhanthu@gmail.com" value="@Model.SmtpEmail" />
+                </div>
+                <button type="submit" class="btn btn-success w-100 rounded-pill fw-bold">
+                    <i class="fa-solid fa-envelope-open-text me-1"></i>Gửi Mã OTP Thử Ngay
+                </button>
+            </form>
+        </div>
+
+        <div class="admin-glass-card p-4 small">
+            <h6 class="fw-bold border-bottom pb-2 mb-3">
+                <i class="fa-solid fa-circle-question text-warning me-2"></i>Cách Lấy Gmail App Password (1 phút)
+            </h6>
+            <ol class="ps-3 mb-0 lh-lg">
+                <li>Đăng nhập tài khoản Google muốn dùng làm email gửi đi.</li>
+                <li>Truy cập <a href="https://myaccount.google.com/security" target="_blank" class="fw-bold">Bảo mật Google</a> &rarr; bật <strong>Xác minh 2 bước (2-Step Verification)</strong>.</li>
+                <li>Vào mục <a href="https://myaccount.google.com/apppasswords" target="_blank" class="fw-bold">Mật khẩu ứng dụng (App passwords)</a>, đặt tên <code>PhoneStorePro</code> rồi bấm <strong>Tạo</strong>.</li>
+                <li>Copy chuỗi 16 ký tự dán vào ô <strong>Mật khẩu ứng dụng</strong> bên trái và bấm <strong>Lưu</strong>.</li>
+            </ol>
+        </div>
+    </div>
+</div>
+
+@section scripts {
+    <script>
+        $('#btnTogglePass').on('click', function () {
+            const $inp = $('#SmtpAppPassword');
+            const isPwd = $inp.attr('type') === 'password';
+            $inp.attr('type', isPwd ? 'text' : 'password');
+            $(this).html(isPwd ? '<i class="fa-regular fa-eye-slash"></i>' : '<i class="fa-regular fa-eye"></i>');
+        });
+    </script>
+}

@@ -1,0 +1,167 @@
+@model IEnumerable<Đồ_án_nhóm_7.Models.DonHang>
+@{
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+    ViewBag.Title = "Quản Lý & Cập Nhật Đơn Đặt Hàng";
+    string trangThai = ViewBag.TrangThai as string ?? "";
+    var list = Model != null ? Model.ToList() : new List<Đồ_án_nhóm_7.Models.DonHang>();
+    int choDuyet = list.Count(d => d.TrangThaiDonHang == "Chờ xác nhận");
+    int daGiao = list.Count(d => d.TrangThaiDonHang == "Đã giao" || d.TrangThaiDonHang == "Đã giao thành công");
+    decimal tongGiaTri = list.Where(d => d.TrangThaiDonHang != "Đã hủy").Sum(d => d.TongThanhToan);
+}
+
+<!-- Page Header -->
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+        <div class="adm-eyebrow mb-1"><i class="fa-solid fa-file-invoice-dollar me-1"></i>VẬN HÀNH • QUẢN LÝ ĐƠN ĐẶT HÀNG</div>
+        <h3 class="adm-page-title mb-0">Danh Sách Đơn Đặt Hàng (@list.Count đơn)</h3>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="@Url.Action("XuatExcelDoanhThu", "Admin")" class="btn btn-success btn-sm rounded-pill px-4 fw-bold">
+            <i class="fa-solid fa-file-excel me-1"></i>Xuất Excel Đơn Hàng
+        </a>
+    </div>
+</div>
+
+<!-- Compact KPI Metric Strip -->
+<div class="row g-3 mb-4">
+    <div class="col-xl-3 col-sm-6">
+        <div class="admin-3d-kpi p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="small fw-bold text-uppercase" style="color:var(--adm-text-muted);">Đơn Hiển Thị</div>
+                    <div class="dash-kpi-number mt-1">@list.Count</div>
+                </div>
+                <span class="kpi-icon-orb text-white" style="background:linear-gradient(135deg,#2563eb,#1d4ed8);">
+                    <i class="fa-solid fa-receipt"></i>
+                </span>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-sm-6">
+        <div class="admin-3d-kpi p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="small fw-bold text-uppercase" style="color:var(--adm-text-muted);">Chờ Xác Nhận</div>
+                    <div class="dash-kpi-number mt-1" style="color:#d97706;">@choDuyet</div>
+                </div>
+                <span class="kpi-icon-orb text-dark" style="background:linear-gradient(135deg,#fde047,#f59e0b);">
+                    <i class="fa-solid fa-hourglass-half"></i>
+                </span>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-sm-6">
+        <div class="admin-3d-kpi p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="small fw-bold text-uppercase" style="color:var(--adm-text-muted);">Đã Giao Thành Công</div>
+                    <div class="dash-kpi-number mt-1" style="color:#059669;">@daGiao</div>
+                </div>
+                <span class="kpi-icon-orb text-white" style="background:linear-gradient(135deg,#10b981,#059669);">
+                    <i class="fa-solid fa-circle-check"></i>
+                </span>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-sm-6">
+        <div class="admin-3d-kpi p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="small fw-bold text-uppercase" style="color:var(--adm-text-muted);">Tổng Giá Trị (Hợp Lệ)</div>
+                    <div class="dash-kpi-number is-revenue mt-1" style="font-size:1.38rem;">@tongGiaTri.ToString("N0") ₫</div>
+                </div>
+                <span class="kpi-icon-orb text-white" style="background:linear-gradient(135deg,#e11d48,#f43f5e);">
+                    <i class="fa-solid fa-sack-dollar"></i>
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Main Table Card -->
+<div class="admin-glass-card p-4">
+    <!-- Bộ lọc trạng thái đơn -->
+    <div class="adm-filter-bar d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div class="d-flex flex-wrap gap-2">
+            <a href="@Url.Action("DanhSachDonHang", "Admin")" class="adm-sort-pill @(string.IsNullOrEmpty(trangThai) ? "is-active" : "")">Tất cả</a>
+            @foreach (var st in new[] { "Chờ xác nhận", "Đã xác nhận", "Đang giao", "Đã giao", "Đã hủy" })
+            {
+                <a href="@Url.Action("DanhSachDonHang", "Admin", new { trangThai = st })"
+                   class="adm-sort-pill @(trangThai == st ? "is-active" : "")">@st</a>
+            }
+        </div>
+
+        <form action="@Url.Action("DanhSachDonHang", "Admin")" method="get" class="d-flex gap-2">
+            <input type="hidden" name="trangThai" value="@trangThai" />
+            <input type="text" name="tuKhoa" value="@ViewBag.TuKhoa" class="form-control form-control-sm" style="min-width:210px;" placeholder="Mã đơn, Tên KH, SĐT..." />
+            <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3 fw-bold">
+                <i class="fa-solid fa-magnifying-glass me-1"></i>Tìm
+            </button>
+        </form>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Mã Đơn</th>
+                    <th>Ngày Đặt</th>
+                    <th>Khách Hàng Nhận</th>
+                    <th>Thanh Toán</th>
+                    <th>Trạng Thái Đơn</th>
+                    <th class="text-end">Tổng Tiền</th>
+                    <th class="text-center">Thao Tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (list.Any())
+                {
+                    foreach (var d in list)
+                    {
+                        string stLower = (d.TrangThaiDonHang ?? "").ToLower();
+                        string pillCls = stLower.Contains("đã giao") || stLower.Contains("hoàn")
+                            ? "emerald"
+                            : (stLower.Contains("hủy") ? "rose" : (stLower.Contains("đang giao") || stLower.Contains("xác nhận") ? "cyan" : "amber"));
+                        <tr>
+                            <td class="fw-bold" style="color:var(--adm-accent);">#@d.MaDonHangCode</td>
+                            <td class="small" style="color:var(--adm-text-muted);">@d.NgayDat.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>
+                                <div class="fw-bold">@d.HoTenNguoiNhan</div>
+                                <small style="color:var(--adm-text-muted);"><i class="fa-solid fa-phone me-1"></i>@d.SoDienThoaiNhan</small>
+                            </td>
+                            <td>
+                                <span class="delta-pill slate">@d.PhuongThucThanhToan</span>
+                                <small class="d-block mt-1 @(d.TrangThaiThanhToan == "Đã thanh toán" ? "text-success fw-bold" : "")" style="@(d.TrangThaiThanhToan == "Đã thanh toán" ? "" : "color:var(--adm-text-muted);")">@d.TrangThaiThanhToan</small>
+                            </td>
+                            <td><span class="delta-pill @pillCls">@d.TrangThaiDonHang</span></td>
+                            <td class="text-end fw-bold" style="color:var(--adm-danger);">@d.TongThanhToan.ToString("N0") ₫</td>
+                            <td class="text-center">
+                                <div class="d-inline-flex gap-1">
+                                    <a href="@Url.Action("ChiTietDonHang", "Admin", new { id = d.MaDH })" class="btn btn-sm btn-primary rounded-pill px-3">
+                                        <i class="fa-solid fa-pen-to-square me-1"></i>Xử lý
+                                    </a>
+                                    <a href="@Url.Action("InHoaDon", "Admin", new { id = d.MaDH })" target="_blank" class="btn btn-sm btn-adm-ghost rounded-pill px-2" title="In hóa đơn / PDF">
+                                        <i class="fa-solid fa-print"></i>
+                                    </a>
+                                    <form action="@Url.Action("XoaDonHang", "Admin", new { id = d.MaDH })" method="post" class="d-inline"
+                                          onsubmit="return confirm('Xóa đơn hàng #@d.MaDonHangCode?');">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2" title="Xóa đơn hàng">
+                                            <i class="fa-solid fa-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="7" class="text-center py-4" style="color:var(--adm-text-muted);">Không có đơn hàng nào khớp bộ lọc.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

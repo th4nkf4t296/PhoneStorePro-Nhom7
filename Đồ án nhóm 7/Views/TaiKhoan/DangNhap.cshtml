@@ -1,0 +1,89 @@
+@{
+    ViewBag.Title = "Đăng Nhập Hệ Thống - PhoneStore Pro";
+}
+
+<div class="container mt-4">
+    <div class="antigravity-stage">
+        <canvas class="antigravity-canvas" id="loginAgCanvas" data-ag-count="40" data-ag-speed="0.65" data-ag-gravity="-0.05" data-ag-shape="mixed" data-ag-pattern="false" data-ag-colors="#2563eb,#38bdf8,#6366f1,#f59e0b,#10b981" aria-hidden="true"></canvas>
+        <div class="antigravity-content antigravity-card rounded-4 shadow-sm border p-4 p-md-5 mx-auto" style="max-width: 520px;">
+        <div class="text-center mb-4">
+            <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-primary-subtle text-primary mb-2" style="width:60px;height:60px;font-size:1.7rem;">
+                <i class="fa-solid fa-user-lock"></i>
+            </div>
+            <h3 class="fw-bold">Đăng Nhập Hệ Thống</h3>
+            <p class="small text-secondary mb-0">Hỗ trợ đăng nhập cho Khách hàng và Quản trị viên / Người bán hàng</p>
+        </div>
+
+        @if (ViewBag.Error != null)
+        {
+            <div class="alert alert-danger rounded-3 small">
+                <i class="fa-solid fa-triangle-exclamation me-2"></i>@ViewBag.Error
+            </div>
+        }
+
+        <form action="@Url.Action("DangNhap", "TaiKhoan")" method="post" id="frmLogin">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+
+            <!-- Radio chọn vai trò đăng nhập -->
+            <div class="d-flex justify-content-center gap-3 mb-3 p-2 rounded-pill bg-light border">
+                <div class="form-check mb-0">
+                    <input class="form-check-input" type="radio" name="loaiTaiKhoan" id="role_kh" value="KhachHang" checked />
+                    <label class="form-check-label small fw-bold" for="role_kh">
+                        <i class="fa-solid fa-user text-primary me-1"></i>Khách hàng
+                    </label>
+                </div>
+                <div class="form-check mb-0">
+                    <input class="form-check-input" type="radio" name="loaiTaiKhoan" id="role_admin" value="QuanTri" />
+                    <label class="form-check-label small fw-bold" for="role_admin">
+                        <i class="fa-solid fa-user-shield text-danger me-1"></i>Người bán / Admin
+                    </label>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label small fw-bold">Tên đăng nhập / Email / SĐT</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-light"><i class="fa-regular fa-user"></i></span>
+                    <input type="text" name="tenDangNhap" id="txtUser" class="form-control" required placeholder="Nhập tài khoản..." />
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <label class="form-label small fw-bold mb-0">Mật khẩu</label>
+                    <a href="@Url.Action("QuenMatKhau", "TaiKhoan")" class="small fw-semibold text-decoration-none">Quên mật khẩu?</a>
+                </div>
+                <div class="input-group">
+                    <span class="input-group-text bg-light"><i class="fa-solid fa-key"></i></span>
+                    <input type="password" name="matKhau" id="txtPass" class="form-control" required placeholder="Nhập mật khẩu..." />
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-lg w-100 rounded-pill fw-bold shadow-sm">
+                <i class="fa-solid fa-right-to-bracket me-2"></i>ĐĂNG NHẬP NGAY
+            </button>
+        </form>
+
+        <!-- Hộp Điền Nhanh Tài Khoản Mẫu (Tiện cho Giáo Viên chấm bài) -->
+        <div class="mt-4 p-3 rounded-3 bg-light border small">
+            <div class="fw-bold text-secondary mb-2"><i class="fa-solid fa-wand-magic-sparkles text-primary me-1"></i>Tài khoản mẫu (Bấm để điền tự động):</div>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill"
+                        onclick="document.getElementById('role_kh').checked=true;document.getElementById('txtUser').value='khachhang1';document.getElementById('txtPass').value='123456';">
+                    👤 Khách hàng (khachhang1 / 123456)
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-danger rounded-pill"
+                        onclick="document.getElementById('role_admin').checked=true;document.getElementById('txtUser').value='admin';document.getElementById('txtPass').value='123456';">
+                    🛡️ Quản trị Admin (admin / 123456)
+                </button>
+            </div>
+        </div>
+
+        <div class="text-center mt-3 small">
+            Chưa có tài khoản khách hàng? <a href="@Url.Action("DangKy", "TaiKhoan")" class="fw-bold text-decoration-none">Đăng ký ngay</a>
+        </div>
+        </div>
+    </div>
+</div>
+

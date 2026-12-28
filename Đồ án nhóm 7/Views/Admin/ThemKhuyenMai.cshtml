@@ -1,0 +1,73 @@
+@model Đồ_án_nhóm_7.Models.KhuyenMai
+@{
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+    ViewBag.Title = "Thêm Mã Khuyến Mãi Mới";
+}
+
+<div class="bg-white rounded-4 shadow-sm border p-4 mx-auto" style="max-width: 720px;">
+    <h5 class="fw-bold border-bottom pb-2 mb-3"><i class="fa-solid fa-ticket text-danger me-2"></i>Thêm Chương Trình Khuyến Mãi</h5>
+    @if (ViewBag.Error != null)
+    {
+        <div class="alert alert-danger small">@ViewBag.Error</div>
+    }
+
+    <form action="@Url.Action("ThemKhuyenMai", "Admin")" method="post">
+        @Html.AntiForgeryToken()
+        <div class="row g-3">
+            <div class="col-md-8">
+                <label class="form-label small fw-bold">Tên chương trình khuyến mãi <span class="text-danger">*</span></label>
+                <input type="text" name="TenKM" class="form-control" value="@Model.TenKM" required placeholder="VD: Đại Tiệc Flagship Cuối Năm" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-bold">Mã Code <span class="text-danger">*</span></label>
+                <input type="text" name="MaCode" class="form-control text-uppercase fw-bold" value="@Model.MaCode" required placeholder="SALE500K" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-bold">Loại giảm giá</label>
+                <select name="LoaiGiamGia" class="form-select">
+                    <option value="PhanTram" @(Model.LoaiGiamGia == "PhanTram" ? "selected" : "")>Theo phần trăm (%)</option>
+                    <option value="SoTien" @(Model.LoaiGiamGia == "SoTien" ? "selected" : "")>Số tiền cố định (VNĐ)</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-bold">Giá trị giảm (% hoặc VNĐ)</label>
+                <input type="number" name="GiaTriGiam" class="form-control" value="@((long)Model.GiaTriGiam)" min="1" required />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-bold">Giảm tối đa (VNĐ)</label>
+                <input type="number" name="GiamToiDa" class="form-control" value="@((long)(Model.GiamToiDa ?? 1000000))" min="0" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-bold">Đơn hàng tối thiểu (VNĐ)</label>
+                <input type="number" name="DonHangToiThieu" class="form-control" value="@((long)Model.DonHangToiThieu)" min="0" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-bold">Số lượng mã phát hành</label>
+                <input type="number" name="SoLuongMa" class="form-control" value="@Model.SoLuongMa" min="1" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-bold">Ngày bắt đầu</label>
+                <input type="date" name="NgayBatDau" class="form-control" value="@Model.NgayBatDau.ToString("yyyy-MM-dd")" required />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small fw-bold">Ngày kết thúc</label>
+                <input type="date" name="NgayKetThuc" class="form-control" value="@Model.NgayKetThuc.ToString("yyyy-MM-dd")" required />
+            </div>
+            <div class="col-md-6 d-flex align-items-end">
+                <div class="form-check mb-2">
+                    @Html.CheckBoxFor(m => m.TrangThai, new { @class = "form-check-input" })
+                    <label class="form-check-label fw-semibold">Kích hoạt mã khuyến mãi ngay</label>
+                </div>
+            </div>
+            <div class="col-12">
+                <label class="form-label small fw-bold">Mô tả điều kiện</label>
+                <textarea name="MoTa" class="form-control" rows="2">@Model.MoTa</textarea>
+            </div>
+        </div>
+        <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">Lưu Mã Khuyến Mãi</button>
+            <a href="@Url.Action("DanhSachKhuyenMai", "Admin")" class="btn btn-light border rounded-pill px-4">Hủy</a>
+        </div>
+    </form>
+</div>
+

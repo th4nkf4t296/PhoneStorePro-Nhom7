@@ -1,0 +1,163 @@
+@using Đồ_án_nhóm_7.Models
+@model IEnumerable<KhuyenMai>
+@{
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+    ViewBag.Title = "Quản Lý Chương Trình Khuyến Mãi & Voucher";
+    var listKM = Model != null ? Model.ToList() : new List<KhuyenMai>();
+    var now = DateTime.Now;
+    int tongChuongTrinh = listKM.Count;
+    int dangChay = listKM.Count(x => x.TrangThai && x.NgayKetThuc >= now);
+    int tongDaDung = listKM.Sum(x => x.DaSuDung);
+}
+
+<!-- Page Header -->
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+        <div class="adm-eyebrow mb-1"><i class="fa-solid fa-ticket me-1"></i>MARKETING • MÃ GIẢM GIÁ &amp; VOUCHER</div>
+        <h3 class="adm-page-title mb-0">Danh Sách Mã Khuyến Mãi</h3>
+        <div class="small mt-1" style="color: var(--adm-text-muted);">
+            Quản lý giảm giá theo Phần trăm (%) hoặc Số tiền mặt cố định (VNĐ)
+        </div>
+    </div>
+    <a href="@Url.Action("ThemKhuyenMai", "Admin")" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm">
+        <i class="fa-solid fa-plus me-1"></i>Thêm Khuyến Mãi Mới
+    </a>
+</div>
+
+<!-- 3-Card KPI Strip -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="admin-3d-kpi p-3 h-100">
+            <div class="text-uppercase small fw-bold mb-1" style="color: var(--adm-text-muted);">Tổng Chương Trình</div>
+            <div class="dash-kpi-number">@tongChuongTrinh.ToString("N0")</div>
+            <div class="mt-2"><span class="delta-pill cyan"><i class="fa-solid fa-tags"></i>Mã đã phát hành</span></div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="admin-3d-kpi p-3 h-100">
+            <div class="text-uppercase small fw-bold mb-1" style="color: var(--adm-text-muted);">Đang Áp Dụng</div>
+            <div class="dash-kpi-number" style="color: #059669;">@dangChay.ToString("N0")</div>
+            <div class="mt-2"><span class="delta-pill emerald"><i class="fa-solid fa-bolt"></i>Còn hiệu lực</span></div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="admin-3d-kpi p-3 h-100">
+            <div class="text-uppercase small fw-bold mb-1" style="color: var(--adm-text-muted);">Tổng Lượt Sử Dụng</div>
+            <div class="dash-kpi-number" style="color: var(--adm-accent);">@tongDaDung.ToString("N0")</div>
+            <div class="mt-2"><span class="delta-pill amber"><i class="fa-solid fa-receipt"></i>Đơn đã áp mã</span></div>
+        </div>
+    </div>
+</div>
+
+<!-- Wheel Sync Banner -->
+<div class="admin-sync-banner p-3 mb-4 d-flex align-items-center gap-3">
+    <div class="sync-icon-box"><i class="fa-solid fa-dharmachakra fa-lg"></i></div>
+    <div class="small">
+        <strong class="d-block fs-6">Tự động đồng bộ thời gian thực với Vòng Quay May Mắn</strong>
+        Mọi thao tác <strong>thêm mới, chỉnh sửa mức giảm, đổi mã code hoặc tạm ngưng</strong> khuyến mãi tại đây sẽ được hệ thống cập nhật tức thì lên các nan quạt của <strong>Vòng Quay May Mắn</strong> ngoài giao diện khách hàng.
+    </div>
+</div>
+
+<!-- Voucher Table -->
+<div class="admin-glass-card overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th class="ps-3">Mã Code</th>
+                    <th>Tên Chương Trình</th>
+                    <th>Mức Giảm</th>
+                    <th>Đơn Tối Thiểu</th>
+                    <th style="min-width: 170px;">Đã Dùng / Tổng</th>
+                    <th>Thời Gian Áp Dụng</th>
+                    <th class="text-center">Trạng Thái</th>
+                    <th class="text-end pe-3">Thao Tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (listKM.Any())
+                {
+                    foreach (var item in listKM)
+                    {
+                        bool hetHan = item.NgayKetThuc < now;
+                        int pctUse = item.SoLuongMa > 0 ? Math.Min(100, (int)Math.Round((double)item.DaSuDung * 100 / item.SoLuongMa)) : 0;
+                        <tr>
+                            <td class="ps-3">
+                                <span class="delta-pill cyan font-monospace fw-bold">@item.MaCode</span>
+                            </td>
+                            <td>
+                                <div class="fw-bold">@item.TenKM</div>
+                                @if (!string.IsNullOrEmpty(item.MoTa))
+                                {
+                                    <small style="color: var(--adm-text-muted);">@item.MoTa</small>
+                                }
+                            </td>
+                            <td>
+                                @if (item.LoaiGiamGia == "PhanTram" || item.LoaiGiamGia == "PHAN_TRAM")
+                                {
+                                    <span class="fw-bold" style="color: var(--adm-danger);">Giảm @item.GiaTriGiam.ToString("N0")%</span>
+                                    if (item.GiamToiDa.HasValue)
+                                    {
+                                        <div class="small" style="color: var(--adm-text-muted);">Tối đa @item.GiamToiDa.Value.ToString("N0")₫</div>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="fw-bold" style="color: var(--adm-danger);">Giảm @item.GiaTriGiam.ToString("N0")₫</span>
+                                }
+                            </td>
+                            <td class="fw-semibold" style="font-variant-numeric: tabular-nums;">@item.DonHangToiThieu.ToString("N0")₫</td>
+                            <td>
+                                <div class="d-flex justify-content-between small mb-1">
+                                    <span class="fw-bold">@item.DaSuDung / @item.SoLuongMa</span>
+                                    <span style="color: var(--adm-text-muted);">@pctUse%</span>
+                                </div>
+                                <div class="sales-bar-track">
+                                    <div class="sales-bar-fill" style="width: @pctUse%;"></div>
+                                </div>
+                            </td>
+                            <td class="small" style="color: var(--adm-text-muted);">
+                                <div>@item.NgayBatDau.ToString("dd/MM/yyyy")</div>
+                                <div>→ @item.NgayKetThuc.ToString("dd/MM/yyyy")</div>
+                            </td>
+                            <td class="text-center">
+                                @if (!item.TrangThai)
+                                {
+                                    <span class="delta-pill slate"><i class="fa-solid fa-pause"></i>Tạm ngưng</span>
+                                }
+                                else if (hetHan)
+                                {
+                                    <span class="delta-pill rose"><i class="fa-solid fa-clock"></i>Hết hạn</span>
+                                }
+                                else
+                                {
+                                    <span class="delta-pill emerald"><i class="fa-solid fa-circle-check"></i>Đang chạy</span>
+                                }
+                            </td>
+                            <td class="text-end pe-3 text-nowrap">
+                                <a href="@Url.Action("SuaKhuyenMai", "Admin", new { id = item.MaKM })" class="btn btn-sm btn-adm-ghost rounded-pill px-3 me-1">
+                                    <i class="fa-solid fa-pen text-warning me-1"></i>Sửa
+                                </a>
+                                <form action="@Url.Action("XoaKhuyenMai", "Admin", new { id = item.MaKM })" method="post" class="d-inline"
+                                      onsubmit="return confirm('Xóa mã khuyến mãi [@item.MaCode]?');">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-adm-ghost rounded-pill px-3 text-danger">
+                                        <i class="fa-solid fa-trash me-1"></i>Xóa
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="8" class="text-center py-5" style="color: var(--adm-text-muted);">
+                            Chưa có chương trình khuyến mãi nào.
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

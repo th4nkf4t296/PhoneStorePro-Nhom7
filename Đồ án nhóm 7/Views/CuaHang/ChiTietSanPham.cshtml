@@ -1,0 +1,1017 @@
+@model Đồ_án_nhóm_7.Models.SanPham
+@using Đồ_án_nhóm_7.Models
+@{
+    ViewBag.Title = Model.TenSP + " - Chi Tiết Cấu Hình & Mô Hình 3D 360°";
+    var spLienQuan = ViewBag.SanPhamLienQuan as List<SanPham> ?? new List<SanPham>();
+    var dsMau = !string.IsNullOrWhiteSpace(Model.MauSac)
+        ? Model.MauSac.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries).Select(s => s.Trim()).ToList()
+        : new List<string> { "Titan Tự Nhiên", "Đen Vũ Trụ" };
+    var dsRom = new List<string> { Model.BoNhoTrong ?? "256GB", "512GB", "1TB" }.Distinct().ToList();
+}
+
+<style>
+    /* =====================================================================
+       TRUE 6-FACE 3D SMARTPHONE STUDIO & EXPLODED LAYER VIEW
+       (Rubric: bổ sung 0.25đ - Kỹ thuật mới 3D 360° & Bung lớp linh kiện)
+       ===================================================================== */
+    .stage-3d-wrapper {
+        background:
+            radial-gradient(circle at 50% 35%, rgba(37, 99, 235, 0.28) 0%, transparent 55%),
+            radial-gradient(circle at center, #1e293b 0%, #060911 100%);
+        border-radius: 22px;
+        height: 440px;
+        position: relative;
+        perspective: 1200px;
+        overflow: hidden;
+        user-select: none;
+        cursor: grab;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.6);
+    }
+
+    .stage-3d-wrapper::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-image:
+            linear-gradient(to right, rgba(56, 189, 248, 0.07) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(56, 189, 248, 0.07) 1px, transparent 1px);
+        background-size: 36px 36px;
+        transform: perspective(500px) rotateX(62deg) translateY(130px) scale(1.5);
+        transform-origin: center bottom;
+        pointer-events: none;
+    }
+
+    .stage-3d-wrapper:active {
+        cursor: grabbing;
+    }
+
+    .phone-3d-object {
+        width: 196px;
+        height: 356px;
+        position: relative;
+        transform-style: preserve-3d;
+        transition: transform 0.12s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .phone-face {
+        position: absolute;
+        border-radius: 28px;
+        backface-visibility: visible;
+        transition: transform 0.65s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.45s ease, box-shadow 0.45s ease;
+    }
+
+    /* Front Display Layer */
+    .phone-front {
+        width: 196px;
+        height: 356px;
+        background: #090d16;
+        border: 4px solid #64748b;
+        transform: translateZ(12px);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 12px;
+        box-shadow: inset 0 0 24px rgba(59,130,246,0.38);
+        overflow: hidden;
+    }
+
+    .phone-glare-overlay {
+        position: absolute;
+        inset: -40%;
+        background: linear-gradient(115deg, transparent 42%, rgba(255,255,255,0.18) 48%, rgba(255,255,255,0.04) 54%, transparent 60%);
+        pointer-events: none;
+        z-index: 4;
+    }
+
+    .phone-front .dynamic-island {
+        width: 64px;
+        height: 16px;
+        background: #000;
+        border-radius: 20px;
+        position: absolute;
+        top: 12px;
+        z-index: 5;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        padding-right: 6px;
+    }
+
+    .phone-front .dynamic-island::after {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: radial-gradient(circle, #38bdf8, #1e3a8a);
+    }
+
+    .phone-front img {
+        max-width: 90%;
+        max-height: 80%;
+        object-fit: contain;
+        filter: drop-shadow(0 10px 18px rgba(0,0,0,0.55));
+        z-index: 2;
+    }
+
+    /* Internal Layer 1: AI Motherboard & Chipset (Visible in Exploded 3D Mode) */
+    .phone-internal-board {
+        width: 176px;
+        height: 326px;
+        top: 15px;
+        left: 10px;
+        border-radius: 20px;
+        background:
+            radial-gradient(circle at 50% 35%, rgba(14, 165, 233, 0.25), transparent 65%),
+            linear-gradient(160deg, #0f172a 0%, #090d16 100%);
+        border: 1.5px solid rgba(56, 189, 248, 0.55);
+        transform: translateZ(4px);
+        opacity: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 14px;
+        color: #38bdf8;
+        box-shadow: 0 0 25px rgba(56, 189, 248, 0.25);
+        pointer-events: none;
+    }
+
+    /* Internal Layer 2: High-Density Battery Pack (Visible in Exploded 3D Mode) */
+    .phone-internal-battery {
+        width: 170px;
+        height: 316px;
+        top: 20px;
+        left: 13px;
+        border-radius: 18px;
+        background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%);
+        border: 1.5px solid rgba(16, 185, 129, 0.55);
+        transform: translateZ(-4px);
+        opacity: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 14px;
+        color: #34d399;
+        box-shadow: 0 0 25px rgba(16, 185, 129, 0.2);
+        pointer-events: none;
+    }
+
+    /* Back Chassis & Camera Island */
+    .phone-back {
+        width: 196px;
+        height: 356px;
+        background: linear-gradient(145deg, #334155 0%, #1e293b 50%, #0f172a 100%);
+        border: 4px solid #94a3b8;
+        transform: rotateY(180deg) translateZ(12px);
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        box-shadow: inset 0 1px 2px rgba(255,255,255,0.35);
+    }
+
+    .camera-island-3d {
+        width: 84px;
+        height: 84px;
+        background: rgba(15, 23, 42, 0.88);
+        border: 2px solid #94a3b8;
+        border-radius: 22px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        padding: 8px;
+        box-shadow: 0 8px 18px rgba(0,0,0,0.45);
+    }
+
+    .camera-lens-3d {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: radial-gradient(circle, #38bdf8 10%, #0f172a 58%, #334155 100%);
+        border: 2px solid #cbd5e1;
+        box-shadow: inset 0 2px 4px rgba(0,0,0,0.7);
+    }
+
+    /* Metallic Side Rails (Left, Right, Top, Bottom) */
+    .phone-side-left, .phone-side-right {
+        width: 24px;
+        height: 332px;
+        top: 12px;
+        left: 86px;
+        background: linear-gradient(180deg, #94a3b8, #475569, #cbd5e1, #475569);
+        border-radius: 4px;
+    }
+
+    .phone-side-left {
+        transform: rotateY(-90deg) translateZ(97px);
+    }
+
+    .phone-side-right {
+        transform: rotateY(90deg) translateZ(97px);
+    }
+
+    .phone-side-top, .phone-side-bottom {
+        width: 172px;
+        height: 24px;
+        left: 12px;
+        top: 166px;
+        background: linear-gradient(90deg, #64748b, #cbd5e1, #64748b);
+        border-radius: 4px;
+    }
+
+    .phone-side-top {
+        transform: rotateX(90deg) translateZ(177px);
+    }
+
+    .phone-side-bottom {
+        transform: rotateX(-90deg) translateZ(177px);
+    }
+
+    /* Exploded 3D Layer State */
+    .phone-3d-object.exploded-3d .phone-front {
+        transform: translateZ(82px);
+        box-shadow: 0 20px 40px rgba(37, 99, 235, 0.35);
+    }
+
+    .phone-3d-object.exploded-3d .phone-internal-board {
+        transform: translateZ(28px);
+        opacity: 0.96;
+    }
+
+    .phone-3d-object.exploded-3d .phone-internal-battery {
+        transform: translateZ(-26px);
+        opacity: 0.96;
+    }
+
+    .phone-3d-object.exploded-3d .phone-back {
+        transform: rotateY(180deg) translateZ(82px);
+    }
+
+    .phone-3d-object.exploded-3d .phone-side-left,
+    .phone-3d-object.exploded-3d .phone-side-right,
+    .phone-3d-object.exploded-3d .phone-side-top,
+    .phone-3d-object.exploded-3d .phone-side-bottom {
+        opacity: 0.18;
+    }
+
+    /* Main Product Image 3D Showcase Box */
+    .main-img-3d-box {
+        height: 390px;
+        background: radial-gradient(circle at 50% 55%, #eff6ff 0%, #f8fafc 65%, #ffffff 100%);
+        transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s ease;
+        transform-style: preserve-3d;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .main-img-3d-box img {
+        transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.45s ease;
+        filter: drop-shadow(0 16px 28px rgba(15, 23, 42, 0.14));
+    }
+
+    .main-img-3d-box:hover img {
+        transform: scale(1.07) translateY(-6px);
+        filter: drop-shadow(0 24px 36px rgba(37, 99, 235, 0.22));
+    }
+</style>
+
+<div class="container mt-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="@Url.Action("TrangChu", "CuaHang")" class="text-decoration-none">Trang chủ</a></li>
+            @if (Model.LoaiSanPham != null)
+            {
+                <li class="breadcrumb-item"><a href="@Url.Action("DanhSachSanPham", "CuaHang", new { maLoai = Model.MaLoai })" class="text-decoration-none">@Model.LoaiSanPham.TenLoai</a></li>
+            }
+            <li class="breadcrumb-item active">@Model.TenSP</li>
+        </ol>
+    </nav>
+
+    <!-- Khối Chính: Hình ảnh / Mô hình 3D + Đặt mua -->
+    <div class="bg-white rounded-4 shadow-sm border p-4 mb-4">
+        <div class="row g-4">
+            <!-- Cột Trái: Ảnh sản phẩm & Chế độ xoay 3D 360 độ -->
+            <div class="col-lg-6">
+                @{
+                    bool hasRealGlb = !string.IsNullOrWhiteSpace(Model.Model3D_Path);
+                    string glbModelUrl = hasRealGlb
+                        ? Url.Content("~" + (Model.Model3D_Path.StartsWith("/") ? Model.Model3D_Path : "/" + Model.Model3D_Path))
+                        : "";
+                }
+                <ul class="nav nav-pills mb-3 gap-2" id="mediaTab" role="tablist">
+                    @if (hasRealGlb)
+                    {
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active rounded-pill fw-semibold px-3 py-2" id="glb3d-tab" data-bs-toggle="pill" data-bs-target="#pane-glb" type="button">
+                                <i class="fa-solid fa-cube me-1"></i> Mô hình 3D (.GLB WebGL)
+                            </button>
+                        </li>
+                    }
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link @(!hasRealGlb ? "active" : "") rounded-pill fw-semibold px-3 py-2" id="img-tab" data-bs-toggle="pill" data-bs-target="#pane-img" type="button">
+                            <i class="fa-regular fa-images me-1"></i> Hình ảnh thực tế
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link rounded-pill fw-semibold px-3 py-2" id="view3d-tab" data-bs-toggle="pill" data-bs-target="#pane-3d" type="button">
+                            <i class="fa-solid fa-layer-group me-1"></i> Bung Lớp Linh Kiện 3D
+                        </button>
+                    </li>
+                </ul>
+
+                <div class="tab-content">
+                    <!-- Tab 1: Hình ảnh sản phẩm -->
+                    <div class="tab-pane fade @(!hasRealGlb ? "show active" : "")" id="pane-img" role="tabpanel">
+                        <div class="main-img-3d-box border rounded-4 p-4 text-center d-flex align-items-center justify-content-center card-3d-tilt">
+                            <img id="mainProductImg" src="@(Url.Content("~/Images/product/" + Model.HinhAnh) + "?v=20261107")" alt="@Model.TenSP" class="img-fluid" style="max-height: 335px; object-fit: contain;" />
+                        </div>
+                        @if (Model.HinhAnhSanPhams != null && Model.HinhAnhSanPhams.Any())
+                        {
+                            <div class="d-flex gap-2 mt-3 overflow-auto pb-1">
+                                @foreach (var img in Model.HinhAnhSanPhams.OrderBy(i => i.ThuTu))
+                                {
+                                    <button type="button" class="btn btn-light border rounded-3 p-2 thumb-img-btn" data-src="@(Url.Content("~/Images/product/" + img.DuongDanAnh) + "?v=20261107")">
+                                        <img src="@(Url.Content("~/Images/product/" + img.DuongDanAnh) + "?v=20261107")" style="width:54px;height:54px;object-fit:contain;" />
+                                        <small class="d-block text-muted" style="font-size:0.68rem;">@img.TenMau</small>
+                                    </button>
+                                }
+                            </div>
+                        }
+                    </div>
+
+                    @if (hasRealGlb)
+                    {
+                        <!-- Tab 2: Mô hình 3D thực tế chuẩn WebGL (.GLB / .GLTF) -->
+                        <div class="tab-pane fade show active" id="pane-glb" role="tabpanel">
+                            <div class="position-relative rounded-4 overflow-hidden border" style="height: 520px; background: radial-gradient(circle at 50% 45%, #1e293b 0%, #090d16 85%);">
+                                <div class="position-absolute top-0 start-0 end-0 p-3 d-flex justify-content-between align-items-center text-white small" style="z-index: 5; pointer-events: none;">
+                                    <div>
+                                        <span class="badge bg-info text-dark fw-bold me-1"><i class="fa-solid fa-cube me-1"></i>WebGL .GLB 3D</span>
+                                        <span class="opacity-75 d-none d-sm-inline">Giữ chuột trái xoay 360° • Cuộn để Zoom</span>
+                                    </div>
+                                    <span class="badge bg-dark border border-secondary text-light">@System.IO.Path.GetFileName(glbModelUrl)</span>
+                                </div>
+
+                                <model-viewer id="glbModelViewer"
+                                              src="@glbModelUrl"
+                                              poster="@(Url.Content("~/Images/product/" + Model.HinhAnh) + "?v=20261107")"
+                                              alt="Mô hình 3D @Model.TenSP"
+                                              camera-controls
+                                              camera-orbit="25deg 78deg 70%"
+                                              field-of-view="20deg"
+                                              min-camera-orbit="auto auto 45%"
+                                              max-camera-orbit="auto auto 120%"
+                                              auto-rotate
+                                              auto-rotate-delay="0"
+                                              rotation-per-second="28deg"
+                                              shadow-intensity="1.2"
+                                              exposure="1.1"
+                                              environment-image="neutral"
+                                              style="width: 100%; height: 100%; outline: none;">
+                                </model-viewer>
+
+                                <div class="position-absolute bottom-0 start-0 end-0 p-3 d-flex flex-wrap justify-content-between align-items-center gap-2" style="z-index: 5;">
+                                    <div class="d-flex flex-wrap gap-2">
+                                        <button type="button" class="btn btn-sm btn-light rounded-pill px-3 fw-bold" id="btnToggleGlbRotate">
+                                            <i class="fa-solid fa-pause me-1"></i>Dừng tự xoay
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-outline-light rounded-pill px-3" id="btnResetGlbCamera">
+                                            <i class="fa-solid fa-crosshairs me-1"></i>Góc chuẩn
+                                        </button>
+                                    </div>
+                                    <div>
+                                        <label class="btn btn-sm btn-warning rounded-pill px-3 fw-bold text-dark mb-0 cursor-pointer" title="Tải thử file .glb bạn tải từ Sketchfab / Poly Pizza trên máy tính">
+                                            <i class="fa-solid fa-upload me-1"></i>Thử file .GLB từ máy
+                                            <input type="file" id="inputLocalGlbFile" accept=".glb,.gltf" class="d-none" />
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="small text-muted mt-2 d-flex justify-content-between align-items-center flex-wrap gap-1">
+                                <span><i class="fa-solid fa-circle-info text-primary me-1"></i>Đường dẫn file 3D hiện tại: <code>@Model.Model3D_Path</code></span>
+                                <span>Hỗ trợ chuẩn <strong>glTF 2.0 (.glb)</strong></span>
+                            </div>
+                        </div>
+                    }
+
+                    <!-- Tab 3: Mô hình 3D xoay 360° tương tác & Bung lớp linh kiện -->
+                    <div class="tab-pane fade" id="pane-3d" role="tabpanel">
+                        <div class="stage-3d-wrapper" id="stage3D">
+                            <div class="position-absolute top-0 start-0 end-0 p-3 d-flex justify-content-between align-items-center text-white small" style="z-index: 5;">
+                                <div>
+                                    <span class="badge bg-primary me-1"><i class="fa-solid fa-arrows-rotate me-1"></i>3D 360° Studio</span>
+                                    <span class="opacity-75 d-none d-sm-inline">Kéo chuột xoay • Cuộn để Phóng to</span>
+                                </div>
+                                <div class="d-flex gap-1">
+                                    <button type="button" class="btn btn-sm rounded-circle border border-white color-3d-btn" style="width:22px;height:22px;background:#334155;" data-bg="linear-gradient(145deg,#334155,#0f172a)" title="Titan Tự Nhiên"></button>
+                                    <button type="button" class="btn btn-sm rounded-circle border border-white color-3d-btn" style="width:22px;height:22px;background:#78350f;" data-bg="linear-gradient(145deg,#92400e,#451a03)" title="Titan Sa Mạc"></button>
+                                    <button type="button" class="btn btn-sm rounded-circle border border-white color-3d-btn" style="width:22px;height:22px;background:#1e3a8a;" data-bg="linear-gradient(145deg,#1d4ed8,#172554)" title="Xanh Titan"></button>
+                                </div>
+                            </div>
+
+                            <div class="phone-3d-object" id="phone3DObject" style="transform: rotateX(-8deg) rotateY(28deg) scale(1);">
+                                <!-- Lớp 1: Màn hình trước -->
+                                <div class="phone-face phone-front">
+                                    <div class="phone-glare-overlay"></div>
+                                    <div class="dynamic-island"></div>
+                                    <img src="@Url.Content("~/Images/product/" + Model.HinhAnh)" alt="@Model.TenSP" />
+                                    <span class="badge bg-dark border border-secondary mt-2" style="font-size:0.66rem;">@Model.TenSP</span>
+                                </div>
+
+                                <!-- Lớp 2 (Nội thất 3D): Bo mạch & Vi xử lý -->
+                                <div class="phone-face phone-internal-board">
+                                    <i class="fa-solid fa-microchip fs-1 mb-2 text-info"></i>
+                                    <div class="fw-bold small text-white text-center">BO MẠCH CHỦ AI</div>
+                                    <div class="badge bg-info text-dark mt-1" style="font-size:0.65rem;">@(Model.Chipset ?? "Flagship SoC")</div>
+                                    <div class="small text-light opacity-75 mt-2" style="font-size:0.65rem;">@(Model.RAM ?? "12GB") • @(Model.BoNhoTrong ?? "256GB")</div>
+                                </div>
+
+                                <!-- Lớp 3 (Nội thất 3D): Hệ thống Pin & Tản nhiệt -->
+                                <div class="phone-face phone-internal-battery">
+                                    <i class="fa-solid fa-battery-full fs-1 mb-2 text-success"></i>
+                                    <div class="fw-bold small text-white text-center">PIN &amp; TẢN NHIỆT BUỒNG HƠI</div>
+                                    <div class="badge bg-success mt-1" style="font-size:0.65rem;">@(Model.Pin ?? "5000 mAh")</div>
+                                </div>
+
+                                <!-- Lớp 4: Mặt lưng & Cụm Camera 3D -->
+                                <div class="phone-face phone-back" id="phone3DBack">
+                                    <div class="camera-island-3d">
+                                        <div class="camera-lens-3d"></div>
+                                        <div class="camera-lens-3d"></div>
+                                        <div class="camera-lens-3d"></div>
+                                        <div class="camera-lens-3d" style="background:#fde047;width:16px;height:16px;margin:auto;"></div>
+                                    </div>
+                                    <div class="text-center text-white opacity-75">
+                                        <i class="fa-solid fa-mobile-screen-button fs-3 mb-1"></i>
+                                        <div class="small fw-bold">@(Model.ThuongHieu != null ? Model.ThuongHieu.TenTH : "FLAGSHIP")</div>
+                                        <div style="font-size:0.65rem;">@(Model.ChatLieu ?? "Khung Titan Cao Cấp")</div>
+                                    </div>
+                                    <div class="text-center text-light" style="font-size:0.65rem;">5G • CE • Chính Hãng VN/A</div>
+                                </div>
+
+                                <!-- 4 Cạnh Viền Khung Kim Loại -->
+                                <div class="phone-face phone-side-left"></div>
+                                <div class="phone-face phone-side-right"></div>
+                                <div class="phone-face phone-side-top"></div>
+                                <div class="phone-face phone-side-bottom"></div>
+                            </div>
+
+                            <div class="position-absolute bottom-0 start-0 end-0 p-3 d-flex flex-wrap justify-content-between align-items-center gap-2" style="z-index: 5;">
+                                <div class="d-flex flex-wrap gap-1">
+                                    <button type="button" class="btn btn-sm btn-light rounded-pill px-3 fw-semibold" id="btnAutoRotate3D">
+                                        <i class="fa-solid fa-play me-1"></i>Tự động xoay
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-light rounded-pill px-3" id="btnFlipBack3D">
+                                        Mặt lưng Camera
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-info rounded-pill px-3 fw-bold text-dark" id="btnExplode3D">
+                                        <i class="fa-solid fa-layer-group me-1"></i>Bung lớp 3D
+                                    </button>
+                                </div>
+                                <div class="d-flex align-items-center gap-1 bg-dark bg-opacity-75 px-2 py-1 rounded-pill border border-secondary">
+                                    <i class="fa-solid fa-magnifying-glass-minus text-light small"></i>
+                                    <input type="range" id="rangeZoom3D" min="75" max="130" value="100" class="form-range" style="width: 70px;" title="Thu phóng mô hình 3D" />
+                                    <i class="fa-solid fa-magnifying-glass-plus text-light small"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cột Phải: Thông tin mua hàng & Tùy chọn (Rubric: chọn mua 1, n, tùy chọn 1.0đ) -->
+            <div class="col-lg-6">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                    @if (Model.SanPhamMoi)
+                    {
+                        <span class="badge bg-success px-3 py-1">Mẫu Mới</span>
+                    }
+                    @if (Model.SanPhamHot)
+                    {
+                        <span class="badge bg-danger px-3 py-1"><i class="fa-solid fa-fire me-1"></i>Bán chạy</span>
+                    }
+                    @if (Model.HoTro5G)
+                    {
+                        <span class="badge bg-primary px-3 py-1">5G Ultra</span>
+                    }
+                    <span class="text-muted small">Mã SKU: <strong class="text-dark">@Model.MaSKU</strong></span>
+                </div>
+
+                <h2 class="fw-bold mb-2" style="font-size: clamp(1.75rem, 1.35rem + 1.4vw, 2.3rem);">@Model.TenSP</h2>
+
+                <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+                    <div class="text-warning fw-bold">
+                        <i class="fa-solid fa-star"></i> @Model.DanhGiaTrungBinh / 5.0
+                        <span class="text-muted fw-semibold">(@Model.TongSoDanhGia đánh giá)</span>
+                    </div>
+                    <span class="text-secondary">|</span>
+                    <span class="text-success fw-bold"><i class="fa-solid fa-check-circle me-1"></i>Đã bán @Model.SoLuongDaBan máy</span>
+                    <span class="text-secondary">|</span>
+                    <span class="@(Model.SoLuongTon > 0 ? "text-primary" : "text-danger") fw-bold">
+                        @(Model.SoLuongTon > 0 ? "Còn " + Model.SoLuongTon + " máy trong kho" : "Tạm hết hàng")
+                    </span>
+                </div>
+
+                <!-- Hộp Giá Bán -->
+                <div class="p-3 p-md-4 rounded-4 mb-4" style="background: linear-gradient(135deg, #fff1f2 0%, #fff7ed 100%); border: 1.5px solid #fda4af; box-shadow: 0 8px 24px rgba(225, 29, 72, 0.08);">
+                    <div class="d-flex flex-wrap align-items-baseline gap-3">
+                        <span class="display-6 fw-extrabold text-danger" style="font-family:'Space Grotesk',sans-serif;font-weight:800;letter-spacing:-0.02em;">@Model.GiaBan.ToString("N0") ₫</span>
+                        @if (Model.GiaGoc > Model.GiaBan)
+                        {
+                            <span class="fs-5 text-muted text-decoration-line-through fw-semibold">@Model.GiaGoc.ToString("N0") ₫</span>
+                            <span class="badge bg-danger px-3 py-2 rounded-pill">Tiết kiệm @((Model.GiaGoc - Model.GiaBan).ToString("N0")) ₫</span>
+                        }
+                    </div>
+                    <div id="usdPriceConvert" class="small text-primary fw-semibold mt-2" data-vnd="@((long)Model.GiaBan)">
+                        <i class="fa-solid fa-money-bill-transfer me-1"></i>Đang quy đổi tỷ giá USD trực tiếp...
+                    </div>
+                    <div class="text-secondary mt-2 fw-medium">
+                        <i class="fa-solid fa-shield-heart text-danger me-1"></i>Bảo hành: <strong class="text-dark">@(Model.BaoHanh ?? "12 tháng chính hãng")</strong> • Hỗ trợ trả góp 0% lãi suất
+                    </div>
+                </div>
+
+                <!-- Form Chọn Mua (1 hoặc n sản phẩm, tùy chọn Màu sắc & Dung lượng) -->
+                <form action="@Url.Action("ThemGioHang", "GioHang")" method="get" id="formAddToCart">
+                    <input type="hidden" name="maSP" value="@Model.MaSP" />
+                    <input type="hidden" name="strURL" value="@Request.RawUrl" />
+
+                    <!-- Tùy chọn Màu sắc -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-uppercase text-secondary" style="font-size:0.88rem;">1. Chọn Màu Sắc:</label>
+                        <div class="d-flex flex-wrap gap-2">
+                            @for (int i = 0; i < dsMau.Count; i++)
+                            {
+                                string m = dsMau[i];
+                                <input type="radio" class="btn-check" name="mauSac" id="mau_@i" value="@m" @(i == 0 ? "checked" : "") />
+                                <label class="btn btn-outline-primary rounded-pill px-3 py-2 fw-bold" for="mau_@i">
+                                    <i class="fa-solid fa-palette me-1"></i>@m
+                                </label>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- Tùy chọn Dung lượng ROM -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-uppercase text-secondary" style="font-size:0.88rem;">2. Chọn Phiên Bản Bộ Nhớ:</label>
+                        <div class="d-flex flex-wrap gap-2">
+                            @for (int i = 0; i < dsRom.Count; i++)
+                            {
+                                string r = dsRom[i];
+                                <input type="radio" class="btn-check" name="dungLuong" id="rom_@i" value="@r" @(i == 0 ? "checked" : "") />
+                                <label class="btn btn-outline-dark rounded-pill px-3 py-2 fw-bold" for="rom_@i">
+                                    @Model.RAM / @r
+                                </label>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- Chọn Số lượng (1 hoặc n sản phẩm) -->
+                    <div class="mb-4 d-flex align-items-center gap-3">
+                        <label class="form-label fw-bold text-uppercase text-secondary mb-0" style="font-size:0.88rem;">3. Số lượng mua:</label>
+                        <div class="input-group" style="width: 155px;">
+                            <button type="button" class="btn btn-outline-secondary fw-bold" onclick="var el=document.getElementById('soLuongMua'); if(el.value>1) el.value--;"><i class="fa-solid fa-minus"></i></button>
+                            <input type="number" name="soLuong" id="soLuongMua" class="form-control text-center fw-bold fs-5" value="1" min="1" max="@Math.Max(1, Model.SoLuongTon)" />
+                            <button type="button" class="btn btn-outline-secondary fw-bold" onclick="var el=document.getElementById('soLuongMua'); if(el.value<@Model.SoLuongTon) el.value++;"><i class="fa-solid fa-plus"></i></button>
+                        </div>
+                    </div>
+
+                    <!-- Nút hành động -->
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <button type="submit" name="muaNgay" value="true" class="btn btn-danger btn-lg w-100 rounded-4 fw-bold shadow-sm">
+                                <i class="fa-solid fa-bolt me-2"></i>MUA NGAY
+                                <small class="d-block fw-normal" style="font-size:0.78rem !important;">Giao tận nơi hoặc nhận tại cửa hàng</small>
+                            </button>
+                        </div>
+                        <div class="col-sm-6">
+                            <button type="submit" name="muaNgay" value="false" class="btn btn-outline-primary btn-lg w-100 rounded-4 fw-bold">
+                                <i class="fa-solid fa-cart-plus me-2"></i>THÊM VÀO GIỎ
+                                <small class="d-block fw-normal" style="font-size:0.78rem !important;">Tiếp tục chọn mua sản phẩm khác</small>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- Ưu đãi đi kèm -->
+                <div class="mt-3 p-3 rounded-4 bg-light border">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <div class="fw-bold text-primary"><i class="fa-solid fa-gift me-1"></i>Đặc quyền mua sắm tại PhoneStore Pro:</div>
+                        <a href="@Url.Action("SoSanhSanPham", "CuaHang", new { ids = Model.MaSP })" class="btn btn-outline-dark btn-sm rounded-pill px-3 fw-semibold">
+                            <i class="fa-solid fa-scale-balanced me-1"></i>So sánh máy này
+                        </a>
+                    </div>
+                    <ul class="mb-0 ps-3 text-secondary">
+                        <li>Giảm ngay <strong class="text-danger">200.000 ₫</strong> khi nhập mã <code>TECH200K</code> tại giỏ hàng.</li>
+                        <li>Tặng củ sạc nhanh chính hãng 20W/45W &amp; ốp lưng chống sốc cao cấp.</li>
+                        <li>Thu cũ lên đời trợ giá tới 2.500.000 ₫.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Thông Tin Bổ Sung: Bảng cấu hình chi tiết + Bài viết + Đánh giá sao (Rubric: bổ sung 0.25đ) -->
+    <div class="row g-4 mb-5">
+        <!-- Bài viết đánh giá & Nhận xét của khách hàng -->
+        <div class="col-lg-7">
+            <div class="bg-white rounded-4 shadow-sm border p-4 mb-4">
+                <h4 class="fw-bold border-bottom pb-2 mb-3"><i class="fa-solid fa-newspaper text-primary me-2"></i>Đặc Điểm Nổi Bật Của @Model.TenSP</h4>
+                <p class="fw-semibold text-secondary fs-6">@Model.MoTaNgan</p>
+                <div class="lh-lg text-dark">
+                    @Html.Raw(Model.MoTaChiTiet ?? "<p>Sản phẩm chính hãng nguyên seal hộp, đầy đủ phụ kiện tiêu chuẩn từ nhà sản xuất.</p>")
+                </div>
+            </div>
+
+            <!-- Đánh giá thực tế từ khách hàng -->
+            <div class="bg-white rounded-4 shadow-sm border p-4">
+                <h4 class="fw-bold border-bottom pb-2 mb-3">
+                    <i class="fa-solid fa-star text-warning me-2"></i>Đánh Giá &amp; Nhận Xét Từ Khách Hàng (@(Model.DanhGias != null ? Model.DanhGias.Count(d => d.TrangThai) : 0))
+                </h4>
+
+                @if (Model.DanhGias != null && Model.DanhGias.Any(d => d.TrangThai))
+                {
+                    foreach (var dg in Model.DanhGias.Where(d => d.TrangThai).OrderByDescending(d => d.NgayDanhGia))
+                    {
+                        <div class="border-bottom pb-3 mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <div class="fw-bold">
+                                    <i class="fa-solid fa-circle-user text-primary me-1"></i>@(dg.KhachHang != null ? dg.KhachHang.HoTen : "Khách hàng")
+                                    <span class="badge bg-success-subtle text-success ms-1"><i class="fa-solid fa-check"></i> Đã mua tại PhoneStore</span>
+                                </div>
+                                <small class="text-muted">@dg.NgayDanhGia.ToString("dd/MM/yyyy")</small>
+                            </div>
+                            <div class="text-warning mb-1">
+                                @for (int s = 1; s <= 5; s++)
+                                {
+                                    <i class="@(s <= dg.SoSao ? "fa-solid" : "fa-regular") fa-star"></i>
+                                }
+                                <strong class="text-dark ms-1">@dg.TieuDe</strong>
+                            </div>
+                            <div class="text-secondary">@dg.NoiDung</div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <p class="text-muted">Chưa có đánh giá nào cho sản phẩm này. Hãy là người đầu tiên đánh giá!</p>
+                }
+
+                <!-- Form gửi đánh giá mới -->
+                <div class="bg-light p-3 rounded-3 mt-3 border">
+                    <h6 class="fw-bold mb-2">Gửi đánh giá của bạn</h6>
+                    @if (Session["KhachHang"] != null)
+                    {
+                        <form action="@Url.Action("ThemDanhGia", "CuaHang")" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="maSP" value="@Model.MaSP" />
+                            <div class="row g-2 mb-2">
+                                <div class="col-md-4">
+                                    <select name="soSao" class="form-select form-select-sm fw-semibold text-warning">
+                                        <option value="5">⭐⭐⭐⭐⭐ (5 sao - Tuyệt vời)</option>
+                                        <option value="4">⭐⭐⭐⭐ (4 sao - Hài lòng)</option>
+                                        <option value="3">⭐⭐⭐ (3 sao - Bình thường)</option>
+                                        <option value="2">⭐⭐ (2 sao - Tạm được)</option>
+                                        <option value="1">⭐ (1 sao - Không hài lòng)</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-8">
+                                    <input type="text" name="tieuDe" class="form-control form-control-sm" placeholder="Tiêu đề nhận xét (VD: Máy rất mượt, camera nét)" required />
+                                </div>
+                            </div>
+                            <textarea name="noiDung" class="form-control form-control-sm mb-2" rows="2" placeholder="Chia sẻ trải nghiệm thực tế của bạn về sản phẩm..." required></textarea>
+                            <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4 fw-semibold">
+                                <i class="fa-solid fa-paper-plane me-1"></i>Gửi đánh giá
+                            </button>
+                        </form>
+                    }
+                    else
+                    {
+                        <div class="text-muted">
+                            Vui lòng <a href="@Url.Action("DangNhap", "TaiKhoan", new { returnUrl = Request.RawUrl })" class="fw-bold">Đăng nhập</a> để gửi đánh giá cho sản phẩm này.
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Bảng Thông Số Kỹ Thuật Chi Tiết -->
+        <div class="col-lg-5">
+            <div class="bg-white rounded-4 shadow-sm border p-4">
+                <h4 class="fw-bold border-bottom pb-2 mb-3"><i class="fa-solid fa-microchip text-primary me-2"></i>Thông Số Kỹ Thuật Chi Tiết</h4>
+                <div class="table-responsive">
+                    <table class="table table-striped table-borderless align-middle mb-0" style="font-size: 0.96rem;">
+                        <tbody>
+                            <tr><td class="text-secondary fw-bold w-40">Màn hình:</td><td class="fw-semibold text-dark">@Model.ManHinh</td></tr>
+                            <tr><td class="text-secondary fw-bold">Hệ điều hành:</td><td class="fw-semibold text-dark">@Model.HeDieuHanh</td></tr>
+                            <tr><td class="text-secondary fw-bold">Vi xử lý (Chipset):</td><td class="fw-bold text-primary">@Model.Chipset</td></tr>
+                            <tr><td class="text-secondary fw-bold">RAM / Bộ nhớ trong:</td><td class="fw-bold text-dark">@Model.RAM / @Model.BoNhoTrong</td></tr>
+                            <tr><td class="text-secondary fw-bold">Camera sau:</td><td class="fw-medium">@Model.CameraSau</td></tr>
+                            <tr><td class="text-secondary fw-bold">Camera trước:</td><td class="fw-medium">@Model.CameraTruoc</td></tr>
+                            <tr><td class="text-secondary fw-bold">Dung lượng Pin &amp; Sạc:</td><td class="fw-semibold">@Model.Pin</td></tr>
+                            <tr><td class="text-secondary fw-bold">Chất liệu hoàn thiện:</td><td>@(Model.ChatLieu ?? "Khung kim loại & Kính cường lực")</td></tr>
+                            <tr><td class="text-secondary fw-bold">Trọng lượng:</td><td>@(Model.TrongLuong ?? "195g")</td></tr>
+                            <tr><td class="text-secondary fw-bold">Kháng nước / bụi:</td><td><span class="badge bg-info-subtle text-primary border fw-bold px-2 py-1">@(Model.ChongNuoc ?? "IP68")</span></td></tr>
+                            <tr><td class="text-secondary fw-bold">Kết nối 5G:</td><td>@(Model.HoTro5G ? "Có hỗ trợ 5G đa băng tần" : "4G LTE")</td></tr>
+                            @if (Model.DiemAnTuTu > 0)
+                            {
+                                <tr>
+                                    <td class="text-secondary fw-bold">Điểm hiệu năng AnTuTu:</td>
+                                    <td>
+                                        <div class="fw-bold text-danger fs-5" style="font-family:'Space Grotesk',sans-serif;">@Model.DiemAnTuTu.ToString("N0") điểm</div>
+                                        <div class="progress mt-1" style="height: 8px;">
+                                            <div class="progress-bar bg-gradient bg-danger" style="width: @(Math.Min(100, Model.DiemAnTuTu / 20000))%"></div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sản Phẩm Liên Quan (Rubric: sp liên quan 0.25đ) -->
+    @if (spLienQuan.Any())
+    {
+        <div class="mb-4">
+            <h4 class="fw-bold mb-3"><i class="fa-solid fa-layer-group text-primary me-2"></i>Sản Phẩm Liên Quan Cùng Phân Khúc</h4>
+            <div class="row row-cols-2 row-cols-sm-2 row-cols-md-4 g-2 g-md-4">
+                @foreach (var item in spLienQuan)
+                {
+                    <div class="col">
+                        <div class="phone-card">
+                            @if (item.PhanTramGiam > 0)
+                            {
+                                <span class="badge-discount">Giảm @item.PhanTramGiam%</span>
+                            }
+                            <div class="img-wrap">
+                                <a href="@Url.Action("ChiTietSanPham", "CuaHang", new { id = item.MaSP })">
+                                    <img src="@(Url.Content("~/Images/product/" + item.HinhAnh) + "?v=20261107")" alt="@item.TenSP" />
+                                </a>
+                                <button type="button"
+                                        class="btn-quick-view-float js-quick-view"
+                                        data-masp="@item.MaSP"
+                                        title="Xem nhanh qua Web API"
+                                        aria-label="Xem nhanh @item.TenSP">
+                                    <i class="fa-regular fa-eye"></i>
+                                </button>
+                            </div>
+                            <div class="card-body">
+                                <a href="@Url.Action("ChiTietSanPham", "CuaHang", new { id = item.MaSP })" class="phone-title" title="@item.TenSP">@item.TenSP</a>
+                                <div class="spec-pills">
+                                    <span class="spec-pill">@item.RAM</span>
+                                    <span class="spec-pill">@item.BoNhoTrong</span>
+                                </div>
+                                <div class="mt-auto">
+                                    <div class="price-current mb-2">@item.GiaBan.ToString("N0") ₫</div>
+                                    <div class="card-action-row">
+                                        <a href="@Url.Action("ThemGioHang", "GioHang", new { maSP = item.MaSP, strURL = Request.RawUrl })"
+                                           class="btn btn-primary btn-sm rounded-pill flex-grow-1 fw-bold text-nowrap d-inline-flex align-items-center justify-content-center gap-1 js-ajax-add-cart"
+                                           data-masp="@item.MaSP">
+                                            <i class="fa-solid fa-cart-plus"></i><span>Chọn mua</span>
+                                        </a>
+                                        <a href="@Url.Action("ChiTietSanPham", "CuaHang", new { id = item.MaSP })" class="btn btn-outline-secondary btn-sm rounded-pill flex-shrink-0 text-nowrap fw-semibold">
+                                            <i class="fa-solid fa-circle-info"></i><span class="d-none d-sm-inline">Chi tiết</span>
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+<!-- =========================================================================
+     MOBILE STICKY BOTTOM ACTION BAR (Touch-first Purchase Bar)
+     ========================================================================= -->
+<div class="mobile-bottom-cta-bar d-md-none">
+    <div class="d-flex align-items-center justify-content-between gap-2">
+        <div>
+            <span class="text-danger fw-bold fs-5" style="letter-spacing:-0.02em;">@Model.GiaBan.ToString("N0") ₫</span>
+            @if (Model.GiaGoc > Model.GiaBan)
+            {
+                <small class="text-muted text-decoration-line-through d-block" style="font-size:0.75rem;">@Model.GiaGoc.ToString("N0") ₫</small>
+            }
+        </div>
+        <div class="d-flex gap-2">
+            <button type="button" id="btnMobileAddCart" class="btn btn-outline-primary btn-sm rounded-pill px-3 py-2 fw-bold text-nowrap">
+                <i class="fa-solid fa-cart-plus me-1"></i>Thêm giỏ
+            </button>
+            <button type="button" id="btnMobileBuyNow" class="btn btn-danger btn-sm rounded-pill px-3 py-2 fw-bold text-nowrap">
+                Mua ngay
+            </button>
+        </div>
+    </div>
+</div>
+
+@section scripts {
+    <script>
+        $(function () {
+            if ($(window).width() < 768) {
+                $('body').addClass('has-bottom-cta');
+            }
+
+            // Đổi ảnh chính khi click ảnh phụ kèm hiệu ứng 3D pop
+            $('.thumb-img-btn').on('click', function () {
+                const $main = $('#mainProductImg');
+                const newSrc = $(this).data('src');
+                $main.css('transform', 'scale(0.88) rotateY(25deg)');
+                setTimeout(function () {
+                    $main.attr('src', newSrc).css('transform', 'scale(1) rotateY(0deg)');
+                }, 150);
+            });
+
+            // Xử lý xoay mô hình 3D 360 độ + Thu phóng + Bung lớp linh kiện
+            let rotX = -8, rotY = 28, zoomScale = 1.0;
+            let isDragging = false, prevX = 0, prevY = 0;
+            let autoTimer = null;
+            const $obj = $('#phone3DObject');
+            const $stage = $('#stage3D');
+            const $zoomRange = $('#rangeZoom3D');
+
+            function update3D() {
+                $obj.css('transform', `rotateX(${rotX.toFixed(1)}deg) rotateY(${rotY.toFixed(1)}deg) scale(${zoomScale.toFixed(2)})`);
+            }
+
+            $stage.on('mousedown touchstart', function (e) {
+                if ($(e.target).closest('button, input').length) return;
+                isDragging = true;
+                const pt = e.type === 'touchstart' ? e.originalEvent.touches[0] : e;
+                prevX = pt.clientX;
+                prevY = pt.clientY;
+            });
+
+            $(window).on('mousemove touchmove', function (e) {
+                if (!isDragging) return;
+                const pt = e.type === 'touchmove' ? e.originalEvent.touches[0] : e;
+                const dx = pt.clientX - prevX;
+                const dy = pt.clientY - prevY;
+                rotY += dx * 0.72;
+                rotX = Math.max(-55, Math.min(55, rotX - dy * 0.52));
+                prevX = pt.clientX;
+                prevY = pt.clientY;
+                update3D();
+            });
+
+            $(window).on('mouseup touchend', function () {
+                isDragging = false;
+            });
+
+            // Cuộn chuột trên khung 3D để Zoom In / Out
+            $stage.on('wheel', function (e) {
+                e.preventDefault();
+                const delta = e.originalEvent.deltaY > 0 ? -0.06 : 0.06;
+                zoomScale = Math.max(0.75, Math.min(1.30, zoomScale + delta));
+                $zoomRange.val(Math.round(zoomScale * 100));
+                update3D();
+            });
+
+            $zoomRange.on('input', function () {
+                zoomScale = parseInt($(this).val(), 10) / 100;
+                update3D();
+            });
+
+            $('#btnAutoRotate3D').on('click', function () {
+                if (autoTimer) {
+                    clearInterval(autoTimer);
+                    autoTimer = null;
+                    $(this).html('<i class="fa-solid fa-play me-1"></i>Tự động xoay');
+                } else {
+                    autoTimer = setInterval(function () {
+                        rotY += 1.6;
+                        update3D();
+                    }, 28);
+                    $(this).html('<i class="fa-solid fa-pause me-1"></i>Dừng xoay');
+                }
+            });
+
+            $('#btnFlipBack3D').on('click', function () {
+                rotY = (Math.abs(rotY % 360) < 90) ? 180 : 28;
+                rotX = -6;
+                update3D();
+            });
+
+            // Chế độ Bung lớp 3D (Exploded 3D View)
+            $('#btnExplode3D').on('click', function () {
+                $obj.toggleClass('exploded-3d');
+                const isExploded = $obj.hasClass('exploded-3d');
+                if (isExploded) {
+                    rotX = -14;
+                    rotY = 42;
+                    $(this).removeClass('btn-info text-dark').addClass('btn-warning text-dark')
+                        .html('<i class="fa-solid fa-compress me-1"></i>Đóng lớp 3D');
+                } else {
+                    rotX = -8;
+                    rotY = 28;
+                    $(this).removeClass('btn-warning').addClass('btn-info text-dark')
+                        .html('<i class="fa-solid fa-layer-group me-1"></i>Bung lớp 3D');
+                }
+                update3D();
+            });
+
+            $('.color-3d-btn').on('click', function () {
+                $('#phone3DBack').css('background', $(this).data('bg'));
+            });
+
+            // 5. Điều khiển Mô hình 3D chuẩn WebGL (.GLB / <model-viewer>)
+            const glbViewer = document.getElementById('glbModelViewer');
+            $('#btnToggleGlbRotate').on('click', function () {
+                if (!glbViewer) return;
+                if (glbViewer.hasAttribute('auto-rotate')) {
+                    glbViewer.removeAttribute('auto-rotate');
+                    $(this).html('<i class="fa-solid fa-play me-1"></i>Bật tự xoay');
+                } else {
+                    glbViewer.setAttribute('auto-rotate', '');
+                    $(this).html('<i class="fa-solid fa-pause me-1"></i>Dừng tự xoay');
+                }
+            });
+
+            $('#btnResetGlbCamera').on('click', function () {
+                if (!glbViewer) return;
+                glbViewer.cameraOrbit = '25deg 78deg 70%';
+                glbViewer.fieldOfView = '20deg';
+            });
+
+            $('#inputLocalGlbFile').on('change', function (e) {
+                const file = e.target.files && e.target.files[0];
+                if (!file || !glbViewer) return;
+                const blobUrl = URL.createObjectURL(file);
+                glbViewer.src = blobUrl;
+            });
+
+            // 6. Quy đổi giá USD trực tiếp từ Web API (/api/TienIch/TyGia)
+            const $usdBox = $('#usdPriceConvert');
+            if ($usdBox.length) {
+                const priceVnd = parseFloat($usdBox.data('vnd')) || 0;
+                fetch('/api/TienIch/TyGia')
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) {
+                        const rate = Number(res && res.usdToVnd) || 25450;
+                        const usd = rate > 0 ? (priceVnd / rate) : 0;
+                        $usdBox.html('<i class="fa-solid fa-money-bill-transfer me-1"></i>Quy đổi quốc tế: <strong>≈ $' + usd.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) + ' USD</strong> <span class="text-muted fw-normal">(Tỷ giá: 1 USD = ' + rate.toLocaleString('vi-VN') + ' ₫)</span>');
+                    })
+                    .catch(function () {
+                        $usdBox.addClass('d-none');
+                    });
+            }
+
+            // 7. AJAX Zero-Reload cho nút "THÊM VÀO GIỎ" (còn "MUA NGAY" chuyển thẳng tới giỏ để đặt hàng)
+            let lastClickedMuaNgay = 'false';
+            $('#formAddToCart button[name="muaNgay"]').on('click', function () {
+                lastClickedMuaNgay = String($(this).val() || 'false');
+            });
+
+            $('#btnMobileAddCart').on('click', function () {
+                lastClickedMuaNgay = 'false';
+                $('#formAddToCart').trigger('submit');
+            });
+
+            $('#btnMobileBuyNow').on('click', function () {
+                lastClickedMuaNgay = 'true';
+                var form = document.getElementById('formAddToCart');
+                if (form) {
+                    var input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = 'muaNgay';
+                    input.value = 'true';
+                    form.appendChild(input);
+                    form.submit();
+                }
+            });
+
+            $('#formAddToCart').on('submit', function (e) {
+                const submitter = e.originalEvent && e.originalEvent.submitter ? e.originalEvent.submitter : null;
+                const val = submitter && submitter.name === 'muaNgay' ? String(submitter.value) : lastClickedMuaNgay;
+                if (val === 'true' || !window.PhoneStoreCart) {
+                    return;
+                }
+                e.preventDefault();
+                const maSP = parseInt($('input[name="maSP"]', this).val(), 10);
+                const mauSac = $('input[name="mauSac"]:checked', this).val() || '';
+                const dungLuong = $('input[name="dungLuong"]:checked', this).val() || '';
+                const soLuong = parseInt($('#soLuongMua').val(), 10) || 1;
+                const stageImg = document.querySelector('.phone-front img') || document.querySelector('#glbModelViewer');
+                window.PhoneStoreCart.add({
+                    maSP: maSP,
+                    soLuong: soLuong,
+                    mauSac: mauSac,
+                    dungLuong: dungLuong,
+                    sourceImg: stageImg,
+                    triggerBtn: submitter || document.querySelector('#formAddToCart button[value="false"]')
+                });
+            });
+        });
+    </script>
+    <script type="module" src="@Url.Content("~/Content/js/model-viewer.min.js")"></script>
+}

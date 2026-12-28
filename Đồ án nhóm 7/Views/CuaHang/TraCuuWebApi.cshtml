@@ -1,0 +1,799 @@
+@{
+    ViewBag.Title = "Trung Tâm Web API & Open APIs - PhoneStore Pro";
+}
+
+<style>
+    .api-hero-banner {
+        background: linear-gradient(135deg, #070b14 0%, #172554 55%, #1d4ed8 100%);
+        color: #ffffff;
+        border-radius: 24px;
+        padding: clamp(1.35rem, 1.1rem + 1vw, 2rem);
+        box-shadow: 0 18px 44px rgba(15, 23, 42, 0.16);
+        border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    .api-tab-pills .nav-link {
+        border-radius: 999px;
+        font-weight: 700;
+        font-size: 0.85rem;
+        color: #334155;
+        background: #ffffff;
+        border: 1.5px solid #cbd5e1;
+        padding: 0.55rem 1.1rem;
+        min-height: 42px;
+        transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .api-tab-pills .nav-link.active {
+        background: linear-gradient(135deg, #2563eb, #1d4ed8);
+        color: #ffffff;
+        border-color: #1d4ed8;
+        box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
+    }
+
+    .api-table-wrap {
+        overflow: auto;
+        max-height: 430px;
+        border-radius: 14px;
+        border: 1px solid #e2e8f0;
+    }
+
+    .api-table-wrap thead th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: #eff6ff;
+        color: #1e3a8a;
+        border-bottom: 2px solid #bfdbfe;
+        white-space: nowrap;
+    }
+
+    .json-console {
+        background: #0f172a;
+        color: #e2e8f0;
+        border-radius: 14px;
+        padding: 1rem;
+        font-family: Consolas, Monaco, monospace;
+        font-size: 0.8rem;
+        max-height: 290px;
+        overflow: auto;
+        white-space: pre-wrap;
+        word-break: break-word;
+    }
+
+    .weather-kpi-tile {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 10px 12px;
+        text-align: center;
+    }
+
+    .weather-kpi-val {
+        font-family: 'Space Grotesk', sans-serif;
+        font-weight: 800;
+        font-size: 1.15rem;
+        font-variant-numeric: tabular-nums;
+    }
+</style>
+
+<div class="container mt-4 mb-5">
+    <!-- Banner Header -->
+    <div class="api-hero-banner mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <span class="badge bg-info text-dark rounded-pill px-3 py-1 mb-2 fw-bold">
+                    <i class="fa-solid fa-plug-circle-check me-1"></i>ASP.NET Web API 2 • RESTful &amp; Open APIs
+                </span>
+                <h2 class="fw-bold text-white mb-1">Trung Tâm Web API &amp; Tiện Ích Hệ Thống</h2>
+                <p class="mb-0 text-white-50 small">
+                    Tỷ giá Vietcombank XML &amp; DongA JSONP • Thời tiết Open-Meteo &amp; Phí Ship 3 cấp • RESTful CRUD Sản Phẩm.
+                </p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="@Url.Action("TraCuuDonHang", "CuaHang")" class="btn btn-light btn-sm rounded-pill px-3 fw-bold">
+                    <i class="fa-solid fa-magnifying-glass-location me-1"></i>Tra cứu đơn hàng
+                </a>
+                <a href="@Url.Action("SoSanhSanPham", "CuaHang")" class="btn btn-info text-dark btn-sm rounded-pill px-3 fw-bold">
+                    <i class="fa-solid fa-scale-balanced me-1"></i>So sánh điện thoại
+                </a>
+                <a href="/api/SanPham" target="_blank" class="btn btn-outline-light btn-sm rounded-pill px-3 fw-bold">/api/SanPham</a>
+                <a href="/api/TienIch/TyGiaNganHang?nguon=VCB" target="_blank" class="btn btn-outline-warning btn-sm rounded-pill px-3 fw-bold">VCB XML</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3 Focused Navigation Tabs -->
+    <ul class="nav nav-pills api-tab-pills gap-2 mb-4" id="apiCenterTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="tab-rate-btn" data-bs-toggle="pill" data-bs-target="#pane-rate" type="button" role="tab" aria-controls="pane-rate" aria-selected="true">
+                <i class="fa-solid fa-landmark me-1"></i>1. Tỷ Giá VCB XML &amp; DongA JSONP
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tab-weather-btn" data-bs-toggle="pill" data-bs-target="#pane-weather" type="button" role="tab" aria-controls="pane-weather" aria-selected="false">
+                <i class="fa-solid fa-cloud-sun-rain me-1"></i>2. Thời Tiết Open-Meteo &amp; Phí Ship 3 Cấp
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content" id="apiCenterTabsContent">
+        <!-- TAB 1: TỶ GIÁ NGÂN HÀNG (VCB XML & DONGA JSONP + BẢNG QUY ĐỔI) -->
+        <div class="tab-pane fade show active" id="pane-rate" role="tabpanel" aria-labelledby="tab-rate-btn">
+            <div class="row g-4">
+                <div class="col-lg-8">
+                    <div class="bg-white rounded-4 shadow-sm border p-4 h-100">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                            <div>
+                                <h5 class="fw-bold mb-0"><i class="fa-solid fa-landmark text-primary me-2"></i>Bảng Tỷ Giá Ngân Hàng Trực Tiếp</h5>
+                                <div id="bankRateMeta" class="small text-muted mt-1">Đang tải dữ liệu...</div>
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <div class="btn-group btn-group-sm" role="group" aria-label="Nguồn dữ liệu ngân hàng">
+                                    <button type="button" class="btn btn-primary fw-bold js-bank-src" data-src="VCB">Vietcombank (XML)</button>
+                                    <button type="button" class="btn btn-outline-primary fw-bold js-bank-src" data-src="DONGA">DongA Bank (JSONP)</button>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3 fw-bold" id="btnRefreshBankRates">
+                                    <i class="fa-solid fa-rotate me-1"></i>Làm mới
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                            <input type="search" id="txtSearchCurrency" class="form-control form-control-sm" placeholder="Lọc theo mã hoặc tên ngoại tệ (USD, EUR, JPY...)..." style="max-width:340px;" />
+                            <span class="badge bg-light text-dark border" id="bankFormatBadge">XML</span>
+                        </div>
+
+                        <div tabindex="0" role="region" aria-label="Bảng tỷ giá ngoại tệ" class="api-table-wrap">
+                            <table class="table table-sm table-hover align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Mã</th>
+                                        <th>Tên ngoại tệ</th>
+                                        <th class="text-end">Mua tiền mặt</th>
+                                        <th class="text-end">Mua CK</th>
+                                        <th class="text-end">Bán ra</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="bankRatesBody">
+                                    <tr><td colspan="5" class="text-center text-muted py-4">Đang gọi Web API tỷ giá ngân hàng...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-4">
+                    <div class="bg-white rounded-4 shadow-sm border p-4 h-100">
+                        <h5 class="fw-bold mb-3"><i class="fa-solid fa-money-bill-transfer text-success me-2"></i>Quy Đổi Ngoại Tệ Trực Tiếp</h5>
+                        <div id="rateStatusMeta" class="small text-muted mb-3">Đang kết nối <code>/api/TienIch/TyGia</code>...</div>
+
+                        <div class="row g-2 mb-3 text-center">
+                            <div class="col-4">
+                                <div class="p-2 rounded-3 bg-primary-subtle border border-primary-subtle">
+                                    <div class="small fw-bold text-primary">1 USD</div>
+                                    <div class="fw-extrabold small text-dark" id="valUsdVnd">--</div>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="p-2 rounded-3 bg-info-subtle border border-info-subtle">
+                                    <div class="small fw-bold text-info-emphasis">1 EUR</div>
+                                    <div class="fw-extrabold small text-dark" id="valEurVnd">--</div>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="p-2 rounded-3 bg-warning-subtle border border-warning-subtle">
+                                    <div class="small fw-bold text-warning-emphasis">1 JPY</div>
+                                    <div class="fw-extrabold small text-dark" id="valJpyVnd">--</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="p-3 rounded-3 bg-light border">
+                            <label for="txtConvertVnd" class="form-label small fw-bold">Quy đổi nhanh giá máy VNĐ sang USD</label>
+                            <div class="input-group mb-2">
+                                <input type="number" id="txtConvertVnd" class="form-control" value="38990000" min="0" step="100000" />
+                                <span class="input-group-text fw-bold">₫</span>
+                            </div>
+                            <div class="fw-bold text-primary small" id="lblConvertedUsd">≈ $-- USD</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: THỜI TIẾT OPEN-METEO & ĐỊA GIỚI 3 CẤP + TÍNH PHÍ SHIP -->
+        <div class="tab-pane fade" id="pane-weather" role="tabpanel" aria-labelledby="tab-weather-btn">
+            <div class="row g-4">
+                <div class="col-lg-7">
+                    <div class="bg-white rounded-4 shadow-sm border p-4 h-100">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                            <h5 class="fw-bold mb-0"><i class="fa-solid fa-cloud-sun-rain text-warning me-2"></i>Dự Báo Thời Tiết (Open-Meteo API)</h5>
+                            <div class="d-flex align-items-center gap-2">
+                                <label for="ddlWeatherCity" class="small fw-bold mb-0">Thành phố:</label>
+                                <select id="ddlWeatherCity" class="form-select form-select-sm" style="width:auto;">
+                                    <option value="HCM" selected>TP. Hồ Chí Minh</option>
+                                    <option value="HN">Hà Nội</option>
+                                    <option value="DN">Đà Nẵng</option>
+                                    <option value="CT">Cần Thơ</option>
+                                    <option value="HP">Hải Phòng</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div id="weatherCurrentBox" class="p-3 rounded-4 border bg-light mb-3">
+                            Đang tải dữ liệu thời tiết từ <code>/api/TienIch/ThoiTiet</code>...
+                        </div>
+                        <div id="weatherAdviceBox" class="alert alert-info py-2 px-3 small mb-3 d-none"></div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-6 col-sm-3"><div class="weather-kpi-tile"><div class="small text-muted">Cao nhất</div><div class="weather-kpi-val text-danger" id="wKpiMax">--</div></div></div>
+                            <div class="col-6 col-sm-3"><div class="weather-kpi-tile"><div class="small text-muted">Thấp nhất</div><div class="weather-kpi-val text-primary" id="wKpiMin">--</div></div></div>
+                            <div class="col-6 col-sm-3"><div class="weather-kpi-tile"><div class="small text-muted">Độ ẩm TB</div><div class="weather-kpi-val text-info-emphasis" id="wKpiHum">--</div></div></div>
+                            <div class="col-6 col-sm-3"><div class="weather-kpi-tile"><div class="small text-muted">Gió max</div><div class="weather-kpi-val text-success" id="wKpiWind">--</div></div></div>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-1 mb-2" role="group" aria-label="Lọc trạng thái thời tiết">
+                            <button type="button" class="btn btn-xs btn-primary rounded-pill px-3 js-weather-filter" data-group="all">Tất cả</button>
+                            <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-3 js-weather-filter" data-group="clear">Trời quang</button>
+                            <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-3 js-weather-filter" data-group="clouds">Có mây</button>
+                            <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-3 js-weather-filter" data-group="rain">Có mưa</button>
+                        </div>
+
+                        <div tabindex="0" role="region" aria-label="Bảng dự báo thời tiết theo giờ" class="api-table-wrap" style="max-height:310px;">
+                            <table class="table table-sm table-hover align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Thời gian</th>
+                                        <th>Nhiệt độ</th>
+                                        <th>Độ ẩm</th>
+                                        <th>Áp suất</th>
+                                        <th>Gió (m/s)</th>
+                                        <th>Mô tả</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="weatherHourlyBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Địa giới hành chính 3 cấp & Tính phí ship -->
+                <div class="col-lg-5">
+                    <div class="bg-white rounded-4 shadow-sm border p-4 h-100">
+                        <h5 class="fw-bold mb-2"><i class="fa-solid fa-map-location-dot text-primary me-2"></i>Địa Giới 3 Cấp &amp; Tính Phí Giao Hàng</h5>
+                        <p class="small text-muted mb-3">Kết nối API Địa giới VN (<code>TinhThanh</code> → <code>QuanHuyen</code> → <code>PhuongXa</code>) và <code>/api/TienIch/TinhPhiShip</code>.</p>
+
+                        <div class="mb-2">
+                            <label for="ddlApiTinh" class="form-label small fw-bold">1. Tỉnh / Thành phố</label>
+                            <select id="ddlApiTinh" class="form-select form-select-sm"></select>
+                        </div>
+                        <div class="mb-2">
+                            <label for="ddlApiQuan" class="form-label small fw-bold">2. Quận / Huyện</label>
+                            <select id="ddlApiQuan" class="form-select form-select-sm"></select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="ddlApiPhuong" class="form-label small fw-bold">3. Phường / Xã</label>
+                            <select id="ddlApiPhuong" class="form-select form-select-sm"></select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="txtShipOrderTotal" class="form-label small fw-bold">Giá trị đơn hàng thử nghiệm (VNĐ)</label>
+                            <input type="number" id="txtShipOrderTotal" class="form-control form-control-sm" value="3500000" min="0" step="500000" />
+                        </div>
+                        <button type="button" id="btnCalcApiShip" class="btn btn-primary btn-sm w-100 rounded-pill fw-bold mb-3">
+                            <i class="fa-solid fa-truck-fast me-1"></i>Tính phí ship &amp; Thời gian dự kiến
+                        </button>
+                        <div id="shipCalcResult" class="p-3 rounded-4 bg-light border small">
+                            Chọn địa chỉ và bấm nút để xem kết quả từ Web API.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: RESTFUL WEB API SẢN PHẨM CRUD + THỐNG KÊ NHANH -->
+        <div class="tab-pane fade" id="pane-crud" role="tabpanel" aria-labelledby="tab-crud-btn">
+            <div class="row g-2 mb-3" id="apiStatsStrip">
+                <div class="col-6 col-md-3"><div class="bg-white rounded-3 border p-2 px-3 shadow-sm"><small class="text-muted d-block">Sản phẩm đang bán</small><strong class="fs-5 text-primary" id="statTongSp">--</strong></div></div>
+                <div class="col-6 col-md-3"><div class="bg-white rounded-3 border p-2 px-3 shadow-sm"><small class="text-muted d-block">Tổng tồn kho</small><strong class="fs-5 text-success" id="statTongTon">--</strong></div></div>
+                <div class="col-6 col-md-3"><div class="bg-white rounded-3 border p-2 px-3 shadow-sm"><small class="text-muted d-block">Tổng đã bán</small><strong class="fs-5 text-danger" id="statTongBan">--</strong></div></div>
+                <div class="col-6 col-md-3"><div class="bg-white rounded-3 border p-2 px-3 shadow-sm"><small class="text-muted d-block">Giá bán trung bình</small><strong class="fs-5 text-dark" id="statGiaTb">--</strong></div></div>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-lg-7">
+                    <div class="bg-white rounded-4 shadow-sm border p-4">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                            <h5 class="fw-bold mb-0"><i class="fa-solid fa-database text-primary me-2"></i>Dữ Liệu Từ <code>GET /api/SanPham</code></h5>
+                            <div class="d-flex gap-2">
+                                <input type="search" id="txtApiSearchSp" class="form-control form-control-sm" placeholder="Lọc nhanh tên/SKU..." style="width:180px;" />
+                                <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold" id="btnRefreshApiProducts">
+                                    <i class="fa-solid fa-rotate me-1"></i>Tải lại
+                                </button>
+                            </div>
+                        </div>
+
+                        <div tabindex="0" role="region" aria-label="Bảng sản phẩm RESTful API" class="api-table-wrap">
+                            <table class="table table-sm table-hover align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Tên sản phẩm</th>
+                                        <th>Hãng / Loại</th>
+                                        <th class="text-end">Giá bán</th>
+                                        <th class="text-center">Tồn</th>
+                                        <th class="text-end">Thao tác API</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="apiProductsBody">
+                                    <tr><td colspan="6" class="text-center text-muted py-4">Đang gọi GET /api/SanPham...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-5">
+                    <div class="bg-white rounded-4 shadow-sm border p-4 mb-4">
+                        <h5 class="fw-bold mb-3" id="apiCrudFormHeading">
+                            <i class="fa-solid fa-flask text-success me-2"></i>Thử Nghiệm <code>POST</code> / <code>PUT</code> / <code>DELETE</code>
+                        </h5>
+                        <form id="frmApiProduct" aria-labelledby="apiCrudFormHeading">
+                            <input type="hidden" id="apiMaSP" value="" />
+                            <div class="row g-2">
+                                <div class="col-8">
+                                    <label for="apiTenSP" class="form-label small fw-bold">Tên sản phẩm <span class="text-danger">*</span></label>
+                                    <input type="text" id="apiTenSP" class="form-control form-control-sm" placeholder="VD: iPhone 18 Air Test API" required />
+                                </div>
+                                <div class="col-4">
+                                    <label for="apiMaSKU" class="form-label small fw-bold">Mã SKU</label>
+                                    <input type="text" id="apiMaSKU" class="form-control form-control-sm" placeholder="Tự tạo nếu trống" />
+                                </div>
+                                <div class="col-6">
+                                    <label for="apiMaLoai" class="form-label small fw-bold">Loại sản phẩm</label>
+                                    <select id="apiMaLoai" class="form-select form-select-sm"></select>
+                                </div>
+                                <div class="col-6">
+                                    <label for="apiMaTH" class="form-label small fw-bold">Thương hiệu</label>
+                                    <select id="apiMaTH" class="form-select form-select-sm"></select>
+                                </div>
+                                <div class="col-6">
+                                    <label for="apiGiaBan" class="form-label small fw-bold">Giá bán (VNĐ) <span class="text-danger">*</span></label>
+                                    <input type="number" id="apiGiaBan" class="form-control form-control-sm" value="19990000" min="1000" required />
+                                </div>
+                                <div class="col-6">
+                                    <label for="apiSoLuongTon" class="form-label small fw-bold">Số lượng tồn</label>
+                                    <input type="number" id="apiSoLuongTon" class="form-control form-control-sm" value="25" min="0" />
+                                </div>
+                                <div class="col-6">
+                                    <label for="apiRAM" class="form-label small fw-bold">RAM</label>
+                                    <input type="text" id="apiRAM" class="form-control form-control-sm" value="12 GB" />
+                                </div>
+                                <div class="col-6">
+                                    <label for="apiROM" class="form-label small fw-bold">Bộ nhớ</label>
+                                    <input type="text" id="apiROM" class="form-control form-control-sm" value="256 GB" />
+                                </div>
+                            </div>
+                            <div class="d-flex flex-wrap gap-2 mt-3">
+                                <button type="button" class="btn btn-success btn-sm rounded-pill px-3 fw-bold" id="btnApiPost">
+                                    <i class="fa-solid fa-plus me-1"></i>POST Thêm mới
+                                </button>
+                                <button type="button" class="btn btn-warning btn-sm rounded-pill px-3 fw-bold" id="btnApiPut" disabled>
+                                    <i class="fa-solid fa-pen me-1"></i>PUT Cập nhật #<span id="lblEditId"></span>
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" id="btnApiReset">Làm mới</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="bg-white rounded-4 shadow-sm border p-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
+                            <span class="small fw-bold"><i class="fa-solid fa-terminal text-primary me-1"></i>JSON Phản hồi trực tiếp</span>
+                            <div class="d-flex align-items-center gap-1">
+                                <span id="apiLatencyBadge" class="badge bg-light text-dark border">-- ms</span>
+                                <span id="apiConsoleBadge" class="badge bg-secondary">Sẵn sàng</span>
+                                <button type="button" id="btnCopyJsonConsole" class="btn btn-xs btn-outline-secondary rounded-pill px-2">Chép</button>
+                            </div>
+                        </div>
+                        <pre id="apiJsonConsole" class="json-console mb-0">{ "status": "Chờ lệnh gọi Web API..." }</pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section scripts {
+    <script>
+        $(function () {
+            function formatVnd(n) {
+                return Math.round(Number(n) || 0).toLocaleString('vi-VN') + ' ₫';
+            }
+
+            function escapeHtml(str) {
+                return String(str || '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;');
+            }
+
+            // =================================================================
+            // TAB 1: TỶ GIÁ VCB XML & DONGA JSONP + QUY ĐỔI
+            // =================================================================
+            let currentUsdRate = 25450;
+            let activeBankSource = 'VCB';
+            let cachedBankRates = [];
+
+            function updateUsdConversion() {
+                const vnd = parseFloat($('#txtConvertVnd').val()) || 0;
+                const usd = currentUsdRate > 0 ? (vnd / currentUsdRate) : 0;
+                $('#lblConvertedUsd').text('≈ $' + usd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' USD (1 USD = ' + formatVnd(currentUsdRate) + ')');
+            }
+
+            function loadExchangeRate() {
+                fetch('/api/TienIch/TyGia')
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) {
+                        currentUsdRate = Number(res.usdToVnd) || 25450;
+                        $('#valUsdVnd').text(formatVnd(res.usdToVnd));
+                        $('#valEurVnd').text(formatVnd(res.eurToVnd));
+                        $('#valJpyVnd').text(formatVnd(res.jpyToVnd));
+                        $('#rateStatusMeta').html('<i class="fa-solid fa-circle-check text-success me-1"></i>' + escapeHtml(res.trangThai));
+                        updateUsdConversion();
+                    });
+            }
+
+            function renderBankRatesTable(items) {
+                const kw = ($('#txtSearchCurrency').val() || '').trim().toLowerCase();
+                const filtered = kw ? items.filter(function (x) {
+                    return (x.maNgoaiTe || '').toLowerCase().indexOf(kw) >= 0 || (x.tenNgoaiTe || '').toLowerCase().indexOf(kw) >= 0;
+                }) : items;
+
+                if (filtered.length === 0) {
+                    $('#bankRatesBody').html('<tr><td colspan="5" class="text-center text-muted py-3">Không có ngoại tệ khớp từ khóa.</td></tr>');
+                    return;
+                }
+
+                $('#bankRatesBody').html(filtered.map(function (x) {
+                    return '<tr>' +
+                        '<td><span class="badge bg-primary-subtle text-primary fw-bold">' + escapeHtml(x.maNgoaiTe) + '</span></td>' +
+                        '<td class="small fw-semibold">' + escapeHtml(x.tenNgoaiTe) + '</td>' +
+                        '<td class="text-end small" style="font-variant-numeric:tabular-nums;">' + escapeHtml(x.muaTienMat) + '</td>' +
+                        '<td class="text-end small" style="font-variant-numeric:tabular-nums;">' + escapeHtml(x.muaChuyenKhoan) + '</td>' +
+                        '<td class="text-end fw-bold text-danger small" style="font-variant-numeric:tabular-nums;">' + escapeHtml(x.banRa) + '</td>' +
+                    '</tr>';
+                }).join(''));
+            }
+
+            function loadBankRates(nguon, lamMoi) {
+                activeBankSource = nguon || activeBankSource;
+                $('#bankRateMeta').text('Đang gọi /api/TienIch/TyGiaNganHang?nguon=' + activeBankSource + ' ...');
+                fetch('/api/TienIch/TyGiaNganHang?nguon=' + encodeURIComponent(activeBankSource) + '&lamMoi=' + (lamMoi ? 'true' : 'false'))
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) {
+                        cachedBankRates = (res && res.items) || [];
+                        $('#bankFormatBadge').text(res.dinhDang || 'XML');
+                        $('#bankRateMeta').html('<i class="fa-solid fa-circle-check text-success me-1"></i>' + escapeHtml(res.trangThai) + ' • Cập nhật: ' + escapeHtml(res.capNhatLuc));
+                        renderBankRatesTable(cachedBankRates);
+                    });
+            }
+
+            $('#txtConvertVnd').on('input', updateUsdConversion);
+            $('#txtSearchCurrency').on('input', function () { renderBankRatesTable(cachedBankRates); });
+            $('.js-bank-src').on('click', function () {
+                $('.js-bank-src').removeClass('btn-primary').addClass('btn-outline-primary');
+                $(this).removeClass('btn-outline-primary').addClass('btn-primary');
+                loadBankRates($(this).data('src'), false);
+            });
+            $('#btnRefreshBankRates').on('click', function () { loadBankRates(activeBankSource, true); });
+
+            // =================================================================
+            // TAB 2: THỜI TIẾT OPEN-METEO & ĐỊA GIỚI 3 CẤP + PHÍ SHIP
+            // =================================================================
+            let cachedHourlyWeather = [];
+            let activeWeatherFilter = 'all';
+
+            function renderWeatherRows() {
+                const list = activeWeatherFilter === 'all'
+                    ? cachedHourlyWeather
+                    : cachedHourlyWeather.filter(function (g) { return g.nhomLoc === activeWeatherFilter; });
+                if (!list.length) {
+                    $('#weatherHourlyBody').html('<tr><td colspan="6" class="text-center text-muted py-3">Không có khung giờ thuộc nhóm thời tiết này.</td></tr>');
+                    return;
+                }
+                $('#weatherHourlyBody').html(list.slice(0, 14).map(function (g) {
+                    return '<tr>' +
+                        '<td class="small fw-semibold">' + escapeHtml(g.dtTxt) + '</td>' +
+                        '<td class="fw-bold text-primary">' + g.tempC + '°C</td>' +
+                        '<td>' + g.humidity + '%</td>' +
+                        '<td>' + g.pressure + ' hPa</td>' +
+                        '<td>' + g.windSpeed + '</td>' +
+                        '<td class="small"><i class="' + escapeHtml(g.iconClass) + ' me-1"></i>' + escapeHtml(g.weatherDescription) + '</td>' +
+                    '</tr>';
+                }).join(''));
+            }
+
+            function loadWeather(city) {
+                fetch('/api/TienIch/ThoiTiet?thanhPho=' + encodeURIComponent(city))
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) {
+                        if (!res || !res.hienTai) return;
+                        const h = res.hienTai;
+                        const t = res.tomTat || {};
+                        $('#weatherCurrentBox').html(
+                            '<div class="d-flex align-items-center gap-3">' +
+                                '<i class="' + escapeHtml(h.iconClass) + ' fs-2"></i>' +
+                                '<div>' +
+                                    '<div class="fw-bold">' + escapeHtml(res.thanhPho) + ': <span class="text-primary">' + h.tempC + '°C</span> (' + escapeHtml(h.weatherDescription) + ')</div>' +
+                                    '<div class="small text-muted">Độ ẩm: ' + h.humidity + '% • Gió: ' + h.windSpeed + ' m/s • ' + escapeHtml(res.trangThai) + '</div>' +
+                                '</div>' +
+                            '</div>'
+                        );
+                        $('#wKpiMax').text((t.nhietDoCaoNhat != null ? t.nhietDoCaoNhat : h.tempC) + '°C');
+                        $('#wKpiMin').text((t.nhietDoThapNhat != null ? t.nhietDoThapNhat : h.tempC) + '°C');
+                        $('#wKpiHum').text((t.doAmTrungBinh != null ? t.doAmTrungBinh : h.humidity) + '%');
+                        $('#wKpiWind').text((t.gioLonNhat != null ? t.gioLonNhat : h.windSpeed) + ' m/s');
+
+                        $('#weatherAdviceBox')
+                            .removeClass('d-none alert-info alert-warning')
+                            .addClass(res.isRainy ? 'alert-warning' : 'alert-info')
+                            .html('<i class="fa-solid fa-truck-fast me-2"></i>' + escapeHtml(res.loiKhuyenGiaoHang));
+
+                        cachedHourlyWeather = res.duBaoGio || [];
+                        renderWeatherRows();
+                    });
+            }
+
+            $('#ddlWeatherCity').on('change', function () { loadWeather($(this).val()); });
+            $('.js-weather-filter').on('click', function () {
+                $('.js-weather-filter').removeClass('btn-primary').addClass('btn-outline-secondary');
+                $(this).removeClass('btn-outline-secondary').addClass('btn-primary');
+                activeWeatherFilter = $(this).data('group') || 'all';
+                renderWeatherRows();
+            });
+
+            function loadPhuongByQuan(idQuan) {
+                fetch('/api/TienIch/PhuongXa/' + encodeURIComponent(idQuan))
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) {
+                        $('#ddlApiPhuong').html(((res && res.data) || []).map(function (x) {
+                            return '<option value="' + escapeHtml(x.id) + '">' + escapeHtml(x.full_name || x.name) + '</option>';
+                        }).join(''));
+                    });
+            }
+
+            function loadQuanByTinh(idTinh) {
+                fetch('/api/TienIch/QuanHuyen/' + encodeURIComponent(idTinh))
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) {
+                        const list = (res && res.data) || [];
+                        $('#ddlApiQuan').html(list.map(function (x) {
+                            return '<option value="' + escapeHtml(x.id) + '">' + escapeHtml(x.full_name || x.name) + '</option>';
+                        }).join(''));
+                        if (list.length > 0) loadPhuongByQuan(list[0].id);
+                    });
+            }
+
+            function loadApiTinhThanh() {
+                fetch('/api/TienIch/TinhThanh')
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) {
+                        const list = (res && res.data) || [];
+                        $('#ddlApiTinh').html(list.map(function (x) {
+                            return '<option value="' + escapeHtml(x.id) + '">' + escapeHtml(x.full_name || x.name) + '</option>';
+                        }).join(''));
+                        if (list.length > 0) loadQuanByTinh(list[0].id);
+                    });
+            }
+
+            function calculateShippingApi() {
+                const tinh = $('#ddlApiTinh option:selected').text() || '';
+                const quan = $('#ddlApiQuan option:selected').text() || '';
+                const tong = parseFloat($('#txtShipOrderTotal').val()) || 0;
+                fetch('/api/TienIch/TinhPhiShip?tinhThanh=' + encodeURIComponent(tinh) + '&quanHuyen=' + encodeURIComponent(quan) + '&tongTien=' + encodeURIComponent(tong))
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) {
+                        if (!res) return;
+                        $('#shipCalcResult').html(
+                            '<div class="fw-bold text-primary mb-1"><i class="fa-solid fa-route me-1"></i>' + escapeHtml(res.khuVuc) + '</div>' +
+                            '<div>Phí vận chuyển: <strong class="' + (res.mienPhiVanChuyen ? 'text-success' : 'text-danger') + '">' + (res.mienPhiVanChuyen ? 'MIỄN PHÍ (0₫)' : formatVnd(res.phiVanChuyen)) + '</strong></div>' +
+                            '<div>Thời gian dự kiến: <strong>' + escapeHtml(res.duKienGiao) + '</strong></div>' +
+                            '<div class="text-muted mt-1" style="font-size:0.75rem;">Áp dụng cho ' + escapeHtml(res.quanHuyen) + ', ' + escapeHtml(res.tinhThanh) + '</div>'
+                        );
+                    });
+            }
+
+            $('#ddlApiTinh').on('change', function () { loadQuanByTinh($(this).val()); });
+            $('#ddlApiQuan').on('change', function () { loadPhuongByQuan($(this).val()); });
+            $('#btnCalcApiShip').on('click', calculateShippingApi);
+
+            // =================================================================
+            // TAB 3: RESTFUL CRUD & QUICK STATS
+            // =================================================================
+            let cachedApiProducts = [];
+
+            function writeConsole(badgeText, badgeClass, obj, ms) {
+                $('#apiConsoleBadge').attr('class', 'badge ' + badgeClass).text(badgeText);
+                if (ms != null) $('#apiLatencyBadge').text(Math.round(ms) + ' ms');
+                $('#apiJsonConsole').text(JSON.stringify(obj, null, 2));
+            }
+
+            function loadApiQuickStats() {
+                fetch('/api/SanPham/ThongKeNhanh')
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) {
+                        if (!res) return;
+                        $('#statTongSp').text(res.tongSanPham || 0);
+                        $('#statTongTon').text(res.tongTonKho || 0);
+                        $('#statTongBan').text(res.tongDaBan || 0);
+                        $('#statGiaTb').text(formatVnd(res.giaTrungBinh || 0));
+                    });
+            }
+
+            function renderApiProductsTable(items) {
+                if (!items || items.length === 0) {
+                    $('#apiProductsBody').html('<tr><td colspan="6" class="text-center text-muted py-3">Không có dữ liệu phù hợp.</td></tr>');
+                    return;
+                }
+                let rows = '';
+                items.slice(0, 25).forEach(function (p) {
+                    rows += '<tr>' +
+                        '<td class="fw-bold">' + p.MaSP + '</td>' +
+                        '<td><div class="fw-bold small">' + escapeHtml(p.TenSP) + '</div><small class="text-muted">' + escapeHtml(p.MaSKU) + ' • ' + escapeHtml(p.RAM) + '/' + escapeHtml(p.BoNhoTrong) + '</small></td>' +
+                        '<td class="small">' + escapeHtml(p.TenTH) + '<br/><span class="text-muted">' + escapeHtml(p.TenLoai) + '</span></td>' +
+                        '<td class="text-end fw-bold text-danger small">' + formatVnd(p.GiaBan) + '</td>' +
+                        '<td class="text-center">' + p.SoLuongTon + '</td>' +
+                        '<td class="text-end text-nowrap">' +
+                            '<button type="button" class="btn btn-xs btn-outline-primary rounded-pill me-1 btn-api-pick" data-id="' + p.MaSP + '">Sửa</button>' +
+                            '<button type="button" class="btn btn-xs btn-outline-danger rounded-pill btn-api-del" data-id="' + p.MaSP + '">Xóa</button>' +
+                        '</td>' +
+                        '</tr>';
+                });
+                $('#apiProductsBody').html(rows);
+            }
+
+            function loadApiMetadata() {
+                fetch('/api/SanPham/Metadata')
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) {
+                        if (!res) return;
+                        $('#apiMaLoai').html((res.loais || []).map(function (l) {
+                            return '<option value="' + l.maLoai + '">' + escapeHtml(l.tenLoai) + '</option>';
+                        }).join(''));
+                        $('#apiMaTH').html((res.thuongHieus || []).map(function (t) {
+                            return '<option value="' + t.maTH + '">' + escapeHtml(t.tenTH) + '</option>';
+                        }).join(''));
+                    });
+            }
+
+            function loadApiProducts() {
+                const t0 = performance.now();
+                fetch('/api/SanPham')
+                    .then(function (r) { return r.json(); })
+                    .then(function (list) {
+                        cachedApiProducts = Array.isArray(list) ? list : [];
+                        const kw = ($('#txtApiSearchSp').val() || '').trim().toLowerCase();
+                        const filtered = kw
+                            ? cachedApiProducts.filter(function (p) {
+                                return (p.TenSP || '').toLowerCase().indexOf(kw) >= 0 || (p.MaSKU || '').toLowerCase().indexOf(kw) >= 0;
+                            })
+                            : cachedApiProducts;
+                        renderApiProductsTable(filtered);
+                        writeConsole('GET 200 OK (' + cachedApiProducts.length + ' SP)', 'bg-primary', cachedApiProducts.slice(0, 3), performance.now() - t0);
+                    });
+            }
+
+            function readFormPayload() {
+                return {
+                    TenSP: $('#apiTenSP').val(),
+                    MaSKU: $('#apiMaSKU').val(),
+                    MaLoai: parseInt($('#apiMaLoai').val(), 10) || 1,
+                    MaTH: parseInt($('#apiMaTH').val(), 10) || 1,
+                    GiaBan: parseFloat($('#apiGiaBan').val()) || 0,
+                    GiaGoc: parseFloat($('#apiGiaBan').val()) || 0,
+                    SoLuongTon: parseInt($('#apiSoLuongTon').val(), 10) || 0,
+                    RAM: $('#apiRAM').val(),
+                    BoNhoTrong: $('#apiROM').val()
+                };
+            }
+
+            function resetApiForm() {
+                $('#apiMaSP').val('');
+                $('#apiTenSP').val('');
+                $('#apiMaSKU').val('');
+                $('#apiGiaBan').val('19990000');
+                $('#apiSoLuongTon').val('25');
+                $('#btnApiPut').prop('disabled', true);
+                $('#lblEditId').text('');
+            }
+
+            $('#txtApiSearchSp').on('input', function () {
+                const kw = ($(this).val() || '').trim().toLowerCase();
+                renderApiProductsTable(kw
+                    ? cachedApiProducts.filter(function (p) { return (p.TenSP || '').toLowerCase().indexOf(kw) >= 0 || (p.MaSKU || '').toLowerCase().indexOf(kw) >= 0; })
+                    : cachedApiProducts);
+            });
+
+            $('#btnRefreshApiProducts').on('click', function () { loadApiProducts(); loadApiQuickStats(); });
+            $('#btnApiReset').on('click', resetApiForm);
+            $('#btnCopyJsonConsole').on('click', function () {
+                if (navigator.clipboard) navigator.clipboard.writeText($('#apiJsonConsole').text());
+                if (window.PhoneStoreToast) window.PhoneStoreToast.show({ title: 'Đã sao chép JSON', message: 'Nội dung phản hồi API đã được lưu vào clipboard.' });
+            });
+
+            $(document).on('click', '.btn-api-pick', function () {
+                const id = parseInt($(this).data('id'), 10);
+                const t0 = performance.now();
+                fetch('/api/SanPham/' + id)
+                    .then(function (r) { return r.json(); })
+                    .then(function (p) {
+                        if (!p || !p.MaSP) return;
+                        $('#apiMaSP').val(p.MaSP);
+                        $('#apiTenSP').val(p.TenSP);
+                        $('#apiMaSKU').val(p.MaSKU);
+                        $('#apiMaLoai').val(p.MaLoai);
+                        $('#apiMaTH').val(p.MaTH);
+                        $('#apiGiaBan').val(p.GiaBan);
+                        $('#apiSoLuongTon').val(p.SoLuongTon);
+                        $('#apiRAM').val(p.RAM);
+                        $('#apiROM').val(p.BoNhoTrong);
+                        $('#btnApiPut').prop('disabled', false);
+                        $('#lblEditId').text(p.MaSP);
+                        writeConsole('GET /api/SanPham/' + p.MaSP, 'bg-info text-dark', p, performance.now() - t0);
+                    });
+            });
+
+            $('#btnApiPost').on('click', function () {
+                const t0 = performance.now();
+                fetch('/api/SanPham', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(readFormPayload())
+                })
+                    .then(function (r) { return r.json().then(function (j) { return { status: r.status, json: j }; }); })
+                    .then(function (res) {
+                        writeConsole('POST -> HTTP ' + res.status, res.json.success ? 'bg-success' : 'bg-danger', res.json, performance.now() - t0);
+                        if (res.json.success) { resetApiForm(); loadApiProducts(); loadApiQuickStats(); }
+                    });
+            });
+
+            $('#btnApiPut').on('click', function () {
+                const id = $('#apiMaSP').val();
+                if (!id) return;
+                const t0 = performance.now();
+                fetch('/api/SanPham/' + encodeURIComponent(id), {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(readFormPayload())
+                })
+                    .then(function (r) { return r.json().then(function (j) { return { status: r.status, json: j }; }); })
+                    .then(function (res) {
+                        writeConsole('PUT -> HTTP ' + res.status, res.json.success ? 'bg-warning text-dark' : 'bg-danger', res.json, performance.now() - t0);
+                        if (res.json.success) { loadApiProducts(); loadApiQuickStats(); }
+                    });
+            });
+
+            $(document).on('click', '.btn-api-del', function () {
+                const id = $(this).data('id');
+                if (!confirm('Xác nhận gọi DELETE /api/SanPham/' + id + ' ?')) return;
+                const t0 = performance.now();
+                fetch('/api/SanPham/' + encodeURIComponent(id), { method: 'DELETE' })
+                    .then(function (r) { return r.json().then(function (j) { return { status: r.status, json: j }; }); })
+                    .then(function (res) {
+                        writeConsole('DELETE -> HTTP ' + res.status, res.json.success ? 'bg-success' : 'bg-danger', res.json, performance.now() - t0);
+                        if (res.json.success) { resetApiForm(); loadApiProducts(); loadApiQuickStats(); }
+                    });
+            });
+
+            // Initialize 3 Web API modules
+            loadExchangeRate();
+            loadBankRates('VCB', false);
+            loadWeather('HCM');
+            loadApiTinhThanh();
+            loadApiMetadata();
+            loadApiProducts();
+            loadApiQuickStats();
+        });
+    </script>
+}

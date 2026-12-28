@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="3.0" xmlns:edmx="http://schemas.microsoft.com/ado/2009/11/edmx">
+ <!-- EF Designer content (DO NOT EDIT MANUALLY BELOW HERE) -->
+  <edmx:Designer xmlns="http://schemas.microsoft.com/ado/2009/11/edmx">
+    <!-- Diagram content (shape and connector positions) -->
+    <edmx:Diagrams>
+      <Diagram DiagramId="1549b4dcd4064c2eabd75908a864ead7" Name="Diagram1" ZoomLevel="67">
+        <EntityTypeShape EntityType="QL_CuaHangDienThoaiModel.ChiTietDonHang" Width="1.5" PointX="5.25" PointY="5" IsExpanded="true" />
+        <EntityTypeShape EntityType="QL_CuaHangDienThoaiModel.DanhGia" Width="1.5" PointX="8.25" PointY="4.875" IsExpanded="true" />
+        <EntityTypeShape EntityType="QL_CuaHangDienThoaiModel.DonHang" Width="1.5" PointX="3" PointY="16.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="QL_CuaHangDienThoaiModel.HinhAnhSanPham" Width="1.5" PointX="5.25" PointY="12.875" IsExpanded="true" />
+        <EntityTypeShape EntityType="QL_CuaHangDienThoaiModel.KhachHang" Width="1.5" PointX="0.75" PointY="13" IsExpanded="true" />
+        <EntityTypeShape EntityType="QL_CuaHangDienThoaiModel.KhuyenMai" Width="1.5" PointX="0.75" PointY="18.25" IsExpanded="true" />
+        <EntityTypeShape EntityType="QL_CuaHangDienThoaiModel.LichSuChatAI" Width="1.5" PointX="3" PointY="11.875" IsExpanded="true" />
+        <EntityTypeShape EntityType="QL_CuaHangDienThoaiModel.LoaiSanPham" Width="1.5" PointX="0.75" PointY="0.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="QL_CuaHangDienThoaiModel.NhanVien" Width="1.5" PointX="0.75" PointY="22.625" IsExpanded="true" />
+        <EntityTypeShape EntityType="QL_CuaHangDienThoaiModel.PhanHoiGopY" Width="1.5" PointX="3" PointY="30.25" IsExpanded="true" />
+        <EntityTypeShape EntityType="QL_CuaHangDienThoaiModel.PhanQuyen" Width="1.5" PointX="1.5" PointY="27.625" IsExpanded="true" />
+        <EntityTypeShape EntityType="QL_CuaHangDienThoaiModel.SanPham" Width="1.5" PointX="3" PointY="1.625" IsExpanded="true" />
+        <EntityTypeShape EntityType="QL_CuaHangDienThoaiModel.ThuongHieu" Width="1.5" PointX="0.75" PointY="5" IsExpanded="true" />
+        <EntityTypeShape EntityType="QL_CuaHangDienThoaiModel.v_ThongKeDoanhThuTheoLoai" Width="1.5" PointX="5.75" PointY="1" IsExpanded="true" />
+        <AssociationConnector Association="QL_CuaHangDienThoaiModel.FK_ChiTietDonHang_DonHang" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CuaHangDienThoaiModel.FK_ChiTietDonHang_SanPham" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CuaHangDienThoaiModel.FK_DanhGia_KhachHang" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CuaHangDienThoaiModel.FK_DanhGia_SanPham" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CuaHangDienThoaiModel.FK_DonHang_KhachHang" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CuaHangDienThoaiModel.FK_DonHang_KhuyenMai" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CuaHangDienThoaiModel.FK_DonHang_NhanVien" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CuaHangDienThoaiModel.FK_HinhAnhSanPham_SanPham" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CuaHangDienThoaiModel.FK_LichSuChatAI_KhachHang" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CuaHangDienThoaiModel.FK_PhanHoiGopY_KhachHang" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CuaHangDienThoaiModel.FK_LoaiSanPham_Cha" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CuaHangDienThoaiModel.FK_SanPham_LoaiSanPham" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CuaHangDienThoaiModel.FK_NhanVien_PhanQuyen" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CuaHangDienThoaiModel.FK_SanPham_ThuongHieu" ManuallyRouted="false" />
+      </Diagram>
+    </edmx:Diagrams>
+  </edmx:Designer>
+</edmx:Edmx>

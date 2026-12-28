@@ -1,0 +1,880 @@
+@{
+    ViewBag.Title = "Xác Thực Mã OTP Bảo Mật - PhoneStore Pro";
+    string otpFlow = ViewBag.OtpFlow as string ?? "DangKy";
+    string maskedEmail = ViewBag.OtpMaskedEmail as string ?? (ViewBag.OtpEmail as string ?? "");
+    int initialCooldown = ViewBag.CooldownSeconds != null ? (int)ViewBag.CooldownSeconds : 0;
+    string backUrl = ViewBag.BackUrl as string ?? Url.Action(otpFlow == "QuenMatKhau" ? "QuenMatKhau" : "DangKy", "TaiKhoan");
+    string resendUrl = Url.Action("GuiLaiOtp", "TaiKhoan");
+    string verifyAjaxUrl = Url.Action("XacThucOtpAjax", "TaiKhoan");
+    bool isForgot = string.Equals(otpFlow, "QuenMatKhau", StringComparison.OrdinalIgnoreCase);
+}
+
+<style>
+    .otp-glass-stage {
+        --otp-rgb: 37, 99, 235;
+        --tile-size: 52px;
+        --tile-pitch: 60px;
+        position: relative;
+        min-height: clamp(500px, 72dvh, 660px);
+        border-radius: 28px;
+        background:
+            radial-gradient(65% 55% at 50% 42%, rgba(var(--otp-rgb), 0.14) 0%, transparent 72%),
+            radial-gradient(60% 50% at 85% 15%, rgba(56, 189, 248, 0.16) 0%, transparent 62%),
+            linear-gradient(155deg, #eef4ff 0%, #f8fbff 52%, #e6f2ff 100%);
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: clamp(1.5rem, 4vw, 2.8rem) 1rem;
+        box-shadow: 0 20px 54px rgba(15, 23, 42, 0.08);
+        border: 1px solid rgba(37, 99, 235, 0.16);
+        transition: background 0.55s ease, border-color 0.45s ease;
+    }
+
+    .otp-glass-stage.is-verified {
+        --otp-rgb: 16, 185, 129;
+        border-color: rgba(16, 185, 129, 0.28);
+    }
+
+    .otp-glass-stage.is-error {
+        --otp-rgb: 225, 29, 72;
+        border-color: rgba(225, 29, 72, 0.28);
+    }
+
+    /* Flowing Specular Sapphire / Cyan Silk Ribbons SVG Layer */
+    .otp-silk-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 0;
+        opacity: 0.92;
+    }
+
+    .otp-silk-path {
+        fill: none;
+        stroke-linecap: round;
+        stroke: rgba(var(--otp-rgb), 0.16);
+        transition: stroke 0.55s ease;
+        animation: otpSilkDrift 14s ease-in-out infinite alternate;
+    }
+
+    .otp-silk-path.p2 {
+        stroke: rgba(56, 189, 248, 0.22);
+        animation-duration: 18s;
+        animation-direction: alternate-reverse;
+    }
+
+    .otp-silk-path.p3 {
+        stroke: rgba(37, 99, 235, 0.10);
+        animation-duration: 16s;
+    }
+
+    .otp-glass-stage.is-verified .otp-silk-path.p2,
+    .otp-glass-stage.is-verified .otp-silk-path.p3 {
+        stroke: rgba(16, 185, 129, 0.22);
+    }
+
+    .otp-glass-stage.is-error .otp-silk-path.p2,
+    .otp-glass-stage.is-error .otp-silk-path.p3 {
+        stroke: rgba(225, 29, 72, 0.16);
+    }
+
+    @@keyframes otpSilkDrift {
+        0% { transform: translate3d(-12px, 6px, 0) scale(1); }
+        100% { transform: translate3d(14px, -10px, 0) scale(1.03); }
+    }
+
+    /* Frosted Light Sapphire Glass Card */
+    .otp-glass-card {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        max-width: 485px;
+        border-radius: 26px;
+        padding: clamp(1.6rem, 4vw, 2.3rem) clamp(1.25rem, 4vw, 2.2rem);
+        background: linear-gradient(155deg, rgba(255, 255, 255, 0.90) 0%, rgba(248, 251, 255, 0.84) 100%);
+        backdrop-filter: blur(24px) saturate(180%);
+        -webkit-backdrop-filter: blur(24px) saturate(180%);
+        border: 1.5px solid rgba(var(--otp-rgb), 0.28);
+        box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.95),
+            0 24px 60px rgba(15, 23, 42, 0.10),
+            0 0 36px rgba(var(--otp-rgb), 0.10);
+        color: #0f172a;
+        text-align: center;
+        transition: border-color 0.45s ease, box-shadow 0.45s ease;
+    }
+
+    /* Top Icon Orb */
+    .otp-icon-orb {
+        width: 58px;
+        height: 58px;
+        margin: 0 auto 0.9rem;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(circle at 30% 30%, rgba(var(--otp-rgb), 0.18), rgba(255, 255, 255, 0.94));
+        border: 1.5px solid rgba(var(--otp-rgb), 0.36);
+        color: rgb(var(--otp-rgb));
+        font-size: 1.35rem;
+        box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.9),
+            0 10px 24px rgba(var(--otp-rgb), 0.16);
+        position: relative;
+        transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .otp-icon-orb .icon-verified {
+        display: none;
+    }
+
+    .otp-glass-stage.is-verified .otp-icon-orb .icon-idle {
+        display: none;
+    }
+
+    .otp-glass-stage.is-verified .otp-icon-orb .icon-verified {
+        display: inline-block;
+        animation: otpPopSpring 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @@keyframes otpPopSpring {
+        0% { transform: scale(0.4) rotate(-18deg); opacity: 0; }
+        100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    .otp-step-pill {
+        font-size: 0.74rem;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .otp-step-pill.is-done {
+        background: rgba(16, 185, 129, 0.12);
+        color: #047857;
+        border: 1px solid rgba(16, 185, 129, 0.28);
+    }
+
+    .otp-step-pill.is-current {
+        background: rgba(var(--otp-rgb), 0.14);
+        color: rgb(var(--otp-rgb));
+        border: 1px solid rgba(var(--otp-rgb), 0.34);
+    }
+
+    .otp-step-pill.is-todo {
+        background: rgba(148, 163, 184, 0.12);
+        color: #64748b;
+        border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+
+    .otp-title {
+        font-size: clamp(1.32rem, 1.12rem + 0.7vw, 1.62rem);
+        font-weight: 800;
+        color: #0f172a;
+        letter-spacing: -0.02em;
+        margin-bottom: 0.35rem;
+    }
+
+    .otp-subtitle {
+        font-size: 0.88rem;
+        color: #475569;
+        line-height: 1.5;
+        margin-bottom: 0;
+    }
+
+    .otp-subtitle strong {
+        color: #1d4ed8;
+    }
+
+    .otp-glass-stage.is-verified .otp-subtitle strong {
+        color: #047857;
+    }
+
+    /* Fixed-height Arena so Orbital Motion causes Zero Layout Shift */
+    .otp-arena {
+        position: relative;
+        height: 152px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0.85rem 0 0.45rem;
+        user-select: none;
+    }
+
+    .otp-glass-stage.is-shaking .otp-arena {
+        animation: otpRowShake 0.44s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+    }
+
+    @@keyframes otpRowShake {
+        10%, 90% { transform: translateX(-4px); }
+        20%, 80% { transform: translateX(6px); }
+        30%, 50%, 70% { transform: translateX(-6px); }
+        40%, 60% { transform: translateX(5px); }
+    }
+
+    /* Single Real Accessible Input covering the 6-box Row */
+    .otp-real-input {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        width: min(100%, 368px);
+        height: 68px;
+        opacity: 0;
+        z-index: 6;
+        cursor: text;
+        font-size: 16px;
+        caret-color: transparent;
+        border: 0;
+        background: transparent;
+    }
+
+    /* Orbit Container + 6 Digit Tiles */
+    .otp-orbit-ring {
+        position: relative;
+        width: 1px;
+        height: 1px;
+        z-index: 3;
+        pointer-events: none;
+    }
+
+    .otp-orbit-ring.is-spinning {
+        animation: otpOrbitSpin 1.15s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+    }
+
+    @@keyframes otpOrbitSpin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+
+    .otp-tile {
+        --tx: 0px;
+        --ty: 0px;
+        --tile-scale: 1;
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: var(--tile-size);
+        height: var(--tile-size);
+        margin-left: calc(var(--tile-size) / -2);
+        margin-top: calc(var(--tile-size) / -2);
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.92);
+        border: 1.5px solid #cbd5e1;
+        box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 1),
+            0 6px 16px rgba(15, 23, 42, 0.07);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'Space Grotesk', ui-monospace, Consolas, monospace;
+        font-size: 1.42rem;
+        font-weight: 700;
+        color: #0f172a;
+        transform: translate3d(var(--tx), var(--ty), 0) scale(var(--tile-scale));
+        transition:
+            transform 0.46s cubic-bezier(0.22, 1, 0.36, 1),
+            opacity 0.32s ease,
+            border-color 0.25s ease,
+            box-shadow 0.25s ease,
+            background-color 0.25s ease;
+    }
+
+    .otp-tile-char {
+        display: inline-block;
+        transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .otp-tile.just-typed .otp-tile-char {
+        animation: otpDigitPop 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @@keyframes otpDigitPop {
+        0% { transform: scale(0.55); opacity: 0.4; }
+        100% { transform: scale(1); opacity: 1; }
+    }
+
+    .otp-tile.is-filled {
+        background: #eff6ff;
+        border-color: rgba(var(--otp-rgb), 0.72);
+        color: #1e3a8a;
+        box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 1),
+            0 8px 18px rgba(var(--otp-rgb), 0.14);
+    }
+
+    .otp-real-input:focus ~ .otp-orbit-ring .otp-tile.is-active {
+        border-color: rgba(var(--otp-rgb), 0.98);
+        background: #ffffff;
+        box-shadow:
+            0 0 0 4px rgba(var(--otp-rgb), 0.18),
+            0 8px 20px rgba(var(--otp-rgb), 0.2);
+    }
+
+    .otp-real-input:focus-visible ~ .otp-orbit-ring .otp-tile.is-active {
+        outline: 2px solid #0f172a;
+        outline-offset: 2px;
+    }
+
+    .otp-caret {
+        display: none;
+        width: 2px;
+        height: 22px;
+        border-radius: 2px;
+        background: rgb(var(--otp-rgb));
+        animation: otpBlink 1s steps(2, start) infinite;
+    }
+
+    .otp-real-input:focus ~ .otp-orbit-ring .otp-tile.is-active:not(.is-filled) .otp-caret {
+        display: block;
+    }
+
+    @@keyframes otpBlink {
+        to { opacity: 0; }
+    }
+
+    /* Stage 3 & 4: Merged Center Square & Emerald Checkmark */
+    .otp-center-square {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 66px;
+        height: 66px;
+        transform: translate(-50%, -50%) scale(0.55);
+        border-radius: 18px;
+        background: radial-gradient(circle at 35% 30%, rgba(var(--otp-rgb), 0.16), rgba(255, 255, 255, 0.98));
+        border: 2px solid rgba(var(--otp-rgb), 0.75);
+        box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 1),
+            0 12px 30px rgba(var(--otp-rgb), 0.25);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        pointer-events: none;
+        z-index: 4;
+        transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease, border-color 0.4s ease, background 0.4s ease;
+    }
+
+    .otp-glass-stage.is-merged .otp-center-square,
+    .otp-glass-stage.is-verified .otp-center-square {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+    }
+
+    .otp-check-svg {
+        width: 30px;
+        height: 30px;
+        fill: none;
+        stroke: #059669;
+        stroke-width: 3.4;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-dasharray: 34;
+        stroke-dashoffset: 34;
+    }
+
+    .otp-glass-stage.is-verified .otp-check-svg {
+        animation: otpDrawCheck 0.48s ease 0.12s forwards;
+    }
+
+    @@keyframes otpDrawCheck {
+        to { stroke-dashoffset: 0; }
+    }
+
+    /* Resend & Countdown */
+    .otp-resend-row {
+        font-size: 0.86rem;
+        color: #475569;
+        margin-bottom: 1.2rem;
+    }
+
+    .otp-countdown-badge {
+        color: #1d4ed8;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .btn-otp-resend {
+        background: none;
+        border: 0;
+        padding: 2px 6px;
+        color: #2563eb;
+        font-weight: 700;
+        text-decoration: underline;
+        cursor: pointer;
+    }
+
+    .btn-otp-resend:hover {
+        color: #1d4ed8;
+    }
+
+    /* Primary PhoneStore Blue CTA Morphing to Emerald */
+    .btn-otp-proceed {
+        width: 100%;
+        min-height: 48px;
+        border: 0;
+        border-radius: 999px;
+        font-weight: 800;
+        font-size: 0.96rem;
+        letter-spacing: -0.01em;
+        color: #ffffff;
+        background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 55%, #0284c7 100%);
+        box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.35),
+            0 10px 24px -4px rgba(37, 99, 235, 0.45);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        transition: transform 0.22s ease, box-shadow 0.3s ease, background 0.4s ease, opacity 0.2s ease;
+    }
+
+    .btn-otp-proceed:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.45),
+            0 14px 30px -4px rgba(37, 99, 235, 0.55);
+    }
+
+    .btn-otp-proceed:disabled {
+        opacity: 0.9;
+        cursor: wait;
+    }
+
+    .otp-glass-stage.is-verified .btn-otp-proceed {
+        color: #ffffff;
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.4),
+            0 12px 28px -4px rgba(16, 185, 129, 0.45);
+    }
+
+    .otp-error-text {
+        min-height: 1.35rem;
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: #be123c;
+        margin-bottom: 0.7rem;
+    }
+
+    .otp-back-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 1.15rem;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #475569;
+        text-decoration: none;
+        transition: color 0.2s ease;
+    }
+
+    .otp-back-link:hover {
+        color: #2563eb;
+        text-decoration: underline;
+    }
+
+    @@media (max-width: 479.98px) {
+        .otp-glass-stage {
+            --tile-size: 42px;
+            --tile-pitch: 47px;
+            border-radius: 20px;
+        }
+        .otp-tile {
+            border-radius: 11px;
+            font-size: 1.2rem;
+        }
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+        .otp-silk-path,
+        .otp-orbit-ring.is-spinning,
+        .otp-tile,
+        .otp-caret {
+            animation: none !important;
+            transition-duration: 0.01ms !important;
+        }
+    }
+</style>
+
+<div class="container mt-3 mt-md-4 mb-5">
+    <div class="otp-glass-stage" id="otpGlassStage">
+        <!-- Animated Specular Blue/Cyan Silk Ribbons Background -->
+        <svg class="otp-silk-svg" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <path class="otp-silk-path p1" d="M -80 560 C 260 440, 420 180, 740 240 S 1060 90, 1280 20" stroke-width="58" />
+            <path class="otp-silk-path p2" d="M -120 650 C 210 530, 520 340, 820 390 S 1120 260, 1320 160" stroke-width="34" />
+            <path class="otp-silk-path p3" d="M -60 180 C 220 280, 460 520, 780 460 S 1080 540, 1290 640" stroke-width="26" />
+        </svg>
+
+        <!-- Frosted Crystal Glass Card -->
+        <div class="otp-glass-card">
+            <div class="otp-icon-orb" aria-hidden="true">
+                <i class="fa-solid fa-key icon-idle"></i>
+                <i class="fa-solid fa-shield-halved icon-verified"></i>
+            </div>
+
+            <!-- Multi-step Progress Pills -->
+            <div class="d-flex flex-wrap justify-content-center align-items-center gap-1 gap-sm-2 mb-3" aria-label="Tiến trình xác thực">
+                @if (isForgot)
+                {
+                    <span class="otp-step-pill is-done"><i class="fa-solid fa-check"></i>1. Nhập Gmail</span>
+                    <i class="fa-solid fa-chevron-right text-muted small" aria-hidden="true"></i>
+                    <span class="otp-step-pill is-current" aria-current="step">2. Xác thực OTP</span>
+                    <i class="fa-solid fa-chevron-right text-muted small" aria-hidden="true"></i>
+                    <span class="otp-step-pill is-todo">3. Mật khẩu mới</span>
+                }
+                else
+                {
+                    <span class="otp-step-pill is-done"><i class="fa-solid fa-check"></i>1. Thông tin</span>
+                    <i class="fa-solid fa-chevron-right text-muted small" aria-hidden="true"></i>
+                    <span class="otp-step-pill is-current" aria-current="step">2. Xác thực Gmail OTP</span>
+                }
+            </div>
+
+            <h2 class="otp-title" id="otpHeading">Xác Thực Mã OTP</h2>
+            <p class="otp-subtitle" id="otp-format-hint">
+                Nhập mã bảo mật 6 chữ số đã gửi tới Gmail <strong>@maskedEmail</strong>
+            </p>
+
+            <form id="glassyOtpForm" action="@Url.Action("XacThucOtp", "TaiKhoan")" method="post" novalidate>
+                @Html.AntiForgeryToken()
+                <label for="MaOtp" class="visually-hidden">Mã xác thực OTP 6 chữ số</label>
+
+                <div class="otp-arena" id="otpArena">
+                    <input type="text"
+                           id="MaOtp"
+                           name="MaOtp"
+                           class="otp-real-input"
+                           inputmode="numeric"
+                           autocomplete="one-time-code"
+                           pattern="\d{6}"
+                           maxlength="6"
+                           enterkeyhint="done"
+                           autocorrect="off"
+                           autocapitalize="none"
+                           spellcheck="false"
+                           aria-describedby="otp-format-hint otpErrorBox"
+                           required />
+
+                    <div class="otp-orbit-ring" id="otpOrbitRing" aria-hidden="true">
+                        <div class="otp-tile" data-idx="0"><span class="otp-tile-char"></span><span class="otp-caret"></span></div>
+                        <div class="otp-tile" data-idx="1"><span class="otp-tile-char"></span><span class="otp-caret"></span></div>
+                        <div class="otp-tile" data-idx="2"><span class="otp-tile-char"></span><span class="otp-caret"></span></div>
+                        <div class="otp-tile" data-idx="3"><span class="otp-tile-char"></span><span class="otp-caret"></span></div>
+                        <div class="otp-tile" data-idx="4"><span class="otp-tile-char"></span><span class="otp-caret"></span></div>
+                        <div class="otp-tile" data-idx="5"><span class="otp-tile-char"></span><span class="otp-caret"></span></div>
+                    </div>
+
+                    <div class="otp-center-square" id="otpCenterSquare" aria-hidden="true">
+                        <svg class="otp-check-svg" viewBox="0 0 24 24">
+                            <path d="M5 12.5l4.5 4.5 9.5-9.5" />
+                        </svg>
+                    </div>
+                </div>
+
+                <div id="otpErrorBox" class="otp-error-text" role="alert" aria-live="assertive">@ViewBag.Error</div>
+                <div id="otpStatusLive" class="visually-hidden" role="status" aria-live="polite"></div>
+
+                <div class="otp-resend-row">
+                    <span>Chưa nhận được mã? </span>
+                    <span id="otpCountdownWrap" class="otp-countdown-badge">
+                        Gửi lại sau <span id="otpCountdownText">00:@initialCooldown.ToString("D2")</span>
+                    </span>
+                    <button type="button" id="btnResendOtp" class="btn-otp-resend" hidden>
+                        Gửi lại mã OTP
+                    </button>
+                </div>
+
+                <button type="submit" id="btnVerifyOtp" class="btn-otp-proceed">
+                    <span id="btnVerifyLabel">Xác Thực &amp; Tiếp Tục</span>
+                    <i class="fa-solid fa-arrow-right" id="btnVerifyIcon" aria-hidden="true"></i>
+                </button>
+            </form>
+
+            <a href="@backUrl" class="otp-back-link">
+                <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+                <span>@(isForgot ? "Quay lại nhập lại Gmail" : "Quay lại chỉnh sửa thông tin")</span>
+            </a>
+        </div>
+    </div>
+</div>
+
+@section scripts {
+    <script>
+        (function () {
+            const stage = document.getElementById('otpGlassStage');
+            const form = document.getElementById('glassyOtpForm');
+            const input = document.getElementById('MaOtp');
+            const orbitRing = document.getElementById('otpOrbitRing');
+            const tiles = Array.from(orbitRing.querySelectorAll('.otp-tile'));
+            const errorBox = document.getElementById('otpErrorBox');
+            const statusLive = document.getElementById('otpStatusLive');
+            const heading = document.getElementById('otpHeading');
+            const subtitle = document.getElementById('otp-format-hint');
+            const btnVerify = document.getElementById('btnVerifyOtp');
+            const btnLabel = document.getElementById('btnVerifyLabel');
+            const btnIcon = document.getElementById('btnVerifyIcon');
+            const countdownWrap = document.getElementById('otpCountdownWrap');
+            const countdownText = document.getElementById('otpCountdownText');
+            const btnResend = document.getElementById('btnResendOtp');
+
+            const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            let previousVal = '';
+            let isVerifying = false;
+            let cooldownLeft = @initialCooldown;
+            let cooldownTimer = null;
+
+            function getPitch() {
+                const raw = getComputedStyle(stage).getPropertyValue('--tile-pitch').trim();
+                return parseFloat(raw) || 60;
+            }
+
+            function layoutHorizontalRow() {
+                const pitch = getPitch();
+                tiles.forEach(function (tile, idx) {
+                    const tx = (idx - 2.5) * pitch;
+                    tile.style.setProperty('--tx', tx + 'px');
+                    tile.style.setProperty('--ty', '0px');
+                    tile.style.setProperty('--tile-scale', '1');
+                    tile.style.opacity = '1';
+                });
+            }
+
+            function layoutHexOrbit() {
+                const radius = 56;
+                tiles.forEach(function (tile, idx) {
+                    const deg = idx * 60 - 90;
+                    const rad = (deg * Math.PI) / 180;
+                    const tx = Math.cos(rad) * radius;
+                    const ty = Math.sin(rad) * radius;
+                    tile.style.setProperty('--tx', tx.toFixed(1) + 'px');
+                    tile.style.setProperty('--ty', ty.toFixed(1) + 'px');
+                    tile.style.setProperty('--tile-scale', '0.88');
+                    tile.style.opacity = '1';
+                });
+            }
+
+            function layoutMergeToCenter() {
+                tiles.forEach(function (tile) {
+                    tile.style.setProperty('--tx', '0px');
+                    tile.style.setProperty('--ty', '0px');
+                    tile.style.setProperty('--tile-scale', '0.45');
+                    tile.style.opacity = '0';
+                });
+            }
+
+            function syncTilesFromInput() {
+                const digits = (input.value || '').replace(/\D/g, '').slice(0, 6);
+                if (input.value !== digits) {
+                    input.value = digits;
+                }
+
+                const activeIdx = Math.min(digits.length, 5);
+                tiles.forEach(function (tile, idx) {
+                    const ch = digits.charAt(idx) || '';
+                    const span = tile.querySelector('.otp-tile-char');
+                    if (span.textContent !== ch) {
+                        span.textContent = ch;
+                        if (ch && digits.length >= previousVal.length) {
+                            tile.classList.remove('just-typed');
+                            void tile.offsetWidth;
+                            tile.classList.add('just-typed');
+                        }
+                    }
+                    tile.classList.toggle('is-filled', Boolean(ch));
+                    tile.classList.toggle('is-active', idx === activeIdx && digits.length < 6);
+                });
+
+                if (digits.length === 6) {
+                    tiles[5].classList.add('is-active');
+                }
+
+                if (digits !== previousVal && errorBox.textContent) {
+                    stage.classList.remove('is-error', 'is-shaking');
+                    errorBox.textContent = '';
+                    input.removeAttribute('aria-invalid');
+                }
+
+                previousVal = digits;
+            }
+
+            function updateCooldownUI() {
+                if (cooldownLeft > 0) {
+                    countdownWrap.hidden = false;
+                    btnResend.hidden = true;
+                    countdownText.textContent = '00:' + String(cooldownLeft).padStart(2, '0');
+                } else {
+                    countdownWrap.hidden = true;
+                    btnResend.hidden = false;
+                }
+            }
+
+            function startCooldown(sec) {
+                clearInterval(cooldownTimer);
+                cooldownLeft = Math.max(0, parseInt(sec, 10) || 0);
+                updateCooldownUI();
+                if (cooldownLeft <= 0) return;
+
+                cooldownTimer = setInterval(function () {
+                    cooldownLeft--;
+                    updateCooldownUI();
+                    if (cooldownLeft <= 0) {
+                        clearInterval(cooldownTimer);
+                    }
+                }, 1000);
+            }
+
+            function triggerShakeError(msg) {
+                stage.classList.remove('is-merged', 'is-verified');
+                orbitRing.classList.remove('is-spinning');
+                layoutHorizontalRow();
+
+                stage.classList.remove('is-shaking');
+                void stage.offsetWidth;
+                stage.classList.add('is-error', 'is-shaking');
+
+                input.setAttribute('aria-invalid', 'true');
+                errorBox.textContent = msg;
+                btnVerify.disabled = false;
+                btnLabel.textContent = 'Xác Thực & Tiếp Tục';
+                btnIcon.className = 'fa-solid fa-arrow-right';
+                isVerifying = false;
+
+                input.value = '';
+                syncTilesFromInput();
+                input.focus();
+            }
+
+            function runDelay(ms) {
+                return new Promise(function (resolve) {
+                    setTimeout(resolve, reduceMotion ? 60 : ms);
+                });
+            }
+
+            input.addEventListener('input', syncTilesFromInput);
+            input.addEventListener('focus', syncTilesFromInput);
+            input.addEventListener('blur', syncTilesFromInput);
+
+            window.addEventListener('resize', function () {
+                if (!isVerifying && !stage.classList.contains('is-verified')) {
+                    layoutHorizontalRow();
+                }
+            });
+
+            btnResend.addEventListener('click', async function () {
+                if (isVerifying) return;
+                btnResend.disabled = true;
+                stage.classList.remove('is-error', 'is-shaking');
+                errorBox.textContent = '';
+
+                const tokenEl = form.querySelector('input[name="__RequestVerificationToken"]');
+                const body = new URLSearchParams();
+                if (tokenEl) body.append('__RequestVerificationToken', tokenEl.value);
+
+                try {
+                    const resp = await fetch('@resendUrl', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                        body: body.toString()
+                    });
+                    const res = await resp.json();
+                    if (res && res.success) {
+                        statusLive.textContent = res.message || 'Đã gửi lại mã OTP mới.';
+                        startCooldown(res.cooldown || 30);
+                        input.value = '';
+                        syncTilesFromInput();
+                        input.focus();
+                    } else {
+                        errorBox.textContent = (res && res.message) ? res.message : 'Không thể gửi lại mã OTP.';
+                        if (res && res.cooldown) {
+                            startCooldown(res.cooldown);
+                        }
+                    }
+                } catch (e) {
+                    errorBox.textContent = 'Lỗi kết nối máy chủ khi gửi lại mã OTP.';
+                } finally {
+                    btnResend.disabled = false;
+                }
+            });
+
+            form.addEventListener('submit', async function (event) {
+                event.preventDefault();
+                if (isVerifying) return;
+
+                const code = (input.value || '').replace(/\D/g, '');
+                if (code.length < 6) {
+                    triggerShakeError('Vui lòng nhập đầy đủ 6 chữ số OTP từ hộp thư Gmail.');
+                    return;
+                }
+
+                isVerifying = true;
+                stage.classList.remove('is-error', 'is-shaking');
+                errorBox.textContent = '';
+                btnVerify.disabled = true;
+                btnLabel.textContent = 'Đang xác thực mã...';
+                btnIcon.className = 'fa-solid fa-spinner fa-spin';
+
+                if (!reduceMotion) {
+                    layoutHexOrbit();
+                    await runDelay(300);
+                    orbitRing.classList.add('is-spinning');
+                }
+
+                const formData = new URLSearchParams();
+                const tokenEl = form.querySelector('input[name="__RequestVerificationToken"]');
+                if (tokenEl) formData.append('__RequestVerificationToken', tokenEl.value);
+                formData.append('MaOtp', code);
+
+                let ajaxResult = null;
+                try {
+                    const minSpinPromise = runDelay(1050);
+                    const fetchPromise = fetch('@verifyAjaxUrl', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                        body: formData.toString()
+                    }).then(function (r) { return r.json(); });
+
+                    const results = await Promise.all([fetchPromise, minSpinPromise]);
+                    ajaxResult = results[0];
+                } catch (err) {
+                    ajaxResult = { success: false, message: 'Không thể kết nối máy chủ xác thực OTP. Vui lòng thử lại!' };
+                }
+
+                if (ajaxResult && ajaxResult.success) {
+                    orbitRing.classList.remove('is-spinning');
+                    layoutMergeToCenter();
+                    stage.classList.add('is-merged');
+                    await runDelay(380);
+
+                    stage.classList.add('is-verified');
+                    heading.textContent = ajaxResult.title || 'Xác Thực Thành Công';
+                    subtitle.textContent = ajaxResult.subtitle || 'Mã xác thực bảo mật của bạn đã được xác nhận.';
+                    btnLabel.textContent = 'Đã Xác Thực & Bảo Mật';
+                    btnIcon.className = 'fa-solid fa-check';
+                    statusLive.textContent = heading.textContent;
+
+                    setTimeout(function () {
+                        window.location.href = ajaxResult.redirectUrl || '/';
+                    }, reduceMotion ? 450 : 1250);
+                } else {
+                    const msg = (ajaxResult && ajaxResult.message) ? ajaxResult.message : 'Mã OTP không chính xác!';
+                    triggerShakeError(msg);
+                }
+            });
+
+            layoutHorizontalRow();
+            syncTilesFromInput();
+            startCooldown(cooldownLeft);
+            setTimeout(function () {
+                input.focus();
+            }, 180);
+        })();
+    </script>
+}

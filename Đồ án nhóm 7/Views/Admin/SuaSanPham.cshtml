@@ -1,0 +1,223 @@
+@model Đồ_án_nhóm_7.Models.SanPham
+@{
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+    ViewBag.Title = "Cập Nhật Sản Phẩm: " + Model.TenSP;
+}
+
+<div class="bg-white rounded-4 shadow-sm border p-4">
+    <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-3">
+        <div>
+            <h5 class="fw-bold mb-0"><i class="fa-solid fa-pen-to-square text-primary me-2"></i>Cập Nhật Sản Phẩm #@Model.MaSP</h5>
+            <small class="text-muted">Chỉnh sửa thông tin, giá bán, tồn kho, hình ảnh, loại sản phẩm, RadioButton &amp; Checkbox</small>
+        </div>
+        <a href="@Url.Action("DanhSachSanPham", "Admin")" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Quay lại</a>
+    </div>
+
+    @if (ViewBag.Error != null)
+    {
+        <div class="alert alert-danger"><i class="fa-solid fa-circle-exclamation me-2"></i>@ViewBag.Error</div>
+    }
+
+    <form action="@Url.Action("SuaSanPham", "Admin")" method="post" enctype="multipart/form-data">
+        @Html.AntiForgeryToken()
+        @Html.HiddenFor(m => m.MaSP)
+
+        <div class="row g-3">
+            <div class="col-md-5">
+                <label class="form-label small fw-bold">Tên sản phẩm điện thoại <span class="text-danger">*</span></label>
+                <input type="text" name="TenSP" class="form-control" value="@Model.TenSP" required />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-bold">Mã SKU <span class="text-danger">*</span></label>
+                <input type="text" name="MaSKU" class="form-control text-uppercase" value="@Model.MaSKU" required />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-bold">Loại sản phẩm</label>
+                @Html.DropDownList("MaLoai", null, new { @class = "form-select" })
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-bold">Thương hiệu</label>
+                @Html.DropDownList("MaTH", null, new { @class = "form-select" })
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label small fw-bold">Giá gốc (VNĐ)</label>
+                <input type="number" name="GiaGoc" class="form-control" value="@((long)Model.GiaGoc)" min="0" required />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-bold">Giá bán ưu đãi (VNĐ)</label>
+                <input type="number" name="GiaBan" class="form-control fw-bold text-danger" value="@((long)Model.GiaBan)" min="0" required />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-bold">% Giảm giá</label>
+                <input type="number" name="PhanTramGiam" class="form-control" value="@Model.PhanTramGiam" min="0" max="90" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-bold">Số lượng tồn kho</label>
+                <input type="number" name="SoLuongTon" class="form-control" value="@Model.SoLuongTon" min="0" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-bold">Điểm AnTuTu</label>
+                <input type="number" name="DiemAnTuTu" class="form-control" value="@Model.DiemAnTuTu" />
+            </div>
+
+            <!-- Hình ảnh -->
+            <div class="col-md-6">
+                <label class="form-label small fw-bold">Upload ảnh mới (Để trống nếu giữ ảnh hiện tại)</label>
+                <input type="file" name="HinhAnhUpload" class="form-control" accept="image/*" />
+            </div>
+            <div class="col-md-6 d-flex align-items-center gap-3">
+                <img src="@Url.Content("~/Images/product/" + Model.HinhAnh)" style="width:60px;height:60px;object-fit:contain;" class="border rounded p-1" />
+                <div class="flex-grow-1">
+                    <label class="form-label small fw-bold mb-1">Tên file ảnh hiện tại</label>
+                    <input type="text" name="HinhAnh" class="form-control form-control-sm" value="@Model.HinhAnh" />
+                </div>
+            </div>
+
+            <!-- RadioButtons -->
+            <div class="col-md-5">
+                <div class="p-3 rounded-3 bg-light border h-100">
+                    <label class="form-label small fw-bold text-primary d-block mb-2">Hệ Điều Hành (RadioButton)</label>
+                    <div class="d-flex flex-wrap gap-3">
+                        @foreach (var os in new[] { "iOS 18", "Android 14", "Android 13", "HarmonyOS" })
+                        {
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="HeDieuHanh" value="@os" @(Model.HeDieuHanh != null && Model.HeDieuHanh.Contains(os.Split(' ')[0]) && (Model.HeDieuHanh == os || os == "Android 14") ? "checked" : "") />
+                                <label class="form-check-label small">@os</label>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="p-3 rounded-3 bg-light border h-100">
+                    <label class="form-label small fw-bold text-primary d-block mb-2">Bảo Hành (RadioButton)</label>
+                    <div class="d-flex flex-wrap gap-3">
+                        @foreach (var bh in new[] { "12 tháng chính hãng", "18 tháng chính hãng", "24 tháng chính hãng" })
+                        {
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="BaoHanh" value="@bh" @(Model.BaoHanh == bh ? "checked" : "") />
+                                <label class="form-check-label small">@bh</label>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="p-3 rounded-3 bg-light border h-100">
+                    <label class="form-label small fw-bold text-primary d-block mb-2">Trạng Thái (Radio)</label>
+                    <div class="d-flex gap-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="TrangThai" value="true" @(Model.TrangThai ? "checked" : "") />
+                            <label class="form-check-label small text-success fw-bold">Kinh doanh</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="TrangThai" value="false" @(!Model.TrangThai ? "checked" : "") />
+                            <label class="form-check-label small text-danger fw-bold">Tạm ẩn</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CheckBoxes -->
+            <div class="col-12">
+                <div class="p-3 rounded-3 bg-primary-subtle border">
+                    <label class="form-label small fw-bold text-primary d-block mb-2">Thuộc Tính Sản Phẩm (CheckBox)</label>
+                    <div class="d-flex flex-wrap gap-4">
+                        <div class="form-check">
+                            @Html.CheckBoxFor(m => m.SanPhamMoi, new { @class = "form-check-input" })
+                            <label class="form-check-label fw-semibold">Sản phẩm Mới</label>
+                        </div>
+                        <div class="form-check">
+                            @Html.CheckBoxFor(m => m.SanPhamHot, new { @class = "form-check-input" })
+                            <label class="form-check-label fw-semibold text-danger">Sản phẩm Hot</label>
+                        </div>
+                        <div class="form-check">
+                            @Html.CheckBoxFor(m => m.TraGop0PhanTram, new { @class = "form-check-input" })
+                            <label class="form-check-label fw-semibold">Trả góp 0%</label>
+                        </div>
+                        <div class="form-check">
+                            @Html.CheckBoxFor(m => m.HoTro5G, new { @class = "form-check-input" })
+                            <label class="form-check-label fw-semibold">Hỗ trợ 5G</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Thông số kỹ thuật -->
+            <div class="col-md-4">
+                <label class="form-label small fw-bold">Màn hình</label>
+                <input type="text" name="ManHinh" class="form-control" value="@Model.ManHinh" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-bold">Vi xử lý (Chipset)</label>
+                <input type="text" name="Chipset" class="form-control" value="@Model.Chipset" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-bold">RAM</label>
+                <input type="text" name="RAM" class="form-control" value="@Model.RAM" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-bold">Bộ nhớ trong</label>
+                <input type="text" name="BoNhoTrong" class="form-control" value="@Model.BoNhoTrong" />
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label small fw-bold">Camera sau</label>
+                <input type="text" name="CameraSau" class="form-control" value="@Model.CameraSau" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-bold">Camera trước</label>
+                <input type="text" name="CameraTruoc" class="form-control" value="@Model.CameraTruoc" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-bold">Pin &amp; Sạc</label>
+                <input type="text" name="Pin" class="form-control" value="@Model.Pin" />
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label small fw-bold">Màu sắc</label>
+                <input type="text" name="MauSac" class="form-control" value="@Model.MauSac" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-bold">Chất liệu</label>
+                <input type="text" name="ChatLieu" class="form-control" value="@Model.ChatLieu" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-bold">Trọng lượng</label>
+                <input type="text" name="TrongLuong" class="form-control" value="@Model.TrongLuong" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-bold">Kháng nước</label>
+                <input type="text" name="ChongNuoc" class="form-control" value="@Model.ChongNuoc" />
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label small fw-bold">Upload Mô Hình 3D mới (.GLB / .GLTF)</label>
+                <input type="file" name="Model3DUpload" class="form-control" accept=".glb,.gltf" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small fw-bold">Đường dẫn file 3D hiện tại (~/Content/Models3D)</label>
+                <input type="text" name="Model3D_Path" class="form-control" value="@Model.Model3D_Path" placeholder="/Content/Models3D/iphone18promax.glb" />
+            </div>
+            <div class="col-12">
+                <label class="form-label small fw-bold">Mô tả ngắn</label>
+                <input type="text" name="MoTaNgan" class="form-control" value="@Model.MoTaNgan" />
+            </div>
+            <div class="col-12">
+                <label class="form-label small fw-bold">Mô tả chi tiết</label>
+                <textarea name="MoTaChiTiet" class="form-control" rows="4">@Model.MoTaChiTiet</textarea>
+            </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-top d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-lg rounded-pill px-5 fw-bold">
+                <i class="fa-solid fa-check me-2"></i>Cập Nhật Sản Phẩm
+            </button>
+            <a href="@Url.Action("DanhSachSanPham", "Admin")" class="btn btn-light border btn-lg rounded-pill px-4">Hủy</a>
+        </div>
+    </form>
+</div>
+

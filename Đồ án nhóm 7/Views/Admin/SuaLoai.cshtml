@@ -1,0 +1,71 @@
+@model Đồ_án_nhóm_7.Models.LoaiSanPham
+@{
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+    ViewBag.Title = "Cập Nhật Loại Sản Phẩm #" + Model.MaLoai;
+}
+
+<div class="bg-white rounded-4 shadow-sm border p-4 mx-auto" style="max-width: 700px;">
+    <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-3">
+        <h5 class="fw-bold mb-0"><i class="fa-solid fa-pen-to-square text-primary me-2"></i>Cập Nhật Loại Sản Phẩm</h5>
+        <a href="@Url.Action("DanhSachLoai", "Admin")" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Quay lại</a>
+    </div>
+
+    @if (ViewBag.Error != null || ViewBag.ThongBao != null)
+    {
+        var msg = ViewBag.Error ?? ViewBag.ThongBao;
+        <div class="alert alert-danger small"><i class="fa-solid fa-triangle-exclamation me-2"></i>@msg</div>
+        <script>
+            alert('@Html.Raw(HttpUtility.JavaScriptStringEncode(msg.ToString()))');
+        </script>
+    }
+
+    <form action="@Url.Action("SuaLoai", "Admin")" method="post">
+        @Html.AntiForgeryToken()
+        @Html.HiddenFor(m => m.MaLoai)
+
+        <div class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label small fw-bold">Mã Loại (MaLoai)</label>
+                <input type="text" class="form-control bg-light text-muted" value="@Model.MaLoai" disabled />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small fw-bold">Tên loại sản phẩm <span class="text-danger">*</span></label>
+                <input type="text" name="TenLoai" class="form-control" value="@Model.TenLoai" required />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-bold">Thứ tự hiển thị</label>
+                <input type="number" name="ThuTuHienThi" class="form-control" value="@Model.ThuTuHienThi" min="1" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small fw-bold">Thuộc Danh mục Cha (Menu cấp 1)</label>
+                @Html.DropDownList("MaLoaiCha", null, "-- Là Danh mục Cha (Cấp 1) --", new { @class = "form-select" })
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small fw-bold">Icon FontAwesome</label>
+                <input type="text" name="IconClass" class="form-control" value="@Model.IconClass" />
+            </div>
+            <div class="col-12">
+                <label class="form-label small fw-bold">Bí danh URL (Slug)</label>
+                <input type="text" name="BiDanh" class="form-control" value="@Model.BiDanh" />
+            </div>
+            <div class="col-12">
+                <label class="form-label small fw-bold">Mô tả</label>
+                <textarea name="MoTa" class="form-control" rows="3">@Model.MoTa</textarea>
+            </div>
+            <div class="col-12">
+                <div class="form-check">
+                    @Html.CheckBoxFor(m => m.TrangThai, new { @class = "form-check-input", id = "chkTrangThai" })
+                    <label class="form-check-label fw-semibold" for="chkTrangThai">Đang hoạt động (Hiển thị)</label>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-top d-flex gap-2">
+            <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">
+                <i class="fa-solid fa-check me-1"></i>Cập Nhật Thay Đổi
+            </button>
+            <a href="@Url.Action("DanhSachLoai", "Admin")" class="btn btn-light border rounded-pill px-4">Hủy</a>
+        </div>
+    </form>
+</div>
+

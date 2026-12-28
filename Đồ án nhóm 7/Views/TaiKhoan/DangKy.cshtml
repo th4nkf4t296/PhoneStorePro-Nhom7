@@ -1,0 +1,156 @@
+@model Đồ_án_nhóm_7.Models.KhachHang
+@{
+    ViewBag.Title = "Đăng Ký Tài Khoản Thành Viên - PhoneStore Pro";
+}
+
+<div class="container mt-4">
+    <div class="antigravity-stage">
+        <canvas class="antigravity-canvas" id="registerAgCanvas" data-ag-count="45" data-ag-speed="0.65" data-ag-gravity="-0.05" data-ag-shape="mixed" data-ag-pattern="true" data-ag-colors="#2563eb,#ec4899,#f59e0b,#10b981,#38bdf8" aria-hidden="true"></canvas>
+        <div class="antigravity-content antigravity-card rounded-4 shadow-sm border p-4 p-md-5 mx-auto" style="max-width: 720px;">
+            <div class="text-center mb-3">
+                <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 mb-2 fw-semibold">
+                    <i class="fa-solid fa-gift me-1"></i>Tặng ngay 10 điểm tích lũy &amp; Voucher 200K
+                </span>
+                <h3 class="fw-bold mb-1">Đăng Ký Tài Khoản Khách Hàng</h3>
+                <p class="small text-secondary mb-0">Trở thành thành viên của PhoneStore Pro để theo dõi đơn hàng và nhận ưu đãi độc quyền</p>
+            </div>
+
+            <!-- 2-Step Registration Progress -->
+            <div class="d-flex justify-content-center align-items-center gap-2 gap-sm-3 mb-4 small" aria-label="Tiến trình đăng ký">
+                <span class="badge rounded-pill bg-primary text-white px-3 py-2 fw-bold" aria-current="step">
+                    1. Nhập thông tin
+                </span>
+                <i class="fa-solid fa-chevron-right text-muted" aria-hidden="true"></i>
+                <span class="badge rounded-pill bg-light text-secondary border px-3 py-2 fw-semibold">
+                    2. Xác thực Gmail OTP
+                </span>
+            </div>
+
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert alert-danger rounded-3 small">
+                    <i class="fa-solid fa-circle-exclamation me-2"></i>@TempData["Error"]
+                </div>
+            }
+
+            @if (ViewBag.Error != null)
+            {
+                <div class="alert alert-danger rounded-3 small">
+                    <i class="fa-solid fa-circle-exclamation me-2"></i>@ViewBag.Error
+                </div>
+            }
+
+            <form action="@Url.Action("DangKy", "TaiKhoan")" method="post">
+                @Html.AntiForgeryToken()
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="HoTen" class="form-label small fw-bold">Họ và tên <span class="text-danger">*</span></label>
+                        <input type="text" id="HoTen" name="HoTen" class="form-control" value="@(Model != null ? Model.HoTen : "")" autocomplete="name" required placeholder="Nguyễn Văn A" />
+                    </div>
+                    <div class="col-md-6">
+                        <label for="TaiKhoan" class="form-label small fw-bold">Tên đăng nhập <span class="text-danger">*</span></label>
+                        <input type="text" id="TaiKhoan" name="TaiKhoan" class="form-control" value="@(Model != null ? Model.TaiKhoan : "")" autocomplete="username" autocorrect="off" autocapitalize="none" spellcheck="false" required placeholder="nguyenvana" />
+                    </div>
+                    <div class="col-md-6">
+                        <label for="MatKhau" class="form-label small fw-bold">Mật khẩu <span class="text-danger">*</span></label>
+                        <input type="password" id="MatKhau" name="MatKhau" class="form-control" autocomplete="new-password" minlength="6" required placeholder="Tối thiểu 6 ký tự..." />
+                    </div>
+                    <div class="col-md-6">
+                        <label for="MatKhauNhapLai" class="form-label small fw-bold">Nhập lại mật khẩu <span class="text-danger">*</span></label>
+                        <input type="password" id="MatKhauNhapLai" name="MatKhauNhapLai" class="form-control" autocomplete="new-password" minlength="6" required placeholder="Xác nhận lại mật khẩu..." />
+                    </div>
+                    <div class="col-md-6">
+                        <label for="txtRegEmail" class="form-label small fw-bold">Địa chỉ Gmail / Email <span class="text-danger">*</span></label>
+                        <input type="email" id="txtRegEmail" name="Email" class="form-control" value="@(Model != null ? Model.Email : "")" autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" required placeholder="tenban@gmail.com" />
+                    </div>
+                    <div class="col-md-6">
+                        <label for="txtRegPhone" class="form-label small fw-bold">Số điện thoại <span class="text-danger">*</span></label>
+                        <input type="tel" id="txtRegPhone" name="DienThoai" class="form-control" value="@(Model != null ? Model.DienThoai : "")" autocomplete="tel" required placeholder="0909xxxxxx" />
+                    </div>
+
+                    <!-- Step 2 OTP Preview Notice -->
+                    <div class="col-12">
+                        <div class="p-3 rounded-4 border bg-primary-subtle bg-opacity-25 d-flex align-items-center gap-3 small">
+                            <span class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 38px; height: 38px;">
+                                <i class="fa-solid fa-envelope-circle-check"></i>
+                            </span>
+                            <div>
+                                <div class="fw-bold text-primary">Xác thực bảo mật 2 bước qua Gmail</div>
+                                <div class="text-secondary">
+                                    Khi bấm nút bên dưới, hệ thống sẽ gửi mã OTP 6 chữ số tới đúng Gmail bạn vừa nhập và mở trang xác thực OTP riêng.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="NgaySinh" class="form-label small fw-bold">Ngày sinh</label>
+                        <input type="date" id="NgaySinh" name="NgaySinh" class="form-control" value="@(Model != null && Model.NgaySinh.HasValue ? Model.NgaySinh.Value.ToString("yyyy-MM-dd") : "2004-01-15")" />
+                    </div>
+
+                    <!-- RadioButton Giới tính -->
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold d-block">Giới tính (Radio)</label>
+                        @{
+                            string gt = Model != null && !string.IsNullOrWhiteSpace(Model.GioiTinh) ? Model.GioiTinh : "Nam";
+                        }
+                        <div class="d-flex gap-3 pt-2">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="GioiTinh" id="gt_nam" value="Nam" @(gt == "Nam" ? "checked" : "") />
+                                <label class="form-check-label" for="gt_nam">Nam</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="GioiTinh" id="gt_nu" value="Nữ" @(gt == "Nữ" ? "checked" : "") />
+                                <label class="form-check-label" for="gt_nu">Nữ</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="GioiTinh" id="gt_khac" value="Khác" @(gt == "Khác" ? "checked" : "") />
+                                <label class="form-check-label" for="gt_khac">Khác</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12">
+                        <label for="DiaChi" class="form-label small fw-bold">Địa chỉ nhận hàng mặc định</label>
+                        <input type="text" id="DiaChi" name="DiaChi" class="form-control" value="@(Model != null ? Model.DiaChi : "")" autocomplete="street-address" placeholder="Số nhà, đường, Phường/Xã, Quận/Huyện, TP..." />
+                    </div>
+
+                    <!-- Checkbox Sở thích công nghệ -->
+                    <div class="col-12">
+                        <label class="form-label small fw-bold d-block">Nhu cầu &amp; Sở thích dòng máy quan tâm (Checkbox)</label>
+                        <div class="d-flex flex-wrap gap-3 p-3 rounded-3 bg-light border">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="SoThichChon" value="iPhone / iOS" id="st1" checked />
+                                <label class="form-check-label small" for="st1">iPhone / Hệ sinh thái Apple</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="SoThichChon" value="Samsung Galaxy AI" id="st2" />
+                                <label class="form-check-label small" for="st2">Samsung Galaxy AI</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="SoThichChon" value="Gaming cấu hình cao" id="st3" />
+                                <label class="form-check-label small" for="st3">Chơi Game cấu hình cao</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="SoThichChon" value="Nhiếp ảnh Camera Zoom" id="st4" />
+                                <label class="form-check-label small" for="st4">Chụp ảnh / Quay Vlog</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="SoThichChon" value="Điện thoại màn hình gập" id="st5" />
+                                <label class="form-check-label small" for="st5">Điện thoại màn hình gập</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg w-100 rounded-pill fw-bold mt-4 shadow-sm">
+                    TIẾP TỤC XÁC THỰC GMAIL OTP <i class="fa-solid fa-arrow-right ms-2"></i>
+                </button>
+            </form>
+
+            <div class="text-center mt-3 small">
+                Đã có tài khoản? <a href="@Url.Action("DangNhap", "TaiKhoan")" class="fw-bold text-decoration-none">Đăng nhập ngay</a>
+            </div>
+        </div>
+    </div>
+</div>

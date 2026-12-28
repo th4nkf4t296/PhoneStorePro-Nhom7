@@ -1,0 +1,1621 @@
+@using Đồ_án_nhóm_7.Models
+@using System.Web.Script.Serialization
+@{
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+    var jsSerializer = new JavaScriptSerializer();
+    var nv = Session["NhanVien"] as NhanVien;
+    ViewBag.Title = "Thống Kê Doanh Thu & Tổng Quan Kinh Doanh";
+    var tkThang = ViewBag.ThongKeThang as List<ThongKeDoanhThuThangVM> ?? new List<ThongKeDoanhThuThangVM>();
+    var tkLoai = ViewBag.ThongKeLoai as List<v_ThongKeDoanhThuTheoLoai> ?? new List<v_ThongKeDoanhThuTheoLoai>();
+    var topSP = ViewBag.TopSanPham as List<SanPham> ?? new List<SanPham>();
+    var donMoi = ViewBag.DonHangMoi as List<DonHang> ?? new List<DonHang>();
+    var spSapHet = ViewBag.SanPhamSapHet as List<SanPham> ?? new List<SanPham>();
+    decimal tongDoanhThu = ViewBag.TongDoanhThu != null ? (decimal)ViewBag.TongDoanhThu : 0m;
+    decimal tongGiaTriDat = tkThang.Any() ? tkThang.Sum(x => x.TongGiaTriDatHang) : tongDoanhThu;
+    var chartSeriesPayload = ViewBag.ChartSeriesPayload as Dictionary<string, object> ?? new Dictionary<string, object>();
+    decimal initial7DayTotal = 0m;
+    if (chartSeriesPayload.ContainsKey("d7"))
+    {
+        var d7Dict = chartSeriesPayload["d7"] as Dictionary<string, object>;
+        if (d7Dict != null && d7Dict.ContainsKey("kpiTotal"))
+        {
+            initial7DayTotal = Convert.ToDecimal(d7Dict["kpiTotal"]);
+        }
+    }
+    int tongDonHang = ViewBag.TongDonHang != null ? (int)ViewBag.TongDonHang : 0;
+    int donDaGiao = ViewBag.DonDaGiao != null ? (int)ViewBag.DonDaGiao : 0;
+    int tyLeHoanThanh = tongDonHang > 0 ? (int)Math.Round((double)donDaGiao * 100 / tongDonHang) : 0;
+    int maxDaBan = topSP.Any() ? Math.Max(1, topSP.Max(x => x.SoLuongDaBan)) : 1;
+}
+
+<style>
+    .dash-welcome-title {
+        font-size: clamp(1.55rem, 1.2rem + 1.2vw, 2.15rem);
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        color: var(--adm-text);
+    }
+
+    .dash-kpi-number {
+        font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
+        font-size: clamp(1.55rem, 1.25rem + 0.8vw, 2.05rem);
+        font-weight: 700;
+        letter-spacing: -0.025em;
+        font-variant-numeric: tabular-nums;
+        color: var(--adm-text);
+    }
+
+    .dash-kpi-number.is-revenue {
+        color: var(--adm-danger);
+    }
+
+    .delta-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        padding: 3px 10px;
+        border-radius: 999px;
+    }
+
+    .delta-pill.emerald {
+        background: rgba(5, 150, 105, 0.12);
+        color: #047857;
+        border: 1px solid rgba(5, 150, 105, 0.25);
+    }
+
+    .delta-pill.amber {
+        background: rgba(217, 119, 6, 0.12);
+        color: #b45309;
+        border: 1px solid rgba(217, 119, 6, 0.28);
+    }
+
+    .delta-pill.cyan {
+        background: rgba(37, 99, 235, 0.10);
+        color: #1d4ed8;
+        border: 1px solid rgba(37, 99, 235, 0.24);
+    }
+
+    .delta-pill.rose {
+        background: rgba(225, 29, 72, 0.11);
+        color: #be123c;
+        border: 1px solid rgba(225, 29, 72, 0.25);
+    }
+
+    [data-admin-theme="obsidian"] .delta-pill.emerald {
+        color: #34d399;
+        background: rgba(16, 185, 129, 0.16);
+    }
+
+    [data-admin-theme="obsidian"] .delta-pill.amber {
+        color: #fbbf24;
+        background: rgba(245, 158, 11, 0.16);
+    }
+
+    [data-admin-theme="obsidian"] .delta-pill.cyan {
+        color: #38bdf8;
+        background: rgba(56, 189, 248, 0.16);
+    }
+
+    [data-admin-theme="obsidian"] .delta-pill.rose {
+        color: #fb7185;
+        background: rgba(244, 63, 94, 0.16);
+    }
+
+    .btn-adm-ghost {
+        background: var(--adm-surface);
+        color: var(--adm-text);
+        border: 1.5px solid var(--adm-border);
+    }
+
+    .btn-adm-ghost:hover {
+        background: var(--adm-surface-3);
+        color: var(--adm-accent);
+        border-color: var(--adm-border-hover);
+    }
+
+    /* PhoneStore Pro Brand Blue Metallic VIP Card */
+    .vip-mini-card {
+        width: 112px;
+        height: 68px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #070b14 0%, #1d4ed8 65%, #38bdf8 100%);
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 10px 22px rgba(37, 99, 235, 0.30);
+        padding: 9px 10px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        position: relative;
+        overflow: hidden;
+        flex-shrink: 0;
+        transition: transform 0.35s var(--ease-spring);
+    }
+
+    .admin-3d-kpi:hover .vip-mini-card {
+        transform: rotate(-3deg) scale(1.06);
+    }
+
+    .vip-chip {
+        width: 22px;
+        height: 15px;
+        border-radius: 4px;
+        background: linear-gradient(135deg, #fde047 0%, #ca8a04 100%);
+        box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+    }
+
+    .chart-card-animated {
+        position: relative;
+        overflow: hidden;
+        content-visibility: auto;
+        contain-intrinsic-size: auto none auto 450px;
+        background: linear-gradient(155deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 250, 252, 0.96) 100%);
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        box-shadow: 0 14px 34px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    [data-admin-theme="obsidian"] .chart-card-animated {
+        background: linear-gradient(155deg, rgba(20, 22, 28, 0.96) 0%, rgba(13, 15, 20, 0.98) 100%);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        box-shadow: 0 22px 48px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .chart-ambient-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 0;
+    }
+
+    .chart-card-inner {
+        position: relative;
+        z-index: 2;
+    }
+
+    .chart-halo-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 0;
+    }
+
+    .rev-eyebrow {
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        color: var(--adm-text-muted);
+        text-transform: uppercase;
+    }
+
+    .rev-kpi-value {
+        font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
+        font-size: clamp(1.65rem, 1.35rem + 0.8vw, 2.2rem);
+        font-weight: 800;
+        letter-spacing: -0.025em;
+        font-variant-numeric: tabular-nums;
+        color: var(--adm-text);
+        line-height: 1.1;
+    }
+
+    .rev-meta-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 11px;
+        border-radius: 7px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        background: rgba(16, 185, 129, 0.12);
+        color: #047857;
+        border: 1px solid rgba(16, 185, 129, 0.28);
+    }
+
+    [data-admin-theme="obsidian"] .rev-meta-pill {
+        background: rgba(16, 185, 129, 0.12);
+        color: #34d399;
+        border-color: rgba(16, 185, 129, 0.30);
+    }
+
+    .rev-pause-btn {
+        border-radius: 9px;
+        padding: 6px 13px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        cursor: pointer;
+        border: 1px solid rgba(15, 23, 42, 0.14);
+        background: rgba(248, 250, 252, 0.9);
+        color: #0f172a;
+        transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .rev-pause-btn:hover {
+        background: rgba(226, 232, 240, 0.95);
+        border-color: rgba(37, 99, 235, 0.35);
+    }
+
+    [data-admin-theme="obsidian"] .rev-pause-btn {
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.04);
+        color: #e2e8f0;
+    }
+
+    [data-admin-theme="obsidian"] .rev-pause-btn:hover {
+        background: rgba(255, 255, 255, 0.09);
+        border-color: rgba(255, 255, 255, 0.26);
+        color: #ffffff;
+    }
+
+    .rev-pause-btn:focus-visible,
+    .rev-range-btn:focus-visible,
+    .rev-legend-chip:focus-visible {
+        outline: 2px solid var(--adm-accent);
+        outline-offset: 2px;
+    }
+
+    .rev-range-pills {
+        display: inline-flex;
+        background: rgba(15, 23, 42, 0.05);
+        border: 1px solid rgba(15, 23, 42, 0.09);
+        border-radius: 999px;
+        padding: 3px;
+        gap: 2px;
+    }
+
+    [data-admin-theme="obsidian"] .rev-range-pills {
+        background: rgba(255, 255, 255, 0.05);
+        border-color: rgba(255, 255, 255, 0.10);
+    }
+
+    .rev-range-btn {
+        border: 0;
+        background: transparent;
+        color: var(--adm-text-muted);
+        font-size: 0.76rem;
+        font-weight: 700;
+        padding: 4px 11px;
+        border-radius: 999px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .rev-range-btn.is-active {
+        background: linear-gradient(135deg, #059669, #10b981);
+        color: #ffffff;
+        box-shadow: 0 3px 10px rgba(16, 185, 129, 0.28);
+    }
+
+    .rev-legend-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 14px;
+    }
+
+    .rev-legend-chip {
+        border: 0;
+        background: transparent;
+        padding: 2px 4px;
+        border-radius: 6px;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: var(--adm-text-muted);
+        cursor: pointer;
+        transition: opacity 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .rev-legend-chip:hover {
+        color: var(--adm-text);
+        background: rgba(148, 163, 184, 0.10);
+    }
+
+    .rev-legend-chip.is-muted {
+        opacity: 0.38;
+        text-decoration: line-through;
+    }
+
+    .rev-legend-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        display: inline-block;
+        flex-shrink: 0;
+    }
+
+    .cat-legend-item {
+        padding: 7px 9px;
+        border-radius: 10px;
+        transition: background-color 0.22s ease, transform 0.22s ease;
+        cursor: pointer;
+    }
+
+    .cat-legend-item:hover,
+    .cat-legend-item.is-active {
+        background: rgba(148, 163, 184, 0.10);
+        transform: translateX(3px);
+    }
+
+    [data-admin-theme="obsidian"] .cat-legend-item:hover,
+    [data-admin-theme="obsidian"] .cat-legend-item.is-active {
+        background: rgba(255, 255, 255, 0.05);
+    }
+
+    .cat-share-track {
+        height: 4px;
+        border-radius: 999px;
+        background: rgba(148, 163, 184, 0.18);
+        overflow: hidden;
+        margin-top: 4px;
+    }
+
+    .cat-share-fill {
+        height: 100%;
+        border-radius: 999px;
+        transition: width 0.5s ease;
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+        .cat-legend-item:hover,
+        .cat-legend-item.is-active {
+            transform: none;
+        }
+    }
+
+    .mini-sparkbars {
+        display: flex;
+        align-items: flex-end;
+        gap: 4px;
+        height: 28px;
+    }
+
+    .mini-sparkbars span {
+        flex: 1;
+        border-radius: 4px;
+        background: linear-gradient(180deg, #38bdf8, #2563eb);
+        opacity: 0.85;
+        transition: height 0.4s ease, opacity 0.2s ease;
+    }
+
+    .admin-3d-kpi:hover .mini-sparkbars span {
+        opacity: 1;
+    }
+
+    .doughnut-center-wrap {
+        position: relative;
+        max-height: 235px;
+    }
+
+    .doughnut-center-label {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        text-align: center;
+        pointer-events: none;
+    }
+
+    .sales-bar-track {
+        height: 6px;
+        border-radius: 999px;
+        background: var(--adm-surface-3);
+        overflow: hidden;
+        margin-top: 4px;
+    }
+
+    .sales-bar-fill {
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #2563eb, #38bdf8);
+    }
+</style>
+
+<!-- Welcome Hero Header -->
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+        <div class="small fw-bold text-uppercase mb-1" style="letter-spacing:0.08em;color:var(--adm-accent);">
+            <i class="fa-solid fa-sparkles me-1"></i>Tổng quan điều hành • Tháng @DateTime.Now.Month/@DateTime.Now.Year
+        </div>
+        <h2 class="dash-welcome-title mb-0">
+            Chào mừng trở lại, <span style="color:var(--adm-accent);">@(nv != null ? nv.HoTen : "Admin")</span>!
+        </h2>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 admin-no-print">
+        <a href="@Url.Action("XuatExcelDoanhThu", "Admin")" class="btn btn-success btn-sm rounded-pill px-3 fw-bold">
+            <i class="fa-solid fa-file-excel me-1"></i>Xuất Excel Doanh Thu
+        </a>
+        <a href="@Url.Action("XuatExcelSanPham", "Admin")" class="btn btn-adm-ghost btn-sm rounded-pill px-3 fw-semibold">
+            <i class="fa-solid fa-boxes-stacked me-1 text-primary"></i>Xuất Tồn Kho
+        </a>
+        <button type="button" onclick="window.print();" class="btn btn-adm-ghost btn-sm rounded-pill px-3 fw-semibold">
+            <i class="fa-solid fa-print me-1 text-danger"></i>In Báo Cáo / PDF
+        </button>
+    </div>
+</div>
+
+<!-- Row 1: Bento KPI Cards -->
+<div class="row g-3 mb-4">
+    <!-- KPI 1: Doanh thu thực tế + Mini VIP Card -->
+    <div class="col-xl-4 col-md-6">
+        <div class="admin-3d-kpi p-4 h-100">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                    <div class="text-uppercase small fw-bold mb-1" style="letter-spacing:0.06em;color:var(--adm-text-muted);">
+                        Doanh Thu Thực Tế
+                    </div>
+                    <div class="dash-kpi-number is-revenue mb-2">
+                        <span class="js-countup" data-target="@((long)Math.Round(tongDoanhThu))">@tongDoanhThu.ToString("N0")</span> ₫
+                    </div>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <span class="delta-pill emerald">
+                            <i class="fa-solid fa-arrow-trend-up"></i>@donDaGiao đơn đã giao
+                        </span>
+                        <span class="delta-pill cyan" id="adminUsdRevenue" data-vnd="@((long)Math.Round(tongDoanhThu))">
+                            ≈ $-- USD
+                        </span>
+                    </div>
+                </div>
+                <!-- Mini Metallic VIP Card -->
+                <div class="vip-mini-card d-none d-sm-flex" aria-hidden="true">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="vip-chip"></span>
+                        <i class="fa-solid fa-wifi text-white-50" style="font-size:0.75rem;transform:rotate(90deg);"></i>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-end">
+                        <span style="font-size:0.65rem;color:#e2e8f0;letter-spacing:0.08em;">•••• 6868</span>
+                        <span class="fw-bold" style="font-size:0.72rem;color:#ffffff;">PRO</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- KPI 2: Tổng đơn hàng & Chờ xác nhận -->
+    <div class="col-xl-3 col-md-6">
+        <div class="admin-3d-kpi p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="text-uppercase small fw-bold" style="letter-spacing:0.06em;color:var(--adm-text-muted);">Đơn Đặt Hàng</span>
+                <span class="kpi-icon-orb text-white" style="background:linear-gradient(135deg,#2563eb,#1d4ed8);">
+                    <i class="fa-solid fa-file-invoice-dollar"></i>
+                </span>
+            </div>
+            <div class="dash-kpi-number mb-2">@tongDonHang <span class="fs-6 fw-semibold" style="color:var(--adm-text-muted);">đơn</span></div>
+            <div class="d-flex justify-content-between align-items-center small mb-1">
+                <span class="delta-pill amber"><i class="fa-solid fa-hourglass-half"></i>@ViewBag.DonChoXacNhan chờ duyệt</span>
+                <span class="fw-bold" style="color:var(--adm-text-muted);">@tyLeHoanThanh% giao</span>
+            </div>
+            <div class="sales-bar-track">
+                <div class="sales-bar-fill" style="width:@tyLeHoanThanh%;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- KPI 3: Kho Sản Phẩm -->
+    <div class="col-xl-2 col-md-6">
+        <div class="admin-3d-kpi p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="text-uppercase small fw-bold" style="letter-spacing:0.06em;color:var(--adm-text-muted);">Kho Máy</span>
+                <span class="kpi-icon-orb text-white" style="background:linear-gradient(135deg,#0284c7,#38bdf8);">
+                    <i class="fa-solid fa-mobile-screen-button"></i>
+                </span>
+            </div>
+            <div class="dash-kpi-number mb-2">@ViewBag.TongSanPham <span class="fs-6 fw-semibold" style="color:var(--adm-text-muted);">mẫu</span></div>
+            <div class="d-flex flex-column gap-1">
+                @if (spSapHet.Any())
+                {
+                    <span class="delta-pill rose"><i class="fa-solid fa-triangle-exclamation"></i>@spSapHet.Count sắp hết hàng</span>
+                }
+                else
+                {
+                    <span class="delta-pill emerald"><i class="fa-solid fa-check"></i>Kho dồi dào</span>
+                }
+                <a href="@Url.Action("DanhSachSanPham", "Admin")" class="small text-decoration-none fw-bold mt-1" style="color:var(--adm-accent);">
+                    Quản lý kho &rarr;
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- KPI 4: Khách Hàng & Sparkline -->
+    <div class="col-xl-3 col-md-6">
+        <div class="admin-3d-kpi p-4 h-100 d-flex flex-column justify-content-between">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <span class="text-uppercase small fw-bold d-block" style="letter-spacing:0.06em;color:var(--adm-text-muted);">Thành Viên &amp; Góp Ý</span>
+                    <div class="dash-kpi-number mt-1">@ViewBag.TongKhachHang <span class="fs-6 fw-semibold" style="color:var(--adm-text-muted);">khách</span></div>
+                </div>
+                <span class="kpi-icon-orb text-dark" style="background:linear-gradient(135deg,#fbbf24,#f59e0b);">
+                    <i class="fa-solid fa-users"></i>
+                </span>
+            </div>
+            <div class="d-flex align-items-end justify-content-between gap-3 mt-2">
+                <span class="delta-pill cyan"><i class="fa-regular fa-comment-dots"></i>@ViewBag.TongPhanHoi phản hồi</span>
+                <div class="mini-sparkbars flex-grow-1" aria-hidden="true">
+                    <span style="height:40%;"></span>
+                    <span style="height:62%;"></span>
+                    <span style="height:50%;"></span>
+                    <span style="height:82%;"></span>
+                    <span style="height:68%;"></span>
+                    <span style="height:100%;"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Row 2: Living Multi-Series Revenue Chart + Cohesive Category Doughnut -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="admin-glass-card chart-card-animated p-4 h-100" id="revenueChartCard">
+            <canvas id="chartAmbientCanvas" class="chart-ambient-canvas admin-no-print" aria-hidden="true"></canvas>
+            <div class="chart-card-inner">
+                <!-- Header Row 1: Eyebrow + Pause Control -->
+                <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                    <div id="revChartEyebrow" class="rev-eyebrow">BIỂU ĐỒ DOANH THU 7 NGÀY QUA</div>
+                    <button type="button" id="btnToggleChartMotion" class="rev-pause-btn admin-no-print">
+                        <i class="fa-solid fa-pause" aria-hidden="true"></i><span>Tạm dừng</span>
+                    </button>
+                </div>
+
+                <!-- Header Row 2: Tabular KPI + Badge + Period Range Pills -->
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <span id="revChartKpi" class="rev-kpi-value">@initial7DayTotal.ToString("N0")₫</span>
+                        <span id="revChartBadge" class="rev-meta-pill">7 ngày • Đa chỉ số</span>
+                    </div>
+
+                    <div class="rev-range-pills admin-no-print" role="group" aria-label="Chọn kỳ thống kê doanh thu">
+                        <button type="button" class="rev-range-btn is-active" data-period="d7">7 ngày</button>
+                        <button type="button" class="rev-range-btn" data-period="d30">30 ngày</button>
+                        <button type="button" class="rev-range-btn" data-period="month">Tháng</button>
+                    </div>
+                </div>
+
+                <!-- Interactive 4-Series Legend Chips -->
+                <div class="rev-legend-row mb-3" role="group" aria-label="Bật tắt chuỗi dữ liệu biểu đồ">
+                    <button type="button" class="rev-legend-chip" data-ds="0">
+                        <span class="rev-legend-dot" style="background:#f97316;box-shadow:0 0 8px rgba(249,115,22,0.7);"></span>
+                        <span>Hoàn tất</span>
+                    </button>
+                    <button type="button" class="rev-legend-chip" data-ds="1">
+                        <span class="rev-legend-dot" style="background:#10b981;box-shadow:0 0 8px rgba(16,185,129,0.7);"></span>
+                        <span>Tổng đặt</span>
+                    </button>
+                    <button type="button" class="rev-legend-chip" data-ds="2">
+                        <span class="rev-legend-dot" style="background:#f59e0b;box-shadow:0 0 8px rgba(245,158,11,0.7);"></span>
+                        <span>Đang xử lý</span>
+                    </button>
+                    <button type="button" class="rev-legend-chip" data-ds="3">
+                        <span class="rev-legend-dot" style="background:#14b8a6;box-shadow:0 0 8px rgba(20,184,166,0.7);"></span>
+                        <span>Trung bình kỳ</span>
+                    </button>
+                </div>
+
+                <!-- Chart Canvas Stage -->
+                <div style="position:relative; height:270px;">
+                    <canvas id="chartHaloCanvas" class="chart-halo-canvas admin-no-print" aria-hidden="true"></canvas>
+                    <canvas id="chartDoanhThuThang" role="img" aria-label="Biểu đồ doanh thu đa chỉ số theo thời gian" style="position:relative; z-index:1;">
+                        Biểu đồ thống kê doanh thu hoàn tất, tổng đặt hàng, đang xử lý và trung bình kỳ.
+                    </canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="admin-glass-card p-4 h-100 d-flex flex-column justify-content-between">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0"><i class="fa-solid fa-chart-pie me-2" style="color:#f97316;"></i>Tỷ Trọng Theo Loại Sản Phẩm</h6>
+                <span class="badge rounded-pill" style="background:var(--adm-surface-3);color:var(--adm-accent);border:1px solid var(--adm-border);">SQL View</span>
+            </div>
+
+            <div class="doughnut-center-wrap my-2">
+                <canvas id="chartDoanhThuLoai" role="img" aria-label="Biểu đồ tỷ trọng doanh thu theo loại sản phẩm">
+                    Biểu đồ tỷ trọng doanh thu theo từng nhóm loại sản phẩm.
+                </canvas>
+                <div class="doughnut-center-label">
+                    <div id="doughnutCenterTitle" style="font-size:0.72rem;color:var(--adm-text-muted);" class="text-uppercase fw-bold">Danh mục</div>
+                    <div id="doughnutCenterValue" class="fw-extrabold fs-5" style="color:var(--adm-text);">@tkLoai.Count(x => x.TongDoanhThu > 0) nhóm</div>
+                </div>
+            </div>
+
+            <div class="small mt-2">
+                @{
+                    var palette = new[] { "#f97316", "#10b981", "#3b82f6", "#f59e0b", "#14b8a6", "#8b5cf6" };
+                    var activeLoai = tkLoai.Where(x => x.TongDoanhThu > 0).ToList();
+                    decimal tongLoaiRev = activeLoai.Sum(x => x.TongDoanhThu);
+                    int colorIdx = 0;
+                }
+                @foreach (var loai in activeLoai.Take(4))
+                {
+                    string c = palette[colorIdx % palette.Length];
+                    int pctShare = tongLoaiRev > 0 ? (int)Math.Round((double)loai.TongDoanhThu * 100 / (double)tongLoaiRev) : 0;
+                    <div class="cat-legend-item border-bottom" data-slice-idx="@colorIdx" style="border-color:var(--adm-border) !important;">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="fw-semibold"><span class="live-dot" style="background:@c;box-shadow:0 0 6px @c;"></span>@loai.TenLoai</span>
+                            <span class="fw-bold" style="color:@c;">@loai.TongDoanhThu.ToString("N0") ₫</span>
+                        </div>
+                        <div class="cat-share-track">
+                            <div class="cat-share-fill" style="width:@pctShare%;background:@c;"></div>
+                        </div>
+                    </div>
+                    colorIdx++;
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Row 3: Monthly Revenue Table & Category Revenue Table -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="admin-glass-card p-4 h-100">
+            <h6 class="fw-bold border-bottom pb-2 mb-3"><i class="fa-solid fa-calendar-check me-2 text-primary"></i>Bảng Thống Kê Doanh Thu Theo Tháng</h6>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Kỳ Thống Kê</th>
+                            <th class="text-center">Tổng Đơn</th>
+                            <th class="text-center">Thành Công</th>
+                            <th class="text-end">Tổng Giá Trị Đặt</th>
+                            <th class="text-end">Doanh Thu Thực Tế</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in tkThang)
+                        {
+                            <tr>
+                                <td class="fw-bold" style="color:var(--adm-accent);">Tháng @item.Thang/@item.Nam</td>
+                                <td class="text-center">@item.TongSoDonHang</td>
+                                <td class="text-center"><span class="delta-pill emerald">@item.DonThanhCong</span></td>
+                                <td class="text-end">@item.TongGiaTriDatHang.ToString("N0") ₫</td>
+                                <td class="text-end fw-bold" style="color:var(--adm-danger);">@item.DoanhThuThucTe.ToString("N0") ₫</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="admin-glass-card p-4 h-100">
+            <h6 class="fw-bold border-bottom pb-2 mb-3"><i class="fa-solid fa-layer-group me-2" style="color:var(--adm-accent);"></i>Doanh Thu Theo Loại Sản Phẩm</h6>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Tên Loại</th>
+                            <th class="text-center">SL Bán</th>
+                            <th class="text-end">Doanh Thu</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var loai in tkLoai)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@loai.TenLoai</td>
+                                <td class="text-center"><span class="badge bg-light text-dark border">@loai.TongSoLuongBan</span></td>
+                                <td class="text-end fw-bold" style="color:var(--adm-accent);">@loai.TongDoanhThu.ToString("N0") ₫</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Row 4: Top Selling Products & Latest Orders -->
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="admin-glass-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+                <h6 class="fw-bold mb-0"><i class="fa-solid fa-trophy text-warning me-2"></i>Top Sản Phẩm Bán Chạy</h6>
+                <a href="@Url.Action("DanhSachSanPham", "Admin")" class="small text-decoration-none fw-bold" style="color:var(--adm-accent);">Tất cả SP &rarr;</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Sản phẩm</th>
+                            <th class="text-end">Giá bán</th>
+                            <th class="text-center">Đã bán</th>
+                            <th class="text-center">Tồn kho</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var sp in topSP)
+                        {
+                            int pct = (int)Math.Round((double)sp.SoLuongDaBan * 100 / maxDaBan);
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <img src="@Url.Content("~/Images/product/" + sp.HinhAnh)" style="width:38px;height:38px;object-fit:contain;" />
+                                        <div style="min-width:130px;">
+                                            <div class="fw-semibold small">@sp.TenSP</div>
+                                            <div class="sales-bar-track" style="max-width:140px;">
+                                                <div class="sales-bar-fill" style="width:@pct%;"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="text-end small fw-bold" style="color:var(--adm-danger);">@sp.GiaBan.ToString("N0") ₫</td>
+                                <td class="text-center"><span class="delta-pill cyan">@sp.SoLuongDaBan</span></td>
+                                <td class="text-center small fw-semibold">@sp.SoLuongTon</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="admin-glass-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+                <h6 class="fw-bold mb-0"><i class="fa-solid fa-clock text-primary me-2"></i>Đơn Hàng Mới Nhất</h6>
+                <a href="@Url.Action("DanhSachDonHang", "Admin")" class="small text-decoration-none fw-bold" style="color:var(--adm-accent);">Quản lý đơn hàng &rarr;</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Mã đơn</th>
+                            <th>Khách hàng</th>
+                            <th>Trạng thái</th>
+                            <th class="text-end">Tổng tiền</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var d in donMoi)
+                        {
+                            string stLower = (d.TrangThaiDonHang ?? "").ToLower();
+                            string pillCls = stLower.Contains("đã giao") || stLower.Contains("hoàn")
+                                ? "emerald"
+                                : (stLower.Contains("hủy") ? "rose" : (stLower.Contains("đang giao") ? "cyan" : "amber"));
+                            <tr>
+                                <td>
+                                    <a href="@Url.Action("ChiTietDonHang", "Admin", new { id = d.MaDH })" class="fw-bold text-decoration-none" style="color:var(--adm-accent);">
+                                        #@d.MaDonHangCode
+                                    </a>
+                                </td>
+                                <td class="small fw-semibold">@d.HoTenNguoiNhan</td>
+                                <td><span class="delta-pill @pillCls">@d.TrangThaiDonHang</span></td>
+                                <td class="text-end small fw-bold" style="color:var(--adm-danger);">@d.TongThanhToan.ToString("N0") ₫</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script>
+        $(function () {
+            const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const seriesStore = @Html.Raw(jsSerializer.Serialize(chartSeriesPayload));
+
+            const labelsLoai = @Html.Raw(jsSerializer.Serialize(tkLoai.Where(x => x.TongDoanhThu > 0).Select(x => x.TenLoai)));
+            const dataLoai = @Html.Raw(jsSerializer.Serialize(tkLoai.Where(x => x.TongDoanhThu > 0).Select(x => x.TongDoanhThu)));
+            const totalLoaiAll = dataLoai.reduce(function (acc, val) { return acc + (Number(val) || 0); }, 0);
+
+            // 1. Animated Count-Up for Hero Revenue
+            $('.js-countup').each(function () {
+                const $el = $(this);
+                const target = parseInt($el.data('target'), 10) || 0;
+                if (prefersReduced || target <= 0) {
+                    $el.text(target.toLocaleString('vi-VN'));
+                    return;
+                }
+                const obj = { val: 0 };
+                if (window.gsap) {
+                    gsap.to(obj, {
+                        val: target,
+                        duration: 1.0,
+                        ease: 'power3.out',
+                        onUpdate: function () {
+                            $el.text(Math.round(obj.val).toLocaleString('vi-VN'));
+                        }
+                    });
+                }
+            });
+
+            // 2. Live USD Revenue Conversion via /api/TienIch/TyGia
+            const $usdRev = $('#adminUsdRevenue');
+            if ($usdRev.length) {
+                const revVnd = parseFloat($usdRev.data('vnd')) || 0;
+                fetch('/api/TienIch/TyGia')
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) {
+                        const rate = Number(res && res.usdToVnd) || 25450;
+                        const usd = rate > 0 ? (revVnd / rate) : 0;
+                        $usdRev.html('≈ $' + usd.toLocaleString('en-US', { maximumFractionDigits: 0 }) + ' USD');
+                    })
+                    .catch(function () { });
+            }
+
+            // 3. Living Luminous Multi-Series Revenue Chart (Sáng & Obsidian Dark)
+            const cardEl = document.getElementById('revenueChartCard');
+            const ambientCanvas = document.getElementById('chartAmbientCanvas');
+            const haloCanvas = document.getElementById('chartHaloCanvas');
+            const mainCanvas = document.getElementById('chartDoanhThuThang');
+            const toggleBtn = document.getElementById('btnToggleChartMotion');
+
+            let revenueChart = null;
+            let doughnutChart = null;
+            let activePeriod = 'd7';
+            let sweepIndex = 0;
+            let sweepTimer = null;
+            let initialTimeout = null;
+            let rafId = null;
+
+            let isManuallyPaused = prefersReduced;
+            let isUserHovering = false;
+            let isOffscreen = false;
+            let isDocHidden = document.hidden;
+
+            let glowX = null;
+            let targetGlowX = null;
+            let prevTargetGlowX = null;
+            let cometProgress = 1;
+            let lastFrameTime = 0;
+
+            const SERIES_COLORS = ['#f97316', '#10b981', '#f59e0b', '#14b8a6'];
+
+            // Floating ambient micro-particles
+            const particles = Array.from({ length: 14 }, function (_, i) {
+                return {
+                    x: ((i * 73) % 100) / 100,
+                    y: ((i * 41 + 17) % 100) / 100,
+                    vx: (i % 2 === 0 ? 1 : -1) * (0.008 + (i % 5) * 0.004),
+                    vy: (i % 3 === 0 ? -1 : 1) * (0.005 + (i % 4) * 0.003),
+                    size: 2.2 + (i % 4) * 1.1,
+                    rot: i * 0.65,
+                    vRot: (i % 2 === 0 ? 0.35 : -0.35),
+                    shape: i % 3, // 0: rotated square, 1: triangle, 2: circle
+                    alpha: 0.14 + (i % 4) * 0.06,
+                    colorIdx: i % 4
+                };
+            });
+
+            function getThemePalette() {
+                const mode = document.documentElement.getAttribute('data-admin-theme') || 'phonestore';
+                if (mode === 'obsidian') {
+                    return {
+                        isDark: true,
+                        grid: 'rgba(255, 255, 255, 0.06)',
+                        tick: '#8b95a5',
+                        pointInner: '#13161d',
+                        surface: '#121724',
+                        tooltipBg: 'rgba(24, 26, 33, 0.94)',
+                        tooltipBorder: 'rgba(255, 255, 255, 0.14)',
+                        tooltipTitle: '#f8fafc',
+                        tooltipBody: '#cbd5e1',
+                        areaTop: 'rgba(16, 185, 129, 0.24)',
+                        areaBot: 'rgba(16, 185, 129, 0.0)',
+                        glowBlur: 16,
+                        ambientOrange: 'rgba(249, 115, 22, 0.14)',
+                        ambientEmerald: 'rgba(16, 185, 129, 0.13)',
+                        beamAlpha: 0.20,
+                        particleAlphaMult: 1.0
+                    };
+                }
+                return {
+                    isDark: false,
+                    grid: 'rgba(15, 23, 42, 0.08)',
+                    tick: '#475569',
+                    pointInner: '#ffffff',
+                    surface: '#ffffff',
+                    tooltipBg: 'rgba(15, 23, 42, 0.94)',
+                    tooltipBorder: 'rgba(56, 189, 248, 0.35)',
+                    tooltipTitle: '#ffffff',
+                    tooltipBody: '#e2e8f0',
+                    areaTop: 'rgba(16, 185, 129, 0.18)',
+                    areaBot: 'rgba(16, 185, 129, 0.0)',
+                    glowBlur: 8,
+                    ambientOrange: 'rgba(249, 115, 22, 0.09)',
+                    ambientEmerald: 'rgba(16, 185, 129, 0.09)',
+                    beamAlpha: 0.12,
+                    particleAlphaMult: 0.68
+                };
+            }
+
+            function shouldRunMotion() {
+                return !isManuallyPaused && !isOffscreen && !isDocHidden;
+            }
+
+            function updatePauseButtonUI() {
+                if (!toggleBtn) return;
+                const iconEl = toggleBtn.querySelector('i');
+                const textEl = toggleBtn.querySelector('span');
+                if (isManuallyPaused) {
+                    if (iconEl) iconEl.className = 'fa-solid fa-play';
+                    if (textEl) textEl.textContent = 'Tiếp tục';
+                } else {
+                    if (iconEl) iconEl.className = 'fa-solid fa-pause';
+                    if (textEl) textEl.textContent = 'Tạm dừng';
+                }
+            }
+
+            function resizeHiDpiCanvas(canvas) {
+                if (!canvas || !canvas.parentElement) return null;
+                const rect = canvas.parentElement.getBoundingClientRect();
+                if (rect.width <= 0 || rect.height <= 0) return null;
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                const w = Math.round(rect.width * dpr);
+                const h = Math.round(rect.height * dpr);
+                if (canvas.width !== w || canvas.height !== h) {
+                    canvas.width = w;
+                    canvas.height = h;
+                }
+                return { width: rect.width, height: rect.height, dpr: dpr };
+            }
+
+            const neonCurveGlowPlugin = {
+                id: 'neonCurveGlow',
+                beforeDatasetDraw: function (chart, args) {
+                    const ctx = chart.ctx;
+                    const ds = chart.data.datasets[args.index];
+                    if (!ds || !chart.isDatasetVisible(args.index)) return;
+                    const pal = getThemePalette();
+                    ctx.save();
+                    ctx.shadowColor = ds.borderColor || '#10b981';
+                    ctx.shadowBlur = ds.borderDash ? Math.max(4, pal.glowBlur * 0.45) : pal.glowBlur;
+                },
+                afterDatasetDraw: function (chart, args) {
+                    const ds = chart.data.datasets[args.index];
+                    if (!ds || !chart.isDatasetVisible(args.index)) return;
+                    chart.ctx.restore();
+                }
+            };
+
+            function highlightSweepPoint(idx) {
+                if (!revenueChart || !revenueChart.data || !revenueChart.data.labels) return;
+                const len = revenueChart.data.labels.length;
+                if (len <= 0) return;
+                const safeIdx = ((idx % len) + len) % len;
+                sweepIndex = safeIdx;
+
+                const activeElements = [];
+                for (let d = 0; d < revenueChart.data.datasets.length; d++) {
+                    if (revenueChart.isDatasetVisible(d)) {
+                        activeElements.push({ datasetIndex: d, index: safeIdx });
+                    }
+                }
+
+                try {
+                    revenueChart.setActiveElements(activeElements);
+                    if (revenueChart.tooltip) {
+                        revenueChart.tooltip.setActiveElements(activeElements, { x: 0, y: 0 });
+                    }
+                    revenueChart.update('none');
+                } catch (e) { }
+
+                // Sync spotlight target X to active point X
+                for (let d = 0; d < revenueChart.data.datasets.length; d++) {
+                    if (!revenueChart.isDatasetVisible(d)) continue;
+                    const meta = revenueChart.getDatasetMeta(d);
+                    if (meta && meta.data && meta.data[safeIdx]) {
+                        prevTargetGlowX = targetGlowX;
+                        targetGlowX = meta.data[safeIdx].x;
+                        if (glowX === null) glowX = targetGlowX;
+                        cometProgress = 0;
+                        break;
+                    }
+                }
+            }
+
+            function drawAmbientFrame(dtSec, nowMs) {
+                const dim = resizeHiDpiCanvas(ambientCanvas);
+                if (!dim) return;
+                const ctx = ambientCanvas.getContext('2d');
+                const pal = getThemePalette();
+                ctx.setTransform(dim.dpr, 0, 0, dim.dpr, 0, 0);
+                ctx.clearRect(0, 0, dim.width, dim.height);
+
+                const focusX = glowX !== null ? glowX : dim.width * 0.45;
+                const cardStageTop = dim.height * 0.62;
+
+                // Soft warm orange glow near bottom axis
+                const g1 = ctx.createRadialGradient(focusX, cardStageTop + 30, 8, focusX, cardStageTop + 30, dim.width * 0.34);
+                g1.addColorStop(0, pal.ambientOrange);
+                g1.addColorStop(1, 'rgba(249, 115, 22, 0)');
+                ctx.fillStyle = g1;
+                ctx.fillRect(0, 0, dim.width, dim.height);
+
+                // Soft emerald glow slightly offset
+                const g2X = Math.max(40, focusX - dim.width * 0.14);
+                const g2 = ctx.createRadialGradient(g2X, dim.height * 0.50, 6, g2X, dim.height * 0.50, dim.width * 0.32);
+                g2.addColorStop(0, pal.ambientEmerald);
+                g2.addColorStop(1, 'rgba(16, 185, 129, 0)');
+                ctx.fillStyle = g2;
+                ctx.fillRect(0, 0, dim.width, dim.height);
+
+                // Floating micro-particles
+                const driftStep = shouldRunMotion() ? dtSec : 0;
+                for (let i = 0; i < particles.length; i++) {
+                    const p = particles[i];
+                    if (driftStep > 0) {
+                        p.x += p.vx * driftStep;
+                        p.y += p.vy * driftStep;
+                        p.rot += p.vRot * driftStep;
+                        if (p.x < -0.02) p.x = 1.02;
+                        if (p.x > 1.02) p.x = -0.02;
+                        if (p.y < -0.02) p.y = 1.02;
+                        if (p.y > 1.02) p.y = -0.02;
+                    }
+
+                    const px = p.x * dim.width;
+                    const py = p.y * dim.height;
+                    const baseCol = SERIES_COLORS[p.colorIdx] || '#10b981';
+
+                    ctx.save();
+                    ctx.translate(px, py);
+                    ctx.rotate(p.rot);
+                    ctx.globalAlpha = p.alpha * pal.particleAlphaMult;
+                    ctx.fillStyle = baseCol;
+
+                    if (p.shape === 0) {
+                        ctx.fillRect(-p.size, -p.size, p.size * 2, p.size * 2);
+                    } else if (p.shape === 1) {
+                        ctx.beginPath();
+                        ctx.moveTo(0, -p.size * 1.3);
+                        ctx.lineTo(p.size * 1.15, p.size);
+                        ctx.lineTo(-p.size * 1.15, p.size);
+                        ctx.closePath();
+                        ctx.fill();
+                    } else {
+                        ctx.beginPath();
+                        ctx.arc(0, 0, p.size * 0.9, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    ctx.restore();
+                }
+
+                // Smoothly lerp horizontal glow position
+                if (targetGlowX !== null) {
+                    if (glowX === null) glowX = targetGlowX;
+                    glowX += (targetGlowX - glowX) * Math.min(1, dtSec * 6.5);
+                }
+            }
+
+            function drawHaloFrame(dtSec, nowMs) {
+                const dim = resizeHiDpiCanvas(haloCanvas);
+                if (!dim) return;
+                const ctx = haloCanvas.getContext('2d');
+                const pal = getThemePalette();
+                ctx.setTransform(dim.dpr, 0, 0, dim.dpr, 0, 0);
+                ctx.clearRect(0, 0, dim.width, dim.height);
+
+                if (!revenueChart || !revenueChart.chartArea) return;
+                const area = revenueChart.chartArea;
+                const currentX = glowX !== null ? glowX : (area.left + (area.right - area.left) * 0.35);
+
+                if (currentX >= area.left - 8 && currentX <= area.right + 8) {
+                    // Subtle vertical highlight column beam at active X
+                    const beamGrad = ctx.createLinearGradient(currentX - 24, 0, currentX + 24, 0);
+                    beamGrad.addColorStop(0, 'rgba(16, 185, 129, 0)');
+                    beamGrad.addColorStop(0.5, 'rgba(16, 185, 129, ' + pal.beamAlpha + ')');
+                    beamGrad.addColorStop(1, 'rgba(16, 185, 129, 0)');
+                    ctx.fillStyle = beamGrad;
+                    ctx.fillRect(currentX - 24, area.top, 48, area.bottom - area.top);
+
+                    // Calm vertical guide hairline
+                    ctx.save();
+                    ctx.strokeStyle = pal.isDark ? 'rgba(255,255,255,0.12)' : 'rgba(15,23,42,0.12)';
+                    ctx.lineWidth = 1;
+                    ctx.setLineDash([4, 4]);
+                    ctx.beginPath();
+                    ctx.moveTo(currentX, area.top);
+                    ctx.lineTo(currentX, area.bottom);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                // Breathing pulsing ring around active nodes (safe frequency ~0.4Hz < 3Hz)
+                const pulseWave = shouldRunMotion() ? (0.5 + 0.5 * Math.sin(nowMs * 0.0025)) : 0.4;
+                for (let d = 0; d < Math.min(2, revenueChart.data.datasets.length); d++) {
+                    if (!revenueChart.isDatasetVisible(d)) continue;
+                    const meta = revenueChart.getDatasetMeta(d);
+                    const pt = meta && meta.data && meta.data[sweepIndex];
+                    if (!pt || isNaN(pt.x) || isNaN(pt.y)) continue;
+
+                    const col = SERIES_COLORS[d] || '#10b981';
+                    const radius = 8 + pulseWave * 8;
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.arc(pt.x, pt.y, radius, 0, Math.PI * 2);
+                    ctx.strokeStyle = col;
+                    ctx.globalAlpha = 0.42 - pulseWave * 0.25;
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+
+                    // Soft radial halo behind active point
+                    const ptGlow = ctx.createRadialGradient(pt.x, pt.y, 1, pt.x, pt.y, 20);
+                    ptGlow.addColorStop(0, col);
+                    ptGlow.addColorStop(1, 'rgba(0,0,0,0)');
+                    ctx.globalAlpha = pal.isDark ? 0.34 : 0.22;
+                    ctx.fillStyle = ptGlow;
+                    ctx.beginPath();
+                    ctx.arc(pt.x, pt.y, 20, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                // Travelling comet highlight along active transition
+                if (cometProgress < 1 && prevTargetGlowX !== null && targetGlowX !== null) {
+                    cometProgress = Math.min(1, cometProgress + dtSec * 2.2);
+                    const cx = prevTargetGlowX + (targetGlowX - prevTargetGlowX) * cometProgress;
+                    ctx.save();
+                    const cometGlow = ctx.createRadialGradient(cx, area.bottom - 10, 1, cx, area.bottom - 10, 18);
+                    cometGlow.addColorStop(0, '#f97316');
+                    cometGlow.addColorStop(1, 'rgba(249, 115, 22, 0)');
+                    ctx.globalAlpha = (1 - cometProgress) * 0.55;
+                    ctx.fillStyle = cometGlow;
+                    ctx.beginPath();
+                    ctx.arc(cx, area.bottom - 10, 18, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+            }
+
+            function animationLoop(nowMs) {
+                if (!lastFrameTime) lastFrameTime = nowMs;
+                const dtSec = Math.min(0.05, Math.max(0.001, (nowMs - lastFrameTime) / 1000));
+                lastFrameTime = nowMs;
+
+                drawAmbientFrame(dtSec, nowMs);
+                drawHaloFrame(dtSec, nowMs);
+
+                if (shouldRunMotion()) {
+                    rafId = window.requestAnimationFrame(animationLoop);
+                } else {
+                    rafId = null;
+                }
+            }
+
+            function ensureRafRunning() {
+                if (!rafId) {
+                    lastFrameTime = 0;
+                    rafId = window.requestAnimationFrame(animationLoop);
+                }
+            }
+
+            function stopMotionLoops() {
+                if (rafId) {
+                    window.cancelAnimationFrame(rafId);
+                    rafId = null;
+                }
+                if (sweepTimer) {
+                    clearInterval(sweepTimer);
+                    sweepTimer = null;
+                }
+                // Render one static frame so final visual state remains crisp
+                drawAmbientFrame(0.016, performance.now());
+                drawHaloFrame(0.016, performance.now());
+            }
+
+            function startSweepInterval() {
+                if (sweepTimer) clearInterval(sweepTimer);
+                if (!shouldRunMotion()) return;
+                sweepTimer = setInterval(function () {
+                    if (!shouldRunMotion() || isUserHovering || !revenueChart) return;
+                    const len = revenueChart.data.labels.length;
+                    if (len > 0) {
+                        highlightSweepPoint((sweepIndex + 1) % len);
+                    }
+                }, 2200);
+            }
+
+            function syncHeaderForPeriod(periodKey) {
+                const payload = seriesStore[periodKey] || seriesStore.d7 || {};
+                $('#revChartEyebrow').text(payload.eyebrow || 'BIỂU ĐỒ DOANH THU 7 NGÀY QUA');
+                $('#revChartBadge').text(payload.badge || '7 ngày • Đa chỉ số');
+
+                const targetTotal = Math.round(Number(payload.kpiTotal) || 0);
+                const $kpi = $('#revChartKpi');
+                if (!prefersReduced && window.gsap) {
+                    const animVal = { v: 0 };
+                    gsap.to(animVal, {
+                        v: targetTotal,
+                        duration: 0.75,
+                        ease: 'power2.out',
+                        onUpdate: function () {
+                            $kpi.text(Math.round(animVal.v).toLocaleString('vi-VN') + '₫');
+                        }
+                    });
+                } else {
+                    $kpi.text(targetTotal.toLocaleString('vi-VN') + '₫');
+                }
+            }
+
+            function renderRevenueChart() {
+                if (!mainCanvas) return;
+                const ctx = mainCanvas.getContext('2d');
+                const pal = getThemePalette();
+                const payload = seriesStore[activePeriod] || seriesStore.d7 || {
+                    labels: [], hoanTat: [], tongDat: [], dangXuLy: [], trungBinh: []
+                };
+
+                if (revenueChart) {
+                    revenueChart.destroy();
+                }
+
+                syncHeaderForPeriod(activePeriod);
+
+                // Reset legend mute states on period render
+                $('.rev-legend-chip').removeClass('is-muted');
+
+                const allNums = []
+                    .concat(payload.hoanTat || [])
+                    .concat(payload.tongDat || [])
+                    .concat(payload.dangXuLy || [])
+                    .concat(payload.trungBinh || []);
+                const maxRaw = allNums.length ? Math.max.apply(null, allNums) : 0;
+                const suggestedMax = maxRaw > 0 ? Math.ceil(maxRaw * 1.15) : 10000000;
+
+                const areaGrad = ctx.createLinearGradient(0, 0, 0, 270);
+                areaGrad.addColorStop(0, pal.areaTop);
+                areaGrad.addColorStop(1, pal.areaBot);
+
+                revenueChart = new Chart(ctx, {
+                    type: 'line',
+                    plugins: [neonCurveGlowPlugin],
+                    data: {
+                        labels: payload.labels || [],
+                        datasets: [
+                            {
+                                label: 'Hoàn tất (VNĐ)',
+                                data: payload.hoanTat || [],
+                                borderColor: '#f97316',
+                                backgroundColor: '#f97316',
+                                borderWidth: 2.6,
+                                tension: 0.36,
+                                fill: false,
+                                pointRadius: 4.5,
+                                pointHoverRadius: 7.5,
+                                pointBackgroundColor: pal.pointInner,
+                                pointBorderColor: '#f97316',
+                                pointBorderWidth: 2.5,
+                                pointHoverBackgroundColor: '#f97316',
+                                pointHoverBorderColor: '#ffffff',
+                                pointHoverBorderWidth: 2
+                            },
+                            {
+                                label: 'Tổng đặt hàng (VNĐ)',
+                                data: payload.tongDat || [],
+                                borderColor: '#10b981',
+                                backgroundColor: areaGrad,
+                                borderWidth: 2.8,
+                                tension: 0.42,
+                                fill: true,
+                                pointRadius: 4,
+                                pointHoverRadius: 7,
+                                pointBackgroundColor: pal.pointInner,
+                                pointBorderColor: '#10b981',
+                                pointBorderWidth: 2.2,
+                                pointHoverBackgroundColor: '#10b981',
+                                pointHoverBorderColor: '#ffffff',
+                                pointHoverBorderWidth: 2
+                            },
+                            {
+                                label: 'Đang xử lý (VNĐ)',
+                                data: payload.dangXuLy || [],
+                                borderColor: '#f59e0b',
+                                backgroundColor: '#f59e0b',
+                                borderWidth: 2.1,
+                                tension: 0.38,
+                                fill: false,
+                                pointRadius: 3.5,
+                                pointHoverRadius: 6.5,
+                                pointBackgroundColor: pal.pointInner,
+                                pointBorderColor: '#f59e0b',
+                                pointBorderWidth: 2,
+                                pointHoverBackgroundColor: '#f59e0b',
+                                pointHoverBorderColor: '#ffffff',
+                                pointHoverBorderWidth: 2
+                            },
+                            {
+                                label: 'Trung bình kỳ (VNĐ)',
+                                data: payload.trungBinh || [],
+                                borderColor: '#14b8a6',
+                                backgroundColor: '#ffffff',
+                                borderWidth: 1.8,
+                                borderDash: [4, 5],
+                                tension: 0.35,
+                                fill: false,
+                                pointRadius: 0,
+                                pointHoverRadius: 5,
+                                pointBackgroundColor: '#ffffff',
+                                pointBorderColor: '#14b8a6',
+                                pointBorderWidth: 2
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        animation: { duration: prefersReduced ? 0 : 750, easing: 'easeOutQuart' },
+                        interaction: { mode: 'index', intersect: false },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                enabled: true,
+                                animation: { duration: prefersReduced ? 0 : 420, easing: 'easeOutCubic' },
+                                backgroundColor: pal.tooltipBg,
+                                titleColor: pal.tooltipTitle,
+                                bodyColor: pal.tooltipBody,
+                                borderColor: pal.tooltipBorder,
+                                borderWidth: 1,
+                                padding: 12,
+                                cornerRadius: 10,
+                                displayColors: true,
+                                boxWidth: 10,
+                                boxHeight: 10,
+                                boxPadding: 5,
+                                titleFont: { family: 'Space Grotesk, Be Vietnam Pro, sans-serif', weight: '700', size: 13 },
+                                bodyFont: { family: 'Be Vietnam Pro, sans-serif', weight: '600', size: 12 },
+                                callbacks: {
+                                    label: function (context) {
+                                        const val = Math.round(Number(context.parsed.y) || 0);
+                                        return ' ' + context.dataset.label + ': ' + val.toLocaleString('vi-VN') + '₫';
+                                    },
+                                    labelColor: function (context) {
+                                        const col = context.dataset.borderColor || '#10b981';
+                                        const isAvg = context.datasetIndex === 3;
+                                        return {
+                                            borderColor: col,
+                                            backgroundColor: isAvg ? '#ffffff' : col,
+                                            borderWidth: isAvg ? 2 : 0,
+                                            borderRadius: 2
+                                        };
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                grid: { display: false },
+                                border: { display: false },
+                                ticks: {
+                                    color: pal.tick,
+                                    font: { family: 'Space Grotesk, Be Vietnam Pro, sans-serif', weight: '600', size: 11 }
+                                }
+                            },
+                            y: {
+                                beginAtZero: true,
+                                suggestedMax: suggestedMax,
+                                border: { display: false },
+                                grid: { color: pal.grid },
+                                ticks: {
+                                    color: pal.tick,
+                                    font: { family: 'Space Grotesk, Be Vietnam Pro, sans-serif', weight: '600', size: 11 },
+                                    callback: function (v) {
+                                        if (v === 0) return '0 Tr';
+                                        if (v >= 1000000) return Math.round(v / 1000000) + ' Tr';
+                                        return Math.round(v / 1000) + ' K';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+
+                sweepIndex = 0;
+                if (initialTimeout) clearTimeout(initialTimeout);
+                initialTimeout = setTimeout(function () {
+                    highlightSweepPoint(0);
+                    if (shouldRunMotion()) {
+                        ensureRafRunning();
+                        startSweepInterval();
+                    } else {
+                        stopMotionLoops();
+                    }
+                }, prefersReduced ? 100 : 800);
+            }
+
+            function renderDoughnutChart() {
+                const canvas = document.getElementById('chartDoanhThuLoai');
+                if (!canvas) return;
+                const pal = getThemePalette();
+                if (doughnutChart) doughnutChart.destroy();
+
+                const colors = ['#f97316', '#10b981', '#3b82f6', '#f59e0b', '#14b8a6', '#8b5cf6'];
+                doughnutChart = new Chart(canvas, {
+                    type: 'doughnut',
+                    data: {
+                        labels: labelsLoai,
+                        datasets: [{
+                            data: dataLoai,
+                            backgroundColor: colors,
+                            borderColor: pal.surface,
+                            borderWidth: 4,
+                            hoverOffset: 10
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '72%',
+                        animation: { duration: prefersReduced ? 0 : 750 },
+                        onHover: function (evt, elements) {
+                            const $title = $('#doughnutCenterTitle');
+                            const $val = $('#doughnutCenterValue');
+                            $('.cat-legend-item').removeClass('is-active');
+                            if (elements && elements.length > 0) {
+                                const idx = elements[0].index;
+                                const name = labelsLoai[idx] || 'Danh mục';
+                                const raw = Number(dataLoai[idx]) || 0;
+                                const pct = totalLoaiAll > 0 ? Math.round((raw * 100) / totalLoaiAll) : 0;
+                                $title.text(name);
+                                $val.text(pct + '%');
+                                $('.cat-legend-item[data-slice-idx="' + idx + '"]').addClass('is-active');
+                            } else {
+                                $title.text('Danh mục');
+                                $val.text(labelsLoai.length + ' nhóm');
+                            }
+                        },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                backgroundColor: pal.tooltipBg,
+                                titleColor: pal.tooltipTitle,
+                                bodyColor: pal.tooltipBody,
+                                borderColor: pal.tooltipBorder,
+                                borderWidth: 1,
+                                padding: 10,
+                                cornerRadius: 10,
+                                callbacks: {
+                                    label: function (ctx) {
+                                        const val = Math.round(Number(ctx.parsed) || 0);
+                                        return ' ' + val.toLocaleString('vi-VN') + '₫';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Pause / Resume Button
+            $('#btnToggleChartMotion').on('click', function () {
+                isManuallyPaused = !isManuallyPaused;
+                updatePauseButtonUI();
+                if (shouldRunMotion()) {
+                    ensureRafRunning();
+                    startSweepInterval();
+                } else {
+                    stopMotionLoops();
+                }
+            });
+
+            // Interactive Period Pills (7 ngày | 30 ngày | Tháng)
+            $('.rev-range-btn').on('click', function () {
+                const nextPeriod = $(this).data('period') || 'd7';
+                if (nextPeriod === activePeriod) return;
+                activePeriod = nextPeriod;
+                $('.rev-range-btn').removeClass('is-active');
+                $(this).addClass('is-active');
+                renderRevenueChart();
+            });
+
+            // Interactive 4-Series Legend Chips
+            $('.rev-legend-chip').on('click', function () {
+                if (!revenueChart) return;
+                const dsIdx = parseInt($(this).data('ds'), 10);
+                if (isNaN(dsIdx)) return;
+                const visible = revenueChart.isDatasetVisible(dsIdx);
+                revenueChart.setDatasetVisibility(dsIdx, !visible);
+                $(this).toggleClass('is-muted', visible);
+                highlightSweepPoint(sweepIndex);
+            });
+
+            // Hover Sync on Revenue Canvas
+            $(mainCanvas).on('mouseenter', function () {
+                isUserHovering = true;
+            }).on('mousemove', function (e) {
+                if (!revenueChart) return;
+                const pts = revenueChart.getElementsAtEventForMode(e.originalEvent, 'index', { intersect: false }, true);
+                if (pts && pts.length > 0 && pts[0].element) {
+                    targetGlowX = pts[0].element.x;
+                    sweepIndex = pts[0].index;
+                }
+            }).on('mouseleave', function () {
+                isUserHovering = false;
+                if (shouldRunMotion()) {
+                    highlightSweepPoint(sweepIndex);
+                }
+            });
+
+            // Category Legend Hover Sync
+            $('.cat-legend-item').on('mouseenter', function () {
+                if (!doughnutChart) return;
+                const idx = parseInt($(this).data('slice-idx'), 10);
+                if (isNaN(idx) || idx >= labelsLoai.length) return;
+                doughnutChart.setActiveElements([{ datasetIndex: 0, index: idx }]);
+                doughnutChart.update('none');
+                const raw = Number(dataLoai[idx]) || 0;
+                const pct = totalLoaiAll > 0 ? Math.round((raw * 100) / totalLoaiAll) : 0;
+                $('#doughnutCenterTitle').text(labelsLoai[idx]);
+                $('#doughnutCenterValue').text(pct + '%');
+            }).on('mouseleave', function () {
+                if (!doughnutChart) return;
+                doughnutChart.setActiveElements([]);
+                doughnutChart.update('none');
+                $('#doughnutCenterTitle').text('Danh mục');
+                $('#doughnutCenterValue').text(labelsLoai.length + ' nhóm');
+            });
+
+            // Efficient Background Processing: pause canvas animation when scrolled off-screen or hidden
+            if (cardEl) {
+                if ('contentVisibility' in document.documentElement.style) {
+                    cardEl.addEventListener('contentvisibilityautostatechange', function (e) {
+                        isOffscreen = !!e.skipped;
+                        if (shouldRunMotion()) {
+                            ensureRafRunning();
+                            startSweepInterval();
+                        } else {
+                            stopMotionLoops();
+                        }
+                    });
+                } else if ('IntersectionObserver' in window) {
+                    const io = new IntersectionObserver(function (entries) {
+                        entries.forEach(function (entry) {
+                            isOffscreen = !entry.isIntersecting;
+                            if (shouldRunMotion()) {
+                                ensureRafRunning();
+                                startSweepInterval();
+                            } else {
+                                stopMotionLoops();
+                            }
+                        });
+                    }, { rootMargin: '200px' });
+                    io.observe(cardEl);
+                }
+            }
+
+            document.addEventListener('visibilitychange', function () {
+                isDocHidden = document.hidden;
+                if (shouldRunMotion()) {
+                    ensureRafRunning();
+                    startSweepInterval();
+                } else {
+                    stopMotionLoops();
+                }
+            });
+
+            if (window.ResizeObserver && cardEl) {
+                const ro = new ResizeObserver(function () {
+                    drawAmbientFrame(0.016, performance.now());
+                    drawHaloFrame(0.016, performance.now());
+                });
+                ro.observe(cardEl);
+            }
+
+            window.addEventListener('adminThemeChanged', function () {
+                renderRevenueChart();
+                renderDoughnutChart();
+            });
+
+            updatePauseButtonUI();
+            renderRevenueChart();
+            renderDoughnutChart();
+        });
+    </script>
+}

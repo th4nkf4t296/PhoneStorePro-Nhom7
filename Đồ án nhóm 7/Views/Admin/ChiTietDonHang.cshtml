@@ -1,0 +1,159 @@
+@model Đồ_án_nhóm_7.Models.DonHang
+@{
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+    ViewBag.Title = "Chi Tiết & Cập Nhật Đơn Hàng #" + Model.MaDonHangCode;
+
+    string stLower = (Model.TrangThaiDonHang ?? "").ToLower();
+    bool isCancelled = stLower.Contains("hủy");
+    int step = isCancelled ? 0
+        : (stLower.Contains("đã giao") || stLower.Contains("hoàn") ? 4
+        : (stLower.Contains("đang giao") ? 3
+        : (stLower.Contains("đã xác nhận") ? 2 : 1)));
+}
+
+<!-- Page Header -->
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+        <div class="adm-eyebrow mb-1"><i class="fa-solid fa-file-invoice me-1"></i>VẬN HÀNH • CHI TIẾT ĐƠN HÀNG</div>
+        <h3 class="adm-page-title mb-0">Đơn Hàng <span style="color:var(--adm-accent);">#@Model.MaDonHangCode</span> <span class="fs-6 fw-semibold" style="color:var(--adm-text-muted);">• @Model.NgayDat.ToString("dd/MM/yyyy HH:mm")</span></h3>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="@Url.Action("InHoaDon", "Admin", new { id = Model.MaDH })" target="_blank" class="btn btn-adm-ghost btn-sm rounded-pill px-3 fw-bold">
+            <i class="fa-solid fa-print me-1 text-primary"></i>In Hóa Đơn / Xuất PDF
+        </a>
+        <a href="@Url.Action("DanhSachDonHang", "Admin")" class="btn btn-primary btn-sm rounded-pill px-3 fw-bold">
+            <i class="fa-solid fa-arrow-left me-1"></i>Danh sách đơn
+        </a>
+    </div>
+</div>
+
+<!-- Order Progress Tracker -->
+<div class="admin-glass-card p-3 p-md-4 mb-4">
+    @if (isCancelled)
+    {
+        <div class="d-flex align-items-center gap-3 text-danger fw-bold">
+            <span class="delta-pill rose"><i class="fa-solid fa-ban"></i>Đã hủy đơn</span>
+            <span class="small">@(string.IsNullOrWhiteSpace(Model.LyDoHuy) ? "Đơn hàng đã bị hủy và tự động hoàn kho." : Model.LyDoHuy)</span>
+        </div>
+    }
+    else
+    {
+        <div class="adm-step-grid">
+            <div class="adm-step-box @(step >= 1 ? "is-done" : "")">
+                <i class="fa-solid fa-clipboard-check d-block fs-5 mb-1"></i>1. Chờ xác nhận
+            </div>
+            <div class="adm-step-box @(step >= 2 ? "is-done" : "")">
+                <i class="fa-solid fa-box-open d-block fs-5 mb-1"></i>2. Đã xác nhận
+            </div>
+            <div class="adm-step-box @(step >= 3 ? "is-done" : "")">
+                <i class="fa-solid fa-truck-fast d-block fs-5 mb-1"></i>3. Đang giao
+            </div>
+            <div class="adm-step-box @(step >= 4 ? "is-done" : "")">
+                <i class="fa-solid fa-circle-check d-block fs-5 mb-1"></i>4. Đã giao
+            </div>
+        </div>
+    }
+</div>
+
+<div class="row g-4">
+    <!-- Cột Trái: Danh sách sản phẩm & Người nhận -->
+    <div class="col-lg-8">
+        <div class="admin-glass-card p-4 mb-4">
+            <h6 class="fw-bold border-bottom pb-2 mb-3"><i class="fa-solid fa-mobile-screen me-2" style="color:var(--adm-accent);"></i>Chi Tiết Sản Phẩm Đặt Mua</h6>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Sản phẩm</th>
+                            <th>Màu / Dung lượng</th>
+                            <th class="text-center">SL</th>
+                            <th class="text-end">Đơn giá</th>
+                            <th class="text-end">Thành tiền</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var ct in Model.ChiTietDonHangs)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        @if (ct.SanPham != null)
+                                        {
+                                            <img src="@Url.Content("~/Images/product/" + ct.SanPham.HinhAnh)" style="width:45px;height:45px;object-fit:contain;" class="border rounded p-1" />
+                                            <span class="fw-bold small">@ct.SanPham.TenSP</span>
+                                        }
+                                    </div>
+                                </td>
+                                <td class="small">@ct.MauSacChon / @ct.DungLuongChon</td>
+                                <td class="text-center fw-bold">@ct.SoLuong</td>
+                                <td class="text-end">@ct.DonGia.ToString("N0") ₫</td>
+                                <td class="text-end fw-bold" style="color:var(--adm-danger);">@ct.ThanhTien.ToString("N0") ₫</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="admin-glass-card p-4">
+            <h6 class="fw-bold border-bottom pb-2 mb-3"><i class="fa-solid fa-location-dot text-primary me-2"></i>Thông Tin Người Nhận &amp; Giao Hàng</h6>
+            <div class="row g-2 small">
+                <div class="col-md-6"><strong>Họ tên người nhận:</strong> @Model.HoTenNguoiNhan</div>
+                <div class="col-md-6"><strong>Số điện thoại:</strong> @Model.SoDienThoaiNhan</div>
+                <div class="col-md-6"><strong>Email:</strong> @Model.EmailNhan</div>
+                <div class="col-md-6"><strong>Mã khuyến mãi:</strong> <span class="delta-pill cyan">@(Model.KhuyenMai != null ? Model.KhuyenMai.MaCode : "Không áp dụng")</span></div>
+                <div class="col-12"><strong>Địa chỉ giao hàng:</strong> @Model.DiaChiGiaoHang</div>
+                <div class="col-12"><strong>Ghi chú khách hàng:</strong> @(Model.GhiChuKhachHang ?? "Không có")</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cột Phải: Cập Nhật Trạng Thái Đơn Hàng -->
+    <div class="col-lg-4">
+        <div class="admin-glass-card p-4">
+            <h6 class="fw-bold border-bottom pb-2 mb-3"><i class="fa-solid fa-sliders me-2" style="color:var(--adm-accent);"></i>Cập Nhật Trạng Thái Đơn Hàng</h6>
+
+            <form action="@Url.Action("CapNhatTrangThaiDon", "Admin")" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="maDH" value="@Model.MaDH" />
+
+                <div class="mb-3">
+                    <label for="trangThaiDonHang" class="form-label small fw-bold">Trạng thái đơn hàng</label>
+                    <select id="trangThaiDonHang" name="trangThaiDonHang" class="form-select fw-bold">
+                        @foreach (var st in new[] { "Chờ xác nhận", "Đã xác nhận", "Đang giao", "Đã giao", "Đã hủy" })
+                        {
+                            <option value="@st" @(Model.TrangThaiDonHang == st ? "selected" : "")>@st</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label for="trangThaiThanhToan" class="form-label small fw-bold">Trạng thái thanh toán</label>
+                    <select id="trangThaiThanhToan" name="trangThaiThanhToan" class="form-select">
+                        @foreach (var tt in new[] { "Chưa thanh toán", "Chờ đối soát chuyển khoản", "Đã thanh toán", "Đã hoàn tiền" })
+                        {
+                            <option value="@tt" @(Model.TrangThaiThanhToan == tt ? "selected" : "")>@tt</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label for="lyDoHuy" class="form-label small fw-bold">Ghi chú / Lý do hủy (nếu hủy đơn)</label>
+                    <input type="text" id="lyDoHuy" name="lyDoHuy" class="form-control form-control-sm" value="@Model.LyDoHuy" placeholder="Nhập lý do nếu hủy đơn..." />
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 rounded-pill fw-bold">
+                    <i class="fa-solid fa-floppy-disk me-1"></i>Lưu Cập Nhật Đơn Hàng
+                </button>
+            </form>
+
+            <hr />
+            <div class="d-flex justify-content-between small mb-1"><span>Tổng tiền hàng:</span><span>@Model.TongTienHang.ToString("N0") ₫</span></div>
+            <div class="d-flex justify-content-between small mb-1 text-success fw-semibold"><span>Giảm giá KM:</span><span>-@Model.SoTienGiam.ToString("N0") ₫</span></div>
+            <div class="d-flex justify-content-between small mb-2"><span>Phí vận chuyển:</span><span>@Model.PhiGiaoHang.ToString("N0") ₫</span></div>
+            <div class="d-flex justify-content-between fw-bold fs-5 border-top pt-2" style="color:var(--adm-danger);">
+                <span>Tổng thanh toán:</span><span>@Model.TongThanhToan.ToString("N0") ₫</span>
+            </div>
+        </div>
+    </div>
+</div>

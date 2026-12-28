@@ -5,7 +5,7 @@
     string currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
 }
 <!DOCTYPE html>
-<html lang="vi" data-bs-theme="light" data-admin-theme="phonestore">
+<html lang="vi" data-bs-theme="light" data-admin-theme="phonestore" data-motion="on">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -20,15 +20,18 @@
                 document.documentElement.setAttribute('data-admin-theme', 'phonestore');
                 document.documentElement.setAttribute('data-bs-theme', 'light');
             }
+            var psMotion = localStorage.getItem('psMotionMode') === 'off' ? 'off' : 'on';
+            document.documentElement.setAttribute('data-motion', psMotion);
         } catch (e) { }
+        window.isPhoneStoreMotionReduced = function () {
+            return document.documentElement.getAttribute('data-motion') === 'off';
+        };
     </script>
     <title>@(ViewBag.Title ?? "Quản Trị Cửa Hàng Điện Thoại - PhoneStore Pro")</title>
     <link rel="icon" type="image/svg+xml" href="@Url.Content("~/Images/brand/phonestore-pro-mark.svg")" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
     <link href="~/Content/bootstrap-icons.min.css" rel="stylesheet" />
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
     <link href="~/Content/fontawesome/css/all.min.css" rel="stylesheet" />
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
     <link href="~/Content/responsive-master.css" rel="stylesheet" />
     <style>
@@ -877,11 +880,11 @@
             }
         }
 
-        @@media (prefers-reduced-motion: reduce) {
-            *, *::before, *::after {
-                animation-duration: 0.01ms !important;
-                transition-duration: 0.01ms !important;
-            }
+        html[data-motion="off"] *,
+        html[data-motion="off"] *::before,
+        html[data-motion="off"] *::after {
+            animation-duration: 0.01ms !important;
+            transition-duration: 0.01ms !important;
         }
 
         /* Clean Native <dialog> Modal & IAM Badges (Light & Obsidian Dark Theme Aware) */
@@ -1012,6 +1015,7 @@
             }
         }
     </style>
+    <link href="@Url.Content("~/Content/phonestore-next.css?v=2026v9")" rel="stylesheet" />
 </head>
 <body>
     <svg width="0" height="0" style="position:absolute;overflow:hidden;" aria-hidden="true">
@@ -1242,10 +1246,10 @@
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-    <script src="@Url.Content("~/Scripts/phonestore-pixelfx.js")"></script>
+    <script src="@Url.Content("~/Scripts/phonestore-pixelfx.js?v=2026v9")"></script>
     <script>
         $(function () {
-            const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const prefersReducedMotion = document.documentElement.getAttribute('data-motion') === 'off';
 
             // 1. Theme Switcher (Sáng <-> Tối Obsidian) with localStorage sync
             function applyAdminTheme(mode) {

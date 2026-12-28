@@ -286,6 +286,7 @@
             var ban = parseFloat(giaBan.value) || 0;
             if (goc === 0 && ban > 0) { giaGoc.value = ban; goc = ban; }
             if (goc > 0 && ban >= 0 && ban <= goc) { giam.value = Math.round(((goc - ban) * 100) / goc); }
+            else if (goc > 0 && ban > goc) { giam.value = 0; }
             checkWarnings();
         }
         giaBan.addEventListener('input', checkWarnings);

@@ -365,11 +365,9 @@
         transition: width 0.5s ease;
     }
 
-    @@media (prefers-reduced-motion: reduce) {
-        .cat-legend-item:hover,
-        .cat-legend-item.is-active {
-            transform: none;
-        }
+    html[data-motion="off"] .cat-legend-item:hover,
+    html[data-motion="off"] .cat-legend-item.is-active {
+        transform: none;
     }
 
     .mini-sparkbars {
@@ -808,7 +806,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <script>
         $(function () {
-            const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const prefersReduced = document.documentElement.getAttribute('data-motion') === 'off';
             const seriesStore = @Html.Raw(jsSerializer.Serialize(chartSeriesPayload));
 
             const labelsLoai = @Html.Raw(jsSerializer.Serialize(tkLoai.Where(x => x.TongDoanhThu > 0).Select(x => x.TenLoai)));

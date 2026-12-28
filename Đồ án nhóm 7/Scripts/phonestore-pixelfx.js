@@ -1,7 +1,9 @@
 (function (global) {
     'use strict';
 
-    var prefersReduced = global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function isMotionOff() {
+        return !!(global.document && global.document.documentElement && global.document.documentElement.getAttribute('data-motion') === 'off');
+    }
     var STEP = 1 / 120; // Fixed 120Hz simulation step (patch-gg/pixelfx pattern)
     var CELL = 4;       // Quantized pixel grid cell size in CSS px
 
@@ -176,7 +178,7 @@
 
     function overlayLoop(now) {
         rafId = null;
-        if (prefersReduced || (particles.length === 0 && rings.length === 0)) {
+        if (isMotionOff() || (particles.length === 0 && rings.length === 0)) {
             if (overlayCtx) overlayCtx.clearRect(0, 0, global.innerWidth, global.innerHeight);
             lastTime = 0;
             accum = 0;
@@ -198,7 +200,7 @@
     }
 
     function play(presetName, clientX, clientY, opts) {
-        if (prefersReduced) return;
+        if (isMotionOff()) return;
         ensureOverlay();
         if (!overlayCtx) return;
 
@@ -247,7 +249,7 @@
 
     // Pure time-based loop draw(p, t) for ambient strip canvases
     function mountLoop(canvas) {
-        if (prefersReduced || !canvas) return;
+        if (isMotionOff() || !canvas) return;
         var ctx = canvas.getContext('2d', { alpha: true });
         if (!ctx) return;
 
@@ -324,7 +326,7 @@
     function initAll() {
         global.document.querySelectorAll('canvas[data-pixelfx-loop]').forEach(mountLoop);
         global.document.addEventListener('click', function (e) {
-            if (prefersReduced) return;
+            if (isMotionOff()) return;
             var btn = e.target && e.target.closest ? e.target.closest('.btn-primary, .btn-danger, .btn-warning') : null;
             if (!btn || btn.disabled || btn.classList.contains('disabled')) return;
             if (btn.id === 'headerCartBtn') return; // Reserved for stronger cartBurst

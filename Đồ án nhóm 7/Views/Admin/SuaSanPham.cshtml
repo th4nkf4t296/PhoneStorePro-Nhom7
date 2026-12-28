@@ -25,11 +25,11 @@
         <div class="row g-3">
             <div class="col-md-5">
                 <label class="form-label small fw-bold">Tên sản phẩm điện thoại <span class="text-danger">*</span></label>
-                <input type="text" name="TenSP" class="form-control" value="@Model.TenSP" required />
+                <input type="text" name="TenSP" class="form-control" value="@Model.TenSP" maxlength="200" required />
             </div>
             <div class="col-md-3">
                 <label class="form-label small fw-bold">Mã SKU <span class="text-danger">*</span></label>
-                <input type="text" name="MaSKU" class="form-control text-uppercase" value="@Model.MaSKU" required />
+                <input type="text" name="MaSKU" class="form-control text-uppercase" value="@Model.MaSKU" maxlength="50" required />
             </div>
             <div class="col-md-2">
                 <label class="form-label small fw-bold">Loại sản phẩm</label>
@@ -42,23 +42,26 @@
 
             <div class="col-md-3">
                 <label class="form-label small fw-bold">Giá gốc (VNĐ)</label>
-                <input type="number" name="GiaGoc" class="form-control" value="@((long)Model.GiaGoc)" min="0" required />
+                <input type="number" id="inpEditGiaGoc" name="GiaGoc" class="form-control" value="@((long)Model.GiaGoc)" min="0" required />
             </div>
             <div class="col-md-3">
                 <label class="form-label small fw-bold">Giá bán ưu đãi (VNĐ)</label>
-                <input type="number" name="GiaBan" class="form-control fw-bold text-danger" value="@((long)Model.GiaBan)" min="0" required />
+                <input type="number" id="inpEditGiaBan" name="GiaBan" class="form-control fw-bold text-danger" value="@((long)Model.GiaBan)" min="0" required />
             </div>
             <div class="col-md-2">
                 <label class="form-label small fw-bold">% Giảm giá</label>
-                <input type="number" name="PhanTramGiam" class="form-control" value="@Model.PhanTramGiam" min="0" max="90" />
+                <input type="number" id="inpEditPhanTram" name="PhanTramGiam" class="form-control" value="@Model.PhanTramGiam" min="0" max="90" />
             </div>
             <div class="col-md-2">
                 <label class="form-label small fw-bold">Số lượng tồn kho</label>
-                <input type="number" name="SoLuongTon" class="form-control" value="@Model.SoLuongTon" min="0" />
+                <input type="number" id="inpEditTon" name="SoLuongTon" class="form-control" value="@Model.SoLuongTon" min="0" />
             </div>
             <div class="col-md-2">
                 <label class="form-label small fw-bold">Điểm AnTuTu</label>
-                <input type="number" name="DiemAnTuTu" class="form-control" value="@Model.DiemAnTuTu" />
+                <input type="number" name="DiemAnTuTu" class="form-control" value="@Model.DiemAnTuTu" min="0" />
+            </div>
+            <div class="col-12 d-none" id="editInlineWarn">
+                <div class="alert alert-warning py-2 px-3 small mb-0 rounded-3" id="editInlineWarnText"></div>
             </div>
 
             <!-- Hình ảnh -->
@@ -203,8 +206,8 @@
                 <input type="text" name="Model3D_Path" class="form-control" value="@Model.Model3D_Path" placeholder="/Content/Models3D/iphone18promax.glb" />
             </div>
             <div class="col-12">
-                <label class="form-label small fw-bold">Mô tả ngắn</label>
-                <input type="text" name="MoTaNgan" class="form-control" value="@Model.MoTaNgan" />
+                <label class="form-label small fw-bold">Mô tả ngắn (tối đa 500 ký tự)</label>
+                <input type="text" name="MoTaNgan" class="form-control" value="@Model.MoTaNgan" maxlength="500" />
             </div>
             <div class="col-12">
                 <label class="form-label small fw-bold">Mô tả chi tiết</label>
@@ -220,4 +223,30 @@
         </div>
     </form>
 </div>
+
+@section scripts {
+    <script>
+        (function () {
+            var gGoc = document.getElementById('inpEditGiaGoc');
+            var gBan = document.getElementById('inpEditGiaBan');
+            var ton = document.getElementById('inpEditTon');
+            var box = document.getElementById('editInlineWarn');
+            var txt = document.getElementById('editInlineWarnText');
+            function check() {
+                var warns = [];
+                var goc = Number(gGoc.value || 0), ban = Number(gBan.value || 0), q = Number(ton.value || 0);
+                if (goc > 0 && ban > goc) warns.push('Giá bán đang lớn hơn giá gốc niêm yết.');
+                if (q >= 0 && q <= 5) warns.push('Tồn kho thấp (<= 5 máy).');
+                if (warns.length) {
+                    txt.textContent = 'Cảnh báo: ' + warns.join(' ');
+                    box.classList.remove('d-none');
+                } else {
+                    box.classList.add('d-none');
+                }
+            }
+            [gGoc, gBan, ton].forEach(function (el) { if (el) el.addEventListener('input', check); });
+            check();
+        })();
+    </script>
+}
 

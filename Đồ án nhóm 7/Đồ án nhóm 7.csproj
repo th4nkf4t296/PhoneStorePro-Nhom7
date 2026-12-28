@@ -136,6 +136,7 @@
     <Content Include="Images\product\iphone-18-pro.png" />
     <Content Include="Images\product\iphone-18-pro-max.png" />
     <Content Include="Content\js\model-viewer.min.js" />
+    <Content Include="Content\phonestore-next.css" />
     <Content Include="Content\Models3D\iphone18promax.glb" />
     <Content Include="Content\Models3D\iphone18pro.glb" />
     <Content Include="Content\Models3D\iphoneduo.glb" />

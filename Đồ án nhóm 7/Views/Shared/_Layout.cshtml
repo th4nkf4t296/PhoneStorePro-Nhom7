@@ -4,17 +4,27 @@
     var nv = Session["NhanVien"] as NhanVien;
 }
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" data-store-theme="light" data-bs-theme="light" data-motion="on">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <script>
+        try {
+            var stMode = localStorage.getItem('storeThemeMode') === 'midnight' ? 'midnight' : 'light';
+            document.documentElement.setAttribute('data-store-theme', stMode);
+            document.documentElement.setAttribute('data-bs-theme', stMode === 'midnight' ? 'dark' : 'light');
+            var psMotion = localStorage.getItem('psMotionMode') === 'off' ? 'off' : 'on';
+            document.documentElement.setAttribute('data-motion', psMotion);
+        } catch (e) { }
+        window.isPhoneStoreMotionReduced = function () {
+            return document.documentElement.getAttribute('data-motion') === 'off';
+        };
+    </script>
     <title>@(ViewBag.Title ?? "PhoneStore Pro - Hệ Thống Bán Lẻ Điện Thoại Di Động Chính Hãng")</title>
     <link rel="icon" type="image/svg+xml" href="@Url.Content("~/Images/brand/phonestore-pro-mark.svg")" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
     <link href="@Url.Content("~/Content/bootstrap-icons.min.css")" rel="stylesheet" />
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
     <link href="@Url.Content("~/Content/fontawesome/css/all.min.css")" rel="stylesheet" />
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
     <link href="@Url.Content("~/Content/responsive-master.css")" rel="stylesheet" />
     <style>
@@ -1506,26 +1516,17 @@
             transition-behavior: allow-discrete;
         }
 
-        @@media (prefers-reduced-motion: no-preference) {
-            .ps-cart-drawer {
-                transform: translate3d(100%, 0, 0);
-            }
+        .ps-cart-drawer {
+            transform: translate3d(100%, 0, 0);
         }
 
         .ps-cart-drawer[open]:where(:not([data-closing])) {
             display: flex;
             opacity: 1;
+            transform: translate3d(0, 0, 0);
             @@starting-style {
                 opacity: 0;
-            }
-        }
-
-        @@media (prefers-reduced-motion: no-preference) {
-            .ps-cart-drawer[open]:where(:not([data-closing])) {
-                transform: translate3d(0, 0, 0);
-                @@starting-style {
-                    transform: translate3d(100%, 0, 0);
-                }
+                transform: translate3d(100%, 0, 0);
             }
         }
 
@@ -1678,25 +1679,16 @@
             transition-behavior: allow-discrete;
         }
 
-        @@media (prefers-reduced-motion: no-preference) {
-            .ps-quickview-dialog {
-                transform: scale(0.94) translateY(14px);
-            }
+        .ps-quickview-dialog {
+            transform: scale(0.94) translateY(14px);
         }
 
         .ps-quickview-dialog[open]:where(:not([data-closing])) {
             opacity: 1;
+            transform: scale(1) translateY(0);
             @@starting-style {
                 opacity: 0;
-            }
-        }
-
-        @@media (prefers-reduced-motion: no-preference) {
-            .ps-quickview-dialog[open]:where(:not([data-closing])) {
-                transform: scale(1) translateY(0);
-                @@starting-style {
-                    transform: scale(0.94) translateY(14px);
-                }
+                transform: scale(0.94) translateY(14px);
             }
         }
 
@@ -1759,25 +1751,16 @@
             bottom: auto;
         }
 
-        @@media (prefers-reduced-motion: no-preference) {
-            .ps-toast-card {
-                transform: translate3d(24px, 0, 0);
-            }
+        .ps-toast-card {
+            transform: translate3d(24px, 0, 0);
         }
 
         .ps-toast-card:is(:popover-open, .is-toast-open):where(:not([data-closing])) {
             opacity: 1;
+            transform: translate3d(0, 0, 0);
             @@starting-style {
                 opacity: 0;
-            }
-        }
-
-        @@media (prefers-reduced-motion: no-preference) {
-            .ps-toast-card:is(:popover-open, .is-toast-open):where(:not([data-closing])) {
-                transform: translate3d(0, 0, 0);
-                @@starting-style {
-                    transform: translate3d(24px, 0, 0);
-                }
+                transform: translate3d(24px, 0, 0);
             }
         }
 
@@ -1814,28 +1797,28 @@
             color: #ffffff;
         }
 
-        @@media (prefers-reduced-motion: reduce) {
-            html {
-                scroll-behavior: auto;
-            }
-            .phone-card {
-                transform: none !important;
-                transition-property: border-color, box-shadow;
-                transition-duration: 0.15s;
-            }
-            .ai-chat-fab::before,
-            .lucky-spin-fab-pulse,
-            .lucky-spin-fab-icon,
-            .hero-3d-phone-img {
-                animation: none !important;
-            }
-            .ps-cart-drawer,
-            .ps-quickview-dialog,
-            .ps-toast-card {
-                transition-duration: 0.1s;
-            }
+        html[data-motion="off"] {
+            scroll-behavior: auto;
+        }
+        html[data-motion="off"] .phone-card {
+            transform: none !important;
+            transition-property: border-color, box-shadow;
+            transition-duration: 0.15s;
+        }
+        html[data-motion="off"] .ai-chat-fab::before,
+        html[data-motion="off"] .lucky-spin-fab-pulse,
+        html[data-motion="off"] .lucky-spin-fab-icon,
+        html[data-motion="off"] .hero-3d-phone-img {
+            animation: none !important;
+        }
+        html[data-motion="off"] .ps-cart-drawer,
+        html[data-motion="off"] .ps-quickview-dialog,
+        html[data-motion="off"] .ps-toast-card {
+            transform: none !important;
+            transition-duration: 0.1s;
         }
     </style>
+    <link href="@Url.Content("~/Content/phonestore-next.css?v=2026v9")" rel="stylesheet" />
 </head>
 <body>
     <!-- Inline Optical Brandmark SVG Sprite (logo-design-skill) -->
@@ -1873,9 +1856,13 @@
                 <span class="me-3"><i class="fa-solid fa-bolt text-warning me-1"></i> Nhập mã <strong>TECH200K</strong> giảm ngay 200K</span>
                 <span class="d-none d-md-inline"><i class="fa-solid fa-truck-fast text-info me-1"></i> Miễn phí giao hàng toàn quốc đơn từ 5 triệu</span>
             </div>
-            <div class="d-flex align-items-center gap-3">
+            <div class="d-flex align-items-center gap-3 flex-wrap">
                 <a href="@Url.Action("GopYHeThong", "CuaHang")"><i class="fa-regular fa-comment-dots me-1"></i>Góp ý trải nghiệm</a>
                 <a href="@Url.Action("Index", "Admin")"><i class="fa-solid fa-user-shield me-1"></i>Kênh Người Bán / Admin</a>
+                <button type="button" id="btnStoreThemeToggle" class="store-theme-toggle" aria-label="Đổi giao diện Sáng / Tối">
+                    <i class="fa-solid fa-moon" id="storeThemeIcon"></i>
+                    <span id="storeThemeLabel">Tối</span>
+                </button>
             </div>
         </div>
     </div>
@@ -2283,10 +2270,35 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
-    <script src="@Url.Content("~/Scripts/phonestore-pixelfx.js")"></script>
+    <script src="@Url.Content("~/Scripts/phonestore-pixelfx.js?v=2026v9")"></script>
     <script>
         $(function () {
-            const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const prefersReducedMotion = document.documentElement.getAttribute('data-motion') === 'off';
+
+            // 0. Storefront Dual Theme Switcher (Apple Pearl Light <-> Linear Obsidian Midnight)
+            function applyStoreTheme(mode, disableTransitions) {
+                const valid = mode === 'midnight' ? 'midnight' : 'light';
+                const root = document.documentElement;
+                if (disableTransitions) {
+                    root.setAttribute('data-theme-switching', '1');
+                }
+                root.setAttribute('data-store-theme', valid);
+                root.setAttribute('data-bs-theme', valid === 'midnight' ? 'dark' : 'light');
+                $('#storeThemeIcon').attr('class', valid === 'midnight' ? 'fa-solid fa-sun text-warning' : 'fa-solid fa-moon');
+                $('#storeThemeLabel').text(valid === 'midnight' ? 'Sáng' : 'Tối');
+                try { localStorage.setItem('storeThemeMode', valid); } catch (e) { }
+                if (disableTransitions) {
+                    void root.offsetWidth;
+                    requestAnimationFrame(function () {
+                        root.removeAttribute('data-theme-switching');
+                    });
+                }
+            }
+            applyStoreTheme(document.documentElement.getAttribute('data-store-theme') || 'light', false);
+            $('#btnStoreThemeToggle').on('click', function () {
+                const cur = document.documentElement.getAttribute('data-store-theme');
+                applyStoreTheme(cur === 'midnight' ? 'light' : 'midnight', true);
+            });
 
             // 1. Scroll Progress Indicator & Header State
             const progressBar = document.getElementById('scrollProgressBar');
@@ -2339,22 +2351,19 @@
                 // 3. GSAP ScrollTrigger Choreography & quickTo Magnetic Physics
                 if (window.gsap && window.ScrollTrigger) {
                     gsap.registerPlugin(ScrollTrigger);
-                    const mm = gsap.matchMedia();
-                    mm.add('(prefers-reduced-motion: no-preference)', function () {
-                        document.querySelectorAll('.btn-magnetic').forEach(function (btn) {
-                            const xTo = gsap.quickTo(btn, 'x', { duration: 0.35, ease: 'power3.out' });
-                            const yTo = gsap.quickTo(btn, 'y', { duration: 0.35, ease: 'power3.out' });
-                            btn.addEventListener('pointermove', function (e) {
-                                const r = btn.getBoundingClientRect();
-                                const dx = (e.clientX - r.left - r.width / 2) * 0.25;
-                                const dy = (e.clientY - r.top - r.height / 2) * 0.25;
-                                xTo(dx);
-                                yTo(dy);
-                            });
-                            btn.addEventListener('pointerleave', function () {
-                                xTo(0);
-                                yTo(0);
-                            });
+                    document.querySelectorAll('.btn-magnetic').forEach(function (btn) {
+                        const xTo = gsap.quickTo(btn, 'x', { duration: 0.35, ease: 'power3.out' });
+                        const yTo = gsap.quickTo(btn, 'y', { duration: 0.35, ease: 'power3.out' });
+                        btn.addEventListener('pointermove', function (e) {
+                            const r = btn.getBoundingClientRect();
+                            const dx = (e.clientX - r.left - r.width / 2) * 0.25;
+                            const dy = (e.clientY - r.top - r.height / 2) * 0.25;
+                            xTo(dx);
+                            yTo(dy);
+                        });
+                        btn.addEventListener('pointerleave', function () {
+                            xTo(0);
+                            yTo(0);
                         });
                     });
                 }

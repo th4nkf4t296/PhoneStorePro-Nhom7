@@ -743,6 +743,7 @@ namespace Đồ_án_nhóm_7.Controllers
             TinhToanGioHang(lstGioHang, out tongTienHang, out soTienGiam, out phiGiaoHang, out tongThanhToan);
 
             int? maKM = Session["MaKM"] != null ? (int?)Convert.ToInt32(Session["MaKM"]) : null;
+            string maCodeKM = Session["MaCodeKM"] as string;
             string pttt = ptttAllowed;
 
             var donHang = new DonHang
@@ -766,69 +767,74 @@ namespace Đồ_án_nhóm_7.Controllers
                 TongThanhToan = tongThanhToan
             };
 
-            db.DonHangs.Add(donHang);
-            db.SaveChanges();
-
-            // Lưu ChiTietDonHang (Gộp các dòng trùng MaSP + MauSacChon + DungLuongChon nếu có) & trừ tồn kho + tăng số lượng đã bán
-            var danhSachGop = dsMua
-                .GroupBy(x => new
-                {
-                    x.MaSP,
-                    Mau = string.IsNullOrWhiteSpace(x.MauSacChon) ? "Mặc định" : x.MauSacChon.Trim(),
-                    Rom = string.IsNullOrWhiteSpace(x.DungLuongChon) ? "Tiêu chuẩn" : x.DungLuongChon.Trim()
-                })
-                .Select(g => new
-                {
-                    g.Key.MaSP,
-                    MauSacChon = g.Key.Mau,
-                    DungLuongChon = g.Key.Rom,
-                    SoLuong = g.Sum(i => i.SoLuong),
-                    DonGia = g.First().DonGia,
-                    ThanhTien = g.Sum(i => i.ThanhTien)
-                })
-                .ToList();
-
-            foreach (var item in danhSachGop)
+            // Lưu đơn hàng, chi tiết, trừ tồn kho, cập nhật voucher & điểm tích lũy trong 1 transaction nguyên tử
+            using (var tx = db.Database.BeginTransaction())
             {
-                var ctdh = new ChiTietDonHang
-                {
-                    MaDH = donHang.MaDH,
-                    MaSP = item.MaSP,
-                    MauSacChon = item.MauSacChon,
-                    DungLuongChon = item.DungLuongChon,
-                    SoLuong = item.SoLuong,
-                    DonGia = item.DonGia,
-                    ThanhTien = item.ThanhTien
-                };
-                db.ChiTietDonHangs.Add(ctdh);
+                db.DonHangs.Add(donHang);
+                db.SaveChanges();
 
-                var sp = db.SanPhams.Find(item.MaSP);
-                if (sp != null)
+                // Lưu ChiTietDonHang (Gộp các dòng trùng MaSP + MauSacChon + DungLuongChon nếu có) & trừ tồn kho + tăng số lượng đã bán
+                var danhSachGop = dsMua
+                    .GroupBy(x => new
+                    {
+                        x.MaSP,
+                        Mau = string.IsNullOrWhiteSpace(x.MauSacChon) ? "Mặc định" : x.MauSacChon.Trim(),
+                        Rom = string.IsNullOrWhiteSpace(x.DungLuongChon) ? "Tiêu chuẩn" : x.DungLuongChon.Trim()
+                    })
+                    .Select(g => new
+                    {
+                        g.Key.MaSP,
+                        MauSacChon = g.Key.Mau,
+                        DungLuongChon = g.Key.Rom,
+                        SoLuong = g.Sum(i => i.SoLuong),
+                        DonGia = g.First().DonGia,
+                        ThanhTien = g.Sum(i => i.ThanhTien)
+                    })
+                    .ToList();
+
+                foreach (var item in danhSachGop)
                 {
-                    sp.SoLuongTon = Math.Max(0, sp.SoLuongTon - item.SoLuong);
-                    sp.SoLuongDaBan += item.SoLuong;
+                    var ctdh = new ChiTietDonHang
+                    {
+                        MaDH = donHang.MaDH,
+                        MaSP = item.MaSP,
+                        MauSacChon = item.MauSacChon,
+                        DungLuongChon = item.DungLuongChon,
+                        SoLuong = item.SoLuong,
+                        DonGia = item.DonGia,
+                        ThanhTien = item.ThanhTien
+                    };
+                    db.ChiTietDonHangs.Add(ctdh);
+
+                    var sp = db.SanPhams.Find(item.MaSP);
+                    if (sp != null)
+                    {
+                        sp.SoLuongTon = Math.Max(0, sp.SoLuongTon - item.SoLuong);
+                        sp.SoLuongDaBan += item.SoLuong;
+                    }
                 }
-            }
 
-            // Cập nhật số lượt dùng mã khuyến mãi
-            if (maKM.HasValue)
-            {
-                var km = db.KhuyenMais.Find(maKM.Value);
-                if (km != null)
+                // Cập nhật số lượt dùng mã khuyến mãi
+                if (maKM.HasValue)
                 {
-                    km.DaSuDung += 1;
+                    var km = db.KhuyenMais.Find(maKM.Value);
+                    if (km != null)
+                    {
+                        km.DaSuDung += 1;
+                    }
                 }
-            }
 
-            // Cộng điểm tích lũy cho khách hàng (1 điểm cho mỗi 100.000đ)
-            var khDb = db.KhachHangs.Find(kh.MaKH);
-            if (khDb != null)
-            {
-                khDb.DiemTichLuy += (int)(tongThanhToan / 100000m);
-                Session["KhachHang"] = khDb;
-            }
+                // Cộng điểm tích lũy cho khách hàng (1 điểm cho mỗi 100.000đ)
+                var khDb = db.KhachHangs.Find(kh.MaKH);
+                if (khDb != null)
+                {
+                    khDb.DiemTichLuy += (int)(tongThanhToan / 100000m);
+                    Session["KhachHang"] = khDb;
+                }
 
-            db.SaveChanges();
+                db.SaveChanges();
+                tx.Commit();
+            }
 
             // Chỉ xóa các sản phẩm đã đặt mua khỏi giỏ; giữ lại các sản phẩm chưa được tích chọn
             lstGioHang.RemoveAll(x => x.DuocChon);
@@ -836,7 +842,80 @@ namespace Đồ_án_nhóm_7.Controllers
             Session["MaKM"] = null;
             Session["MaCodeKM"] = null;
 
+            // Gửi hóa đơn điện tử về email khách hàng (không làm lỗi đơn hàng nếu SMTP gặp sự cố)
+            bool invoiceSent = false;
+            string invoiceErr = null;
+            try
+            {
+                var savedDetails = db.ChiTietDonHangs
+                    .Include(ct => ct.SanPham)
+                    .Where(ct => ct.MaDH == donHang.MaDH)
+                    .ToList();
+                invoiceSent = SmtpConfigHelper.SendOrderInvoiceEmail(Server, donHang, savedDetails, maCodeKM, out invoiceErr);
+            }
+            catch (Exception ex)
+            {
+                invoiceSent = false;
+                invoiceErr = ex.Message;
+            }
+            TempData["InvoiceEmailSent"] = invoiceSent;
+            TempData["InvoiceEmailTo"] = donHang.EmailNhan;
+            TempData["InvoiceEmailError"] = invoiceErr;
+
             return RedirectToAction("DatHangThanhCong", new { id = donHang.MaDH });
+        }
+
+        // Gửi lại hóa đơn điện tử qua email cho khách hàng
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult GuiLaiHoaDonEmail(int maDH, string returnAction = "ChiTietDonHangKhach")
+        {
+            if (Session["KhachHang"] == null)
+            {
+                TempData["Error"] = "Vui lòng đăng nhập để gửi hóa đơn qua email!";
+                return RedirectToAction("DangNhap", "TaiKhoan");
+            }
+
+            var kh = Session["KhachHang"] as KhachHang;
+            var dh = db.DonHangs
+                .Include(d => d.ChiTietDonHangs.Select(ct => ct.SanPham))
+                .Include(d => d.KhuyenMai)
+                .FirstOrDefault(d => d.MaDH == maDH && d.MaKH == kh.MaKH);
+
+            if (dh == null)
+            {
+                TempData["Error"] = "Không tìm thấy đơn hàng!";
+                return RedirectToAction("LichSuDonHang");
+            }
+
+            if (string.IsNullOrWhiteSpace(dh.EmailNhan))
+            {
+                dh.EmailNhan = kh.Email;
+            }
+
+            string codeKm = dh.KhuyenMai != null ? dh.KhuyenMai.MaCode : null;
+            string err;
+            bool ok = SmtpConfigHelper.SendOrderInvoiceEmail(Server, dh, dh.ChiTietDonHangs, codeKm, out err);
+
+            string target = string.Equals(returnAction, "DatHangThanhCong", StringComparison.OrdinalIgnoreCase)
+                ? "DatHangThanhCong"
+                : "ChiTietDonHangKhach";
+
+            if (ok)
+            {
+                TempData["Success"] = "Đã gửi hóa đơn điện tử #" + dh.MaDonHangCode + " tới email " + dh.EmailNhan + " thành công!";
+                TempData["InvoiceEmailSent"] = true;
+                TempData["InvoiceEmailTo"] = dh.EmailNhan;
+            }
+            else
+            {
+                TempData["Error"] = "Chưa gửi được hóa đơn qua email: " + err;
+                TempData["InvoiceEmailSent"] = false;
+                TempData["InvoiceEmailTo"] = dh.EmailNhan;
+                TempData["InvoiceEmailError"] = err;
+            }
+
+            return RedirectToAction(target, new { id = maDH });
         }
 
         // Trang thông báo đặt hàng thành công

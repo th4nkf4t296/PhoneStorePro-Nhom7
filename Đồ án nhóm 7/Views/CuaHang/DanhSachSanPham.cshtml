@@ -133,7 +133,7 @@
     <div class="row g-3 g-lg-4">
         <!-- Cột Trái: Desktop Sticky Filter Sidebar -->
         <div class="col-lg-3 d-none d-lg-block" id="catalogFilterSidebar">
-            <div class="bg-white rounded-4 shadow-sm border p-3 sticky-top filter-sidebar-card" style="border-color: #cbd5e1 !important;">
+            <div class="bg-white rounded-4 shadow-sm border p-3 sticky-top filter-sidebar-card">
                 @RenderFilterContent(dsLoai, dsTH, maLoaiChon, maTHChon, mucGia, ramChon, sapXep, tuKhoa)
             </div>
         </div>
@@ -141,7 +141,7 @@
         <!-- Cột Phải: Danh Sách Sản Phẩm -->
         <div class="col-12 col-lg-9" id="catalogProductsCol">
             <!-- Header & Sắp xếp Toolbar -->
-            <div class="bg-white rounded-4 shadow-sm border p-3 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2" style="border-color: #cbd5e1 !important;">
+            <div class="bg-white rounded-4 shadow-sm border p-3 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <div>
                     <h3 class="fw-bold mb-1" style="font-size: clamp(1.15rem, 1rem + 0.65vw, 1.5rem);">@tieuDe</h3>
                     <span class="text-muted small">Tìm thấy <strong class="text-primary">@ViewBag.TongSoSanPham</strong> sản phẩm phù hợp</span>
@@ -340,7 +340,7 @@
 @section scripts {
     <script>
         $(function () {
-            const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const prefersReduced = document.documentElement.getAttribute('data-motion') === 'off';
             let activeAbort = null;
 
             function loadCatalogUrl(url, pushHistory) {

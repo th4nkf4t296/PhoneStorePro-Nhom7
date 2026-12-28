@@ -38,19 +38,30 @@
         position: absolute;
         inset: 0;
         background-image:
-            linear-gradient(to right, rgba(56, 189, 248, 0.08) 1px, transparent 1px),
-            linear-gradient(to bottom, rgba(56, 189, 248, 0.08) 1px, transparent 1px);
+            linear-gradient(to right, rgba(56, 189, 248, 0.11) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(56, 189, 248, 0.11) 1px, transparent 1px);
         background-size: 48px 48px;
         transform: perspective(650px) rotateX(62deg) translateY(140px) scale(1.6);
         transform-origin: center bottom;
-        mask-image: radial-gradient(ellipse at center, rgba(0,0,0,0.88) 0%, transparent 72%);
-        -webkit-mask-image: radial-gradient(ellipse at center, rgba(0,0,0,0.88) 0%, transparent 72%);
+        mask-image: radial-gradient(ellipse at center, rgba(0,0,0,0.92) 0%, transparent 74%);
+        -webkit-mask-image: radial-gradient(ellipse at center, rgba(0,0,0,0.92) 0%, transparent 74%);
+        animation: heroGridDrift 14s linear infinite;
         pointer-events: none;
     }
 
-    /* Ambient Glow Orbs - Cleaned up to avoid decorative blur flags */
-    .hero-orb-1, .hero-orb-2 {
-        display: none;
+    @@keyframes heroGridDrift {
+        0% { background-position: 0 0; }
+        100% { background-position: 0 48px; }
+    }
+
+    @@keyframes heroOrbitBob {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-6px); }
+    }
+
+    html[data-motion="off"] .hero-3d-grid-floor,
+    html[data-motion="off"] .hero-orbit-badge {
+        animation: none !important;
     }
 
     .hero-eyebrow-glass {
@@ -175,16 +186,19 @@
     .hero-orbit-1 {
         top: 14px;
         right: -28px;
+        animation: heroOrbitBob 4.2s ease-in-out infinite;
     }
 
     .hero-orbit-2 {
         bottom: 18px;
         left: -36px;
+        animation: heroOrbitBob 4.8s ease-in-out 0.9s infinite;
     }
 
     .hero-orbit-3 {
         top: 38%;
         left: -36px;
+        animation: heroOrbitBob 5.4s ease-in-out 1.7s infinite;
     }
 
     @@media (max-width: 1279.98px) {
@@ -636,7 +650,7 @@
 
             <!-- Cell 4: 7 Columns -->
             <div class="col-lg-7">
-                <div class="bento-3d-card bento-soft-surface card-3d-tilt d-flex flex-column flex-md-row align-items-center justify-content-between gap-3" style="background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%);">
+                <div class="bento-3d-card bento-soft-surface bento-soft-accent card-3d-tilt d-flex flex-column flex-md-row align-items-center justify-content-between gap-3">
                     <div>
                         <h3 class="h4 fw-bold mb-2 text-dark"><i class="fa-solid fa-sliders text-warning me-2"></i>Bộ Lọc Đa Tiêu Chí &amp; So Sánh Thông Minh</h3>
                         <p class="text-secondary mb-3">
@@ -945,7 +959,7 @@
                 $('#heroSpecScreen').text(newScreen);
                 $('#heroBtn3DLink').attr('href', '@Url.Action("ChiTietSanPham", "CuaHang")/' + newId);
 
-                if (window.gsap && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                if (window.gsap && document.documentElement.getAttribute('data-motion') !== 'off') {
                     gsap.fromTo('.hero-orbit-badge',
                         { scale: 0.92, y: 8 },
                         { scale: 1, y: 0, duration: 0.35, stagger: 0.05, ease: 'power3.out', clearProps: 'transform' }
@@ -975,15 +989,15 @@
                 }, 2000);
             });
 
-            // 3. Three.js Cyber WebGL Particle & Geometry Space Scene (Official Three.js Skills)
+            // 3. Three.js r128 GLSL Aurora Dome + Bokeh Constellation + Wireframe Crystal + Dual Comet-Arc Rings
             const threeCanvas = document.getElementById('heroThreeCanvas');
-            const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const prefersReducedMotion = document.documentElement.getAttribute('data-motion') === 'off';
 
             if (threeCanvas && window.THREE && !prefersReducedMotion) {
                 const heroSection = document.getElementById('hero3DSection');
                 const scene = new THREE.Scene();
-                const camera = new THREE.PerspectiveCamera(60, heroSection.clientWidth / heroSection.clientHeight, 0.1, 1000);
-                camera.position.z = 24;
+                const camera = new THREE.PerspectiveCamera(54, Math.max(1, heroSection.clientWidth) / Math.max(1, heroSection.clientHeight), 0.1, 200);
+                camera.position.z = 22;
 
                 const renderer = new THREE.WebGLRenderer({
                     canvas: threeCanvas,
@@ -991,73 +1005,198 @@
                     antialias: true,
                     powerPreference: 'high-performance'
                 });
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
                 renderer.setSize(heroSection.clientWidth, heroSection.clientHeight);
-                renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                renderer.setPixelRatio(dpr);
 
-                // A. Cyber Particles Constellation (BufferGeometry + Points)
+                // A. Flowing GLSL Aurora Backdrop Plane (vibrant aurora behind the 3D stage)
+                const auroraUniforms = {
+                    uTime: { value: 0.0 },
+                    uMouse: { value: new THREE.Vector2(0.0, 0.0) }
+                };
+                const auroraGeo = new THREE.PlaneGeometry(92, 54, 1, 1);
+                const auroraMat = new THREE.ShaderMaterial({
+                    uniforms: auroraUniforms,
+                    transparent: true,
+                    depthWrite: false,
+                    vertexShader: [
+                        'varying vec2 vUv;',
+                        'void main() {',
+                        '  vUv = uv;',
+                        '  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);',
+                        '}'
+                    ].join('\n'),
+                    fragmentShader: [
+                        'precision highp float;',
+                        'uniform float uTime;',
+                        'uniform vec2 uMouse;',
+                        'varying vec2 vUv;',
+                        'void main() {',
+                        '  vec2 p = vUv * 2.0 - 1.0;',
+                        '  p.x += uMouse.x * 0.14;',
+                        '  p.y += uMouse.y * 0.10;',
+                        '  float w1 = sin(p.x * 2.3 + uTime * 0.55) * cos(p.y * 1.8 - uTime * 0.36);',
+                        '  float w2 = sin(p.x * 3.6 - p.y * 2.4 + uTime * 0.44);',
+                        '  float band = smoothstep(-0.45, 1.1, w1 + 0.6 * w2);',
+                        '  float rightGlow = smoothstep(-0.65, 0.72, p.x + 0.22);',
+                        '  vec3 cCyan = vec3(0.14, 0.85, 0.98);',
+                        '  vec3 cIndigo = vec3(0.39, 0.42, 0.98);',
+                        '  vec3 cRose = vec3(0.96, 0.45, 0.73);',
+                        '  vec3 col = mix(cIndigo, cCyan, smoothstep(-0.85, 0.85, w1));',
+                        '  col = mix(col, cRose, smoothstep(0.2, 1.15, w2) * 0.62);',
+                        '  float halo = pow(max(0.0001, 1.0 - length(p - vec2(0.42, 0.05)) * 0.68), 2.0);',
+                        '  float alpha = clamp((band * 0.30 + halo * 0.28) * mix(0.48, 1.0, rightGlow), 0.0, 0.58);',
+                        '  gl_FragColor = vec4(col, alpha);',
+                        '}'
+                    ].join('\n')
+                });
+                const auroraMesh = new THREE.Mesh(auroraGeo, auroraMat);
+                auroraMesh.position.set(0, 0, -18);
+                scene.add(auroraMesh);
+
+                // B. Soft Circular Glowing Bokeh Constellation Stars (260 nodes)
                 const particleCount = 260;
                 const posArray = new Float32Array(particleCount * 3);
-                const colorArray = new Float32Array(particleCount * 3);
+                const scaleArray = new Float32Array(particleCount);
+                const phaseArray = new Float32Array(particleCount);
+                const mixArray = new Float32Array(particleCount);
 
-                const c1 = new THREE.Color('#38bdf8');
-                const c2 = new THREE.Color('#818cf8');
-                const c3 = new THREE.Color('#c084fc');
-
-                for (let i = 0; i < particleCount * 3; i += 3) {
-                    posArray[i] = (Math.random() - 0.5) * 54;
-                    posArray[i + 1] = (Math.random() - 0.5) * 34;
-                    posArray[i + 2] = (Math.random() - 0.5) * 28;
-
-                    const pickColor = (i % 9 === 0) ? c1 : ((i % 9 === 3) ? c2 : c3);
-                    colorArray[i] = pickColor.r;
-                    colorArray[i + 1] = pickColor.g;
-                    colorArray[i + 2] = pickColor.b;
+                for (let i = 0; i < particleCount; i++) {
+                    const s1 = Math.sin(i * 12.9898) * 43758.5453;
+                    const s2 = Math.sin(i * 78.233 + 1.3) * 24634.6345;
+                    const s3 = Math.sin(i * 39.425 + 3.1) * 19531.1234;
+                    const r1 = s1 - Math.floor(s1);
+                    const r2 = s2 - Math.floor(s2);
+                    const r3 = s3 - Math.floor(s3);
+                    posArray[i * 3] = (r1 - 0.5) * 52.0;
+                    posArray[i * 3 + 1] = (r2 - 0.5) * 30.0;
+                    posArray[i * 3 + 2] = -14.0 + r3 * 16.0;
+                    scaleArray[i] = 0.72 + (i % 6) * 0.3;
+                    phaseArray[i] = r1 * Math.PI * 2.0;
+                    mixArray[i] = r2;
                 }
 
                 const particleGeo = new THREE.BufferGeometry();
                 particleGeo.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
-                particleGeo.setAttribute('color', new THREE.BufferAttribute(colorArray, 3));
+                particleGeo.setAttribute('aScale', new THREE.BufferAttribute(scaleArray, 1));
+                particleGeo.setAttribute('aPhase', new THREE.BufferAttribute(phaseArray, 1));
+                particleGeo.setAttribute('aMix', new THREE.BufferAttribute(mixArray, 1));
 
-                const particleMat = new THREE.PointsMaterial({
-                    size: 0.38,
-                    vertexColors: true,
+                const starUniforms = {
+                    uTime: { value: 0.0 },
+                    uPixelRatio: { value: dpr }
+                };
+                const particleMat = new THREE.ShaderMaterial({
+                    uniforms: starUniforms,
                     transparent: true,
-                    opacity: 0.85
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false,
+                    vertexShader: [
+                        'attribute float aScale;',
+                        'attribute float aPhase;',
+                        'attribute float aMix;',
+                        'uniform float uTime;',
+                        'uniform float uPixelRatio;',
+                        'varying float vMix;',
+                        'varying float vAlpha;',
+                        'void main() {',
+                        '  vMix = aMix;',
+                        '  vec3 p = position;',
+                        '  p.y += sin(uTime * 0.62 + aPhase) * 0.65;',
+                        '  vec4 mv = modelViewMatrix * vec4(p, 1.0);',
+                        '  vAlpha = 0.42 + 0.58 * (0.5 + 0.5 * sin(uTime * 1.9 + aPhase * 3.0));',
+                        '  gl_PointSize = aScale * uPixelRatio * (270.0 / max(-mv.z, 1.0));',
+                        '  gl_Position = projectionMatrix * mv;',
+                        '}'
+                    ].join('\n'),
+                    fragmentShader: [
+                        'precision highp float;',
+                        'varying float vMix;',
+                        'varying float vAlpha;',
+                        'void main() {',
+                        '  float d = length(gl_PointCoord - vec2(0.5));',
+                        '  if (d > 0.5) discard;',
+                        '  float glow = pow(max(0.0001, 1.0 - d * 2.0), 2.0);',
+                        '  vec3 c1 = vec3(0.22, 0.74, 0.97);',
+                        '  vec3 c2 = vec3(0.51, 0.55, 0.97);',
+                        '  vec3 c3 = vec3(0.96, 0.45, 0.71);',
+                        '  vec3 col = vMix < 0.42 ? c1 : (vMix < 0.78 ? c2 : c3);',
+                        '  gl_FragColor = vec4(col, glow * vAlpha * 0.95);',
+                        '}'
+                    ].join('\n')
                 });
-
                 const particleMesh = new THREE.Points(particleGeo, particleMat);
                 scene.add(particleMesh);
 
-                // B. Floating Wireframe Cyber Torus Ring
-                const torusGeo = new THREE.TorusGeometry(7.5, 0.12, 16, 80);
-                const torusMat = new THREE.MeshBasicMaterial({
-                    color: 0x38bdf8,
-                    wireframe: true,
-                    transparent: true,
-                    opacity: 0.22
-                });
-                const torusMesh = new THREE.Mesh(torusGeo, torusMat);
-                torusMesh.position.set(12, -2, -6);
-                torusMesh.rotation.x = Math.PI / 3;
-                scene.add(torusMesh);
-
-                // C. Floating Wireframe Cyber Icosahedron Crystal
-                const icoGeo = new THREE.IcosahedronGeometry(3.2, 1);
+                // C. Restored Original Floating Wireframe Cyber Icosahedron Crystal (Left)
+                const icoGeo = new THREE.IcosahedronGeometry(3.4, 1);
                 const icoMat = new THREE.MeshBasicMaterial({
                     color: 0xa855f7,
                     wireframe: true,
                     transparent: true,
-                    opacity: 0.2
+                    opacity: 0.28,
+                    blending: THREE.AdditiveBlending
                 });
                 const icoMesh = new THREE.Mesh(icoGeo, icoMat);
-                icoMesh.position.set(-14, 6, -8);
+                icoMesh.position.set(-14.5, 5.2, -7.5);
                 scene.add(icoMesh);
 
-                // Mouse Parallax Coordinates Tracking with Damping
-                let targetMouseX = 0;
-                let targetMouseY = 0;
-                let currentMouseX = 0;
-                let currentMouseY = 0;
+                // D. Dual Flowing Additive Comet-Arc Orbital Energy Rings (Right Showcase)
+                function createEnergyRing(radius, tube, speed, phase, colA, colB) {
+                    const geo = new THREE.TorusGeometry(radius, tube, 14, 140);
+                    const uniforms = {
+                        uTime: { value: 0.0 },
+                        uSpeed: { value: speed },
+                        uPhase: { value: phase },
+                        uColA: { value: new THREE.Color(colA) },
+                        uColB: { value: new THREE.Color(colB) }
+                    };
+                    const mat = new THREE.ShaderMaterial({
+                        uniforms: uniforms,
+                        transparent: true,
+                        blending: THREE.AdditiveBlending,
+                        depthWrite: false,
+                        vertexShader: [
+                            'varying vec2 vUv;',
+                            'void main() {',
+                            '  vUv = uv;',
+                            '  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);',
+                            '}'
+                        ].join('\n'),
+                        fragmentShader: [
+                            'precision highp float;',
+                            'uniform float uTime;',
+                            'uniform float uSpeed;',
+                            'uniform float uPhase;',
+                            'uniform vec3 uColA;',
+                            'uniform vec3 uColB;',
+                            'varying vec2 vUv;',
+                            'void main() {',
+                            '  float a = fract(vUv.x - uTime * uSpeed + uPhase);',
+                            '  float b = fract(vUv.x - uTime * uSpeed + uPhase + 0.5);',
+                            '  float c1 = pow(max(0.0001, a), 6.2);',
+                            '  float c2 = pow(max(0.0001, b), 7.5) * 0.85;',
+                            '  vec3 col = mix(uColA, uColB, sin(vUv.x * 6.2831853 + uTime * 0.65) * 0.5 + 0.5);',
+                            '  float alpha = clamp(0.18 + c1 * 0.85 + c2 * 0.7, 0.0, 1.0);',
+                            '  gl_FragColor = vec4(col * (0.42 + c1 + c2), alpha);',
+                            '}'
+                        ].join('\n')
+                    });
+                    return { mesh: new THREE.Mesh(geo, mat), geo: geo, mat: mat, uniforms: uniforms };
+                }
+
+                const ring1 = createEnergyRing(8.8, 0.095, 0.17, 0.0, '#22d3ee', '#818cf8');
+                ring1.mesh.position.set(9.2, -0.4, -4);
+                ring1.mesh.rotation.set(Math.PI * 0.36, 0.25, 0);
+                scene.add(ring1.mesh);
+
+                const ring2 = createEnergyRing(10.8, 0.065, -0.12, 0.42, '#f472b6', '#38bdf8');
+                ring2.mesh.position.set(9.2, -0.4, -5.5);
+                ring2.mesh.rotation.set(Math.PI * 0.22, -0.45, 0.2);
+                scene.add(ring2.mesh);
+
+                let targetMouseX = 0, targetMouseY = 0;
+                let currentMouseX = 0, currentMouseY = 0;
 
                 window.addEventListener('pointermove', function (e) {
                     const rect = heroSection.getBoundingClientRect();
@@ -1067,68 +1206,75 @@
                     }
                 }, { passive: true });
 
-                // Render Loop with requestAnimationFrame & Visibility Pause
                 let animFrameId = null;
                 let isHeroVisible = true;
                 const clock = new THREE.Clock();
 
                 function animateThree() {
-                    if (!isHeroVisible) return;
+                    if (!isHeroVisible || document.hidden) {
+                        animFrameId = null;
+                        return;
+                    }
                     animFrameId = requestAnimationFrame(animateThree);
+                    const t = clock.getElapsedTime();
 
-                    const elapsedTime = clock.getElapsedTime();
+                    currentMouseX += (targetMouseX - currentMouseX) * 0.05;
+                    currentMouseY += (targetMouseY - currentMouseY) * 0.05;
 
-                    currentMouseX += (targetMouseX - currentMouseX) * 0.045;
-                    currentMouseY += (targetMouseY - currentMouseY) * 0.045;
+                    auroraUniforms.uTime.value = t;
+                    auroraUniforms.uMouse.value.set(currentMouseX, currentMouseY);
+                    starUniforms.uTime.value = t;
+                    ring1.uniforms.uTime.value = t;
+                    ring2.uniforms.uTime.value = t;
 
-                    camera.position.x = currentMouseX * 2.2;
-                    camera.position.y = currentMouseY * 1.6;
+                    camera.position.x = currentMouseX * 2.1;
+                    camera.position.y = currentMouseY * 1.4;
                     camera.lookAt(0, 0, 0);
 
-                    particleMesh.rotation.y = elapsedTime * 0.035;
-                    particleMesh.rotation.x = Math.sin(elapsedTime * 0.02) * 0.08;
+                    particleMesh.rotation.y = t * 0.032;
+                    particleMesh.rotation.x = Math.sin(t * 0.025) * 0.07;
 
-                    torusMesh.rotation.x += 0.003;
-                    torusMesh.rotation.y += 0.005;
+                    icoMesh.rotation.x = t * 0.22;
+                    icoMesh.rotation.y = t * 0.30;
+                    icoMesh.position.y = 5.2 + Math.sin(t * 0.8) * 0.7;
 
-                    icoMesh.rotation.x -= 0.004;
-                    icoMesh.rotation.y -= 0.006;
+                    ring1.mesh.rotation.z = t * 0.16;
+                    ring2.mesh.rotation.z = -t * 0.12;
 
                     renderer.render(scene, camera);
                 }
+
+                // Start immediately so frame 1 paints without waiting for IntersectionObserver callback
+                animateThree();
 
                 if ('IntersectionObserver' in window) {
                     const heroObserver = new IntersectionObserver(function (entries) {
                         entries.forEach(function (entry) {
                             isHeroVisible = entry.isIntersecting;
-                            if (isHeroVisible && !animFrameId) {
-                                animateThree();
-                            } else if (!isHeroVisible && animFrameId) {
+                            if (isHeroVisible && !animFrameId) animateThree();
+                            else if (!isHeroVisible && animFrameId) {
                                 cancelAnimationFrame(animFrameId);
                                 animFrameId = null;
                             }
                         });
                     }, { threshold: 0.05 });
                     heroObserver.observe(heroSection);
-                } else {
-                    animateThree();
                 }
 
                 function resizeHeroThree() {
                     const w = heroSection.clientWidth;
                     const h = heroSection.clientHeight;
                     if (w <= 0 || h <= 0) return;
+                    const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
                     camera.aspect = w / h;
                     camera.updateProjectionMatrix();
                     renderer.setSize(w, h);
-                    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                    renderer.setPixelRatio(nextDpr);
+                    starUniforms.uPixelRatio.value = nextDpr;
                 }
 
-                if ('ResizeObserver' in window) {
-                    new ResizeObserver(resizeHeroThree).observe(heroSection);
-                } else {
-                    window.addEventListener('resize', resizeHeroThree, { passive: true });
-                }
+                if ('ResizeObserver' in window) new ResizeObserver(resizeHeroThree).observe(heroSection);
+                else window.addEventListener('resize', resizeHeroThree, { passive: true });
 
                 document.addEventListener('visibilitychange', function () {
                     if (document.hidden && animFrameId) {
@@ -1141,12 +1287,11 @@
 
                 window.addEventListener('pagehide', function () {
                     if (animFrameId) cancelAnimationFrame(animFrameId);
-                    particleGeo.dispose();
-                    particleMat.dispose();
-                    torusGeo.dispose();
-                    torusMat.dispose();
-                    icoGeo.dispose();
-                    icoMat.dispose();
+                    auroraGeo.dispose(); auroraMat.dispose();
+                    particleGeo.dispose(); particleMat.dispose();
+                    icoGeo.dispose(); icoMat.dispose();
+                    ring1.geo.dispose(); ring1.mat.dispose();
+                    ring2.geo.dispose(); ring2.mat.dispose();
                     renderer.dispose();
                 });
             }

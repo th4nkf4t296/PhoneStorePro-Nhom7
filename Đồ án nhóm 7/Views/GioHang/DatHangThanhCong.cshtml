@@ -1,12 +1,16 @@
 @model Đồ_án_nhóm_7.Models.DonHang
 @{
     ViewBag.Title = "Đặt Hàng Thành Công - PhoneStore Pro";
+    bool hasEmailStatus = TempData["InvoiceEmailSent"] != null;
+    bool emailSent = hasEmailStatus && Convert.ToBoolean(TempData["InvoiceEmailSent"]);
+    string emailTo = (TempData["InvoiceEmailTo"] as string) ?? Model.EmailNhan;
+    string emailErr = TempData["InvoiceEmailError"] as string;
 }
 
 <div class="container mt-4">
     <div class="antigravity-stage">
         <canvas class="antigravity-canvas" id="orderSuccessAgCanvas" data-ag-count="55" data-ag-speed="0.85" data-ag-gravity="-0.06" data-ag-shape="mixed" data-ag-pattern="false" data-ag-colors="#2563eb,#10b981,#f59e0b,#ec4899,#38bdf8,#a855f7" aria-hidden="true"></canvas>
-        <div class="antigravity-content antigravity-card rounded-4 shadow-sm border p-4 p-md-5 text-center mx-auto" style="max-width: 720px;">
+        <div class="antigravity-content antigravity-card rounded-4 shadow-sm border p-4 p-md-5 text-center mx-auto" style="max-width: 760px;">
             <div class="ag-check-wrap is-success">
                 <svg class="ag-check-svg" viewBox="0 0 24 24" aria-hidden="true">
                     <polyline points="20 6 9 17 4 12"></polyline>
@@ -18,6 +22,34 @@
                 Mã đơn hàng của bạn là <span class="badge bg-primary fs-6">@Model.MaDonHangCode</span>
             </p>
 
+            @if (TempData["Success"] != null)
+            {
+                <div class="alert alert-success rounded-4 text-start small mb-3">
+                    <i class="fa-solid fa-envelope-circle-check me-2"></i>@TempData["Success"]
+                </div>
+            }
+            else if (TempData["Error"] != null)
+            {
+                <div class="alert alert-warning rounded-4 text-start small mb-3">
+                    <i class="fa-solid fa-triangle-exclamation me-2"></i>@TempData["Error"]
+                </div>
+            }
+            else if (hasEmailStatus)
+            {
+                if (emailSent)
+                {
+                    <div class="alert alert-success rounded-4 text-start small mb-3">
+                        <i class="fa-solid fa-envelope-circle-check me-2"></i>Đã gửi hóa đơn điện tử đến email <strong>@emailTo</strong>. Vui lòng kiểm tra hộp thư đến hoặc mục Spam.
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-warning rounded-4 text-start small mb-3">
+                        <i class="fa-solid fa-triangle-exclamation me-2"></i>Đơn hàng đã lưu thành công, tuy nhiên chưa gửi được hóa đơn đến <strong>@emailTo</strong>. @(string.IsNullOrWhiteSpace(emailErr) ? "Bạn có thể bấm nút gửi lại bên dưới." : emailErr)
+                    </div>
+                }
+            }
+
             <div class="mb-4">
                 <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold" data-ag-toggle-pattern="#orderSuccessAgCanvas">
                     <i class="fa-solid fa-wand-magic-sparkles me-1"></i>Chế độ hạt: Bay tự do (Bấm để xếp vòng tròn)
@@ -28,13 +60,43 @@
                 <div class="row g-2">
                     <div class="col-sm-6"><strong>Người nhận:</strong> @Model.HoTenNguoiNhan (@Model.SoDienThoaiNhan)</div>
                     <div class="col-sm-6"><strong>Ngày đặt:</strong> @Model.NgayDat.ToString("dd/MM/yyyy HH:mm")</div>
-                    <div class="col-sm-6"><strong>Phương thức TT:</strong> @Model.PhuongThucThanhToan (@Model.TrangThaiThanhToan)</div>
+                    <div class="col-sm-6"><strong>Email nhận hóa đơn:</strong> @Model.EmailNhan</div>
                     <div class="col-sm-6"><strong>Giao dự kiến:</strong> @(Model.NgayGiaoDuKien.HasValue ? Model.NgayGiaoDuKien.Value.ToString("dd/MM/yyyy") : "")</div>
+                    <div class="col-12"><strong>Phương thức TT:</strong> @Model.PhuongThucThanhToan (@Model.TrangThaiThanhToan)</div>
                     <div class="col-12"><strong>Địa chỉ nhận hàng:</strong> @Model.DiaChiGiaoHang</div>
-                    <div class="col-12 pt-2 border-top mt-2 d-flex justify-content-between align-items-center">
-                        <span class="fw-bold">Tổng thanh toán:</span>
-                        <span class="fs-5 fw-bold text-danger">@Model.TongThanhToan.ToString("N0") ₫</span>
+                </div>
+
+                @if (Model.ChiTietDonHangs != null && Model.ChiTietDonHangs.Any())
+                {
+                    <div class="table-responsive mt-3 pt-3 border-top">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Sản phẩm</th>
+                                    <th class="text-center">SL</th>
+                                    <th class="text-end">Thành tiền</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var ct in Model.ChiTietDonHangs)
+                                {
+                                    <tr>
+                                        <td>
+                                            <div class="fw-bold">@(ct.SanPham != null ? ct.SanPham.TenSP : "Sản phẩm #" + ct.MaSP)</div>
+                                            <small class="text-muted">@ct.MauSacChon / @ct.DungLuongChon</small>
+                                        </td>
+                                        <td class="text-center fw-bold">@ct.SoLuong</td>
+                                        <td class="text-end fw-bold text-danger text-nowrap">@ct.ThanhTien.ToString("N0") ₫</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
                     </div>
+                }
+
+                <div class="pt-3 border-top mt-3 d-flex justify-content-between align-items-center">
+                    <span class="fw-bold">Tổng thanh toán:</span>
+                    <span class="fs-5 fw-bold text-danger">@Model.TongThanhToan.ToString("N0") ₫</span>
                 </div>
             </div>
 
@@ -58,7 +120,15 @@
                 </div>
             }
 
-            <div class="d-flex flex-wrap justify-content-center gap-3">
+            <div class="d-flex flex-wrap justify-content-center gap-2">
+                <form action="@Url.Action("GuiLaiHoaDonEmail", "GioHang")" method="post" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="maDH" value="@Model.MaDH" />
+                    <input type="hidden" name="returnAction" value="DatHangThanhCong" />
+                    <button type="submit" class="btn btn-outline-success rounded-pill px-4 fw-semibold">
+                        <i class="fa-solid fa-paper-plane me-1"></i>Gửi lại hóa đơn về Email
+                    </button>
+                </form>
                 <a href="@Url.Action("ChiTietDonHangKhach", "GioHang", new { id = Model.MaDH })" class="btn btn-primary rounded-pill px-4 fw-semibold">
                     <i class="fa-solid fa-file-invoice me-1"></i>Xem Chi Tiết Đơn Hàng
                 </a>
@@ -72,4 +142,3 @@
         </div>
     </div>
 </div>
-

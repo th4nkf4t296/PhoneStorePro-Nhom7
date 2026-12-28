@@ -44,6 +44,128 @@ namespace Đồ_án_nhóm_7.Controllers
             return RedirectToAction("DangNhap", "TaiKhoan", new { returnUrl = Request.RawUrl });
         }
 
+        private static readonly string[] AllowedImageExts = { ".png", ".jpg", ".jpeg", ".webp" };
+        private static readonly string[] AllowedModel3DExts = { ".glb", ".gltf" };
+        private const int MaxImageBytes = 5 * 1024 * 1024;
+        private const int MaxModel3DBytes = 40 * 1024 * 1024;
+
+        // Ponytail DRY helper: validate extension, size, and write with safe slug name
+        private bool SaveValidatedUpload(HttpPostedFileBase file, string virtualFolder, string prefix, string[] allowedExts, int maxBytes, bool appendTimestamp, out string savedName, out string error)
+        {
+            savedName = null;
+            error = null;
+            if (file == null || file.ContentLength <= 0) return true;
+
+            string ext = (Path.GetExtension(file.FileName) ?? "").ToLowerInvariant();
+            if (!allowedExts.Contains(ext))
+            {
+                error = "Định dạng file không hợp lệ! Chỉ chấp nhận: " + string.Join(", ", allowedExts) + ".";
+                return false;
+            }
+            if (file.ContentLength > maxBytes)
+            {
+                error = "Dung lượng file vượt quá giới hạn " + (maxBytes / (1024 * 1024)) + "MB!";
+                return false;
+            }
+
+            string folder = Server.MapPath(virtualFolder);
+            if (!Directory.Exists(folder)) Directory.CreateDirectory(folder);
+            savedName = appendTimestamp
+                ? prefix + "-" + DateTime.Now.ToString("HHmmss") + ext
+                : prefix + ext;
+            file.SaveAs(Path.Combine(folder, savedName));
+            return true;
+        }
+
+        private string FormatDbError(Exception ex)
+        {
+            var ve = ex as DbEntityValidationException;
+            if (ve != null)
+            {
+                var errs = ve.EntityValidationErrors
+                    .SelectMany(e => e.ValidationErrors)
+                    .Select(e => e.PropertyName + ": " + e.ErrorMessage);
+                return "Dữ liệu không hợp lệ: " + string.Join("; ", errs);
+            }
+            var inner = ex;
+            while (inner.InnerException != null) inner = inner.InnerException;
+            return "Không thể lưu vào CSDL: " + inner.Message;
+        }
+
+        // Shared validator for ThemSanPham & SuaSanPham (single source of truth)
+        private bool ValidateAndNormalizeSanPham(SanPham model, int? excludeMaSP, string[] tinhNangExtra, out string error)
+        {
+            error = null;
+            if (string.IsNullOrWhiteSpace(model.TenSP) || string.IsNullOrWhiteSpace(model.MaSKU))
+            {
+                error = "Vui lòng nhập đầy đủ Tên sản phẩm và Mã SKU!";
+                return false;
+            }
+            if (!db.LoaiSanPhams.Any(l => l.MaLoai == model.MaLoai))
+            {
+                error = "Loại sản phẩm được chọn không hợp lệ hoặc không tồn tại!";
+                return false;
+            }
+            if (!db.ThuongHieux.Any(t => t.MaTH == model.MaTH))
+            {
+                error = "Thương hiệu được chọn không hợp lệ hoặc không tồn tại!";
+                return false;
+            }
+
+            string tenTrim = model.TenSP.Trim();
+            string skuTrim = model.MaSKU.Trim().ToUpper();
+            if (tenTrim.Length > 200) tenTrim = tenTrim.Substring(0, 200);
+            if (skuTrim.Length > 50) skuTrim = skuTrim.Substring(0, 50);
+
+            int skipId = excludeMaSP ?? -1;
+            if (db.SanPhams.Any(s => s.MaSP != skipId && s.TenSP.ToLower() == tenTrim.ToLower()))
+            {
+                error = "Tên sản phẩm \"" + tenTrim + "\" đã tồn tại trong CSDL! Không được trùng tên.";
+                return false;
+            }
+            if (db.SanPhams.Any(s => s.MaSP != skipId && s.MaSKU.ToUpper() == skuTrim))
+            {
+                error = "Mã SKU \"" + skuTrim + "\" đã tồn tại! Vui lòng nhập mã SKU khác.";
+                return false;
+            }
+            if (model.GiaBan < 0 || model.GiaGoc < 0)
+            {
+                error = "Giá bán và giá gốc không được âm!";
+                return false;
+            }
+            if (model.GiaGoc == 0 && model.GiaBan > 0)
+            {
+                model.GiaGoc = model.GiaBan;
+            }
+            if (model.GiaBan > model.GiaGoc)
+            {
+                error = "Giá bán ưu đãi không được lớn hơn giá gốc niêm yết!";
+                return false;
+            }
+            if (model.SoLuongTon < 0)
+            {
+                error = "Số lượng tồn kho không được âm!";
+                return false;
+            }
+
+            model.TenSP = tenTrim;
+            model.MaSKU = skuTrim;
+            if (model.DiemAnTuTu < 0) model.DiemAnTuTu = 0;
+
+            if (tinhNangExtra != null && tinhNangExtra.Length > 0)
+            {
+                string extraStr = " [Tính năng: " + string.Join(", ", tinhNangExtra) + "]";
+                if (string.IsNullOrWhiteSpace(model.MoTaNgan))
+                    model.MoTaNgan = extraStr.Trim();
+                else if (!model.MoTaNgan.Contains("[Tính năng:"))
+                    model.MoTaNgan = model.MoTaNgan.Trim() + extraStr;
+            }
+            if (model.MoTaNgan != null && model.MoTaNgan.Length > 500)
+                model.MoTaNgan = model.MoTaNgan.Substring(0, 500);
+
+            return true;
+        }
+
         private string TaoBiDanh(string input)
         {
             if (string.IsNullOrWhiteSpace(input)) return "item-" + DateTime.Now.Ticks;
@@ -524,18 +646,24 @@ namespace Đồ_án_nhóm_7.Controllers
             model.TenTH = tenTrim;
             model.BiDanh = string.IsNullOrWhiteSpace(model.BiDanh) ? TaoBiDanh(tenTrim) : TaoBiDanh(model.BiDanh);
 
-            if (LogoUpload != null && LogoUpload.ContentLength > 0)
+            string logoName, uploadErr;
+            if (!SaveValidatedUpload(LogoUpload, "~/Images/brand", model.BiDanh, AllowedImageExts, MaxImageBytes, true, out logoName, out uploadErr))
             {
-                string ext = Path.GetExtension(LogoUpload.FileName);
-                string fileName = model.BiDanh + "-" + DateTime.Now.ToString("HHmmss") + ext;
-                string folder = Server.MapPath("~/Images/brand");
-                if (!Directory.Exists(folder)) Directory.CreateDirectory(folder);
-                LogoUpload.SaveAs(Path.Combine(folder, fileName));
-                model.HinhLogo = fileName;
+                ViewBag.Error = uploadErr;
+                return View(model);
             }
+            if (logoName != null) model.HinhLogo = logoName;
 
-            db.ThuongHieux.Add(model);
-            db.SaveChanges();
+            try
+            {
+                db.ThuongHieux.Add(model);
+                db.SaveChanges();
+            }
+            catch (Exception ex)
+            {
+                ViewBag.Error = FormatDbError(ex);
+                return View(model);
+            }
 
             TempData["Success"] = "Đã thêm thương hiệu \"" + model.TenTH + "\" thành công!";
             return RedirectToAction("DanhSachThuongHieu");
@@ -578,17 +706,23 @@ namespace Đồ_án_nhóm_7.Controllers
             th.ThuTuHienThi = model.ThuTuHienThi;
             th.TrangThai = model.TrangThai;
 
-            if (LogoUpload != null && LogoUpload.ContentLength > 0)
+            string logoName, uploadErr;
+            if (!SaveValidatedUpload(LogoUpload, "~/Images/brand", th.BiDanh, AllowedImageExts, MaxImageBytes, true, out logoName, out uploadErr))
             {
-                string ext = Path.GetExtension(LogoUpload.FileName);
-                string fileName = th.BiDanh + "-" + DateTime.Now.ToString("HHmmss") + ext;
-                string folder = Server.MapPath("~/Images/brand");
-                if (!Directory.Exists(folder)) Directory.CreateDirectory(folder);
-                LogoUpload.SaveAs(Path.Combine(folder, fileName));
-                th.HinhLogo = fileName;
+                ViewBag.Error = uploadErr;
+                return View(model);
             }
+            if (logoName != null) th.HinhLogo = logoName;
 
-            db.SaveChanges();
+            try
+            {
+                db.SaveChanges();
+            }
+            catch (Exception ex)
+            {
+                ViewBag.Error = FormatDbError(ex);
+                return View(model);
+            }
             TempData["Success"] = "Cập nhật thương hiệu \"" + th.TenTH + "\" thành công!";
             return RedirectToAction("DanhSachThuongHieu");
         }
@@ -730,166 +864,33 @@ namespace Đồ_án_nhóm_7.Controllers
         {
             if (!KiemTraAdmin()) return ChuyenHuongDangNhap();
 
-            if (string.IsNullOrWhiteSpace(model.TenSP) || string.IsNullOrWhiteSpace(model.MaSKU))
+            string err;
+            if (!ValidateAndNormalizeSanPham(model, null, TinhNangExtra, out err))
             {
-                ViewBag.Error = "Vui lòng nhập đầy đủ Tên sản phẩm và Mã SKU!";
+                ViewBag.Error = err;
                 NapDanhMucChoSanPham(model.MaLoai, model.MaTH);
                 return View(model);
             }
 
-            if (!db.LoaiSanPhams.Any(l => l.MaLoai == model.MaLoai))
-            {
-                ViewBag.Error = "Loại sản phẩm được chọn không hợp lệ hoặc không tồn tại!";
-                NapDanhMucChoSanPham(model.MaLoai, model.MaTH);
-                return View(model);
-            }
-
-            if (!db.ThuongHieux.Any(t => t.MaTH == model.MaTH))
-            {
-                ViewBag.Error = "Thương hiệu được chọn không hợp lệ hoặc không tồn tại!";
-                NapDanhMucChoSanPham(model.MaLoai, model.MaTH);
-                return View(model);
-            }
-
-            string tenTrim = model.TenSP.Trim();
-            string skuTrim = model.MaSKU.Trim().ToUpper();
-            if (tenTrim.Length > 200) tenTrim = tenTrim.Substring(0, 200);
-            if (skuTrim.Length > 50) skuTrim = skuTrim.Substring(0, 50);
-
-            // Kiểm tra trùng Tên sản phẩm
-            if (db.SanPhams.Any(s => s.TenSP.ToLower() == tenTrim.ToLower()))
-            {
-                ViewBag.Error = "Tên sản phẩm \"" + tenTrim + "\" đã tồn tại trong CSDL! Không được thêm trùng tên.";
-                NapDanhMucChoSanPham(model.MaLoai, model.MaTH);
-                return View(model);
-            }
-
-            // Kiểm tra trùng Mã SKU
-            if (db.SanPhams.Any(s => s.MaSKU.ToUpper() == skuTrim))
-            {
-                ViewBag.Error = "Mã SKU \"" + skuTrim + "\" đã tồn tại! Vui lòng nhập mã SKU khác.";
-                NapDanhMucChoSanPham(model.MaLoai, model.MaTH);
-                return View(model);
-            }
-
-            if (model.GiaBan < 0 || model.GiaGoc < 0)
-            {
-                ViewBag.Error = "Giá bán và giá gốc không được âm!";
-                NapDanhMucChoSanPham(model.MaLoai, model.MaTH);
-                return View(model);
-            }
-
-            if (model.GiaGoc == 0 && model.GiaBan > 0)
-            {
-                model.GiaGoc = model.GiaBan;
-            }
-
-            if (model.GiaBan > model.GiaGoc)
-            {
-                ViewBag.Error = "Giá bán ưu đãi không được lớn hơn giá gốc niêm yết!";
-                NapDanhMucChoSanPham(model.MaLoai, model.MaTH);
-                return View(model);
-            }
-
-            if (model.SoLuongTon < 0)
-            {
-                ViewBag.Error = "Số lượng tồn kho không được âm!";
-                NapDanhMucChoSanPham(model.MaLoai, model.MaTH);
-                return View(model);
-            }
-
-            if (model.DiemAnTuTu < 0)
-            {
-                model.DiemAnTuTu = 0;
-            }
-
-            model.TenSP = tenTrim;
-            model.MaSKU = skuTrim;
-
-            string biDanh = TaoBiDanh(tenTrim);
+            string biDanh = TaoBiDanh(model.TenSP);
             if (biDanh.Length > 190) biDanh = biDanh.Substring(0, 190);
-            if (db.SanPhams.Any(s => s.BiDanh == biDanh))
-            {
-                biDanh += "-" + DateTime.Now.ToString("mmss");
-            }
+            if (db.SanPhams.Any(s => s.BiDanh == biDanh)) biDanh += "-" + DateTime.Now.ToString("mmss");
             if (biDanh.Length > 200) biDanh = biDanh.Substring(0, 200);
             model.BiDanh = biDanh;
 
-            // Upload hình ảnh sản phẩm (lưu vào ~/Images/product) — kiểm tra định dạng & dung lượng
-            if (HinhAnhUpload != null && HinhAnhUpload.ContentLength > 0)
+            string imgFile, model3dFile;
+            if (!SaveValidatedUpload(HinhAnhUpload, "~/Images/product", biDanh, AllowedImageExts, MaxImageBytes, true, out imgFile, out err)
+                || !SaveValidatedUpload(Model3DUpload, "~/Content/Models3D", biDanh, AllowedModel3DExts, MaxModel3DBytes, false, out model3dFile, out err))
             {
-                string ext = (Path.GetExtension(HinhAnhUpload.FileName) ?? "").ToLowerInvariant();
-                var allowedImg = new[] { ".png", ".jpg", ".jpeg", ".webp" };
-                if (!allowedImg.Contains(ext))
-                {
-                    ViewBag.Error = "Định dạng ảnh không hợp lệ! Chỉ chấp nhận .png, .jpg, .jpeg, .webp.";
-                    NapDanhMucChoSanPham(model.MaLoai, model.MaTH);
-                    return View(model);
-                }
-                if (HinhAnhUpload.ContentLength > 5 * 1024 * 1024)
-                {
-                    ViewBag.Error = "Dung lượng ảnh vượt quá 5MB! Vui lòng nén hoặc chọn ảnh nhẹ hơn.";
-                    NapDanhMucChoSanPham(model.MaLoai, model.MaTH);
-                    return View(model);
-                }
-                string fileName = biDanh + "-" + DateTime.Now.ToString("HHmmss") + ext;
-                string folder = Server.MapPath("~/Images/product");
-                if (!Directory.Exists(folder)) Directory.CreateDirectory(folder);
-                string fullPath = Path.Combine(folder, fileName);
-                HinhAnhUpload.SaveAs(fullPath);
-
-                model.HinhChinh = fileName;
-            }
-            else if (string.IsNullOrWhiteSpace(model.HinhChinh))
-            {
-                // Kiểm tra trực tiếp HinhChinh (không dùng getter HinhAnh vì getter luôn trả về ảnh mặc định)
-                model.HinhChinh = "iphone-16-pro-max.png";
-            }
-            else
-            {
-                model.HinhChinh = model.HinhAnh.Trim();
+                ViewBag.Error = err;
+                NapDanhMucChoSanPham(model.MaLoai, model.MaTH);
+                return View(model);
             }
 
-            // Upload file mô hình 3D (.glb / .gltf) vào ~/Content/Models3D — kiểm tra định dạng & dung lượng
-            if (Model3DUpload != null && Model3DUpload.ContentLength > 0)
-            {
-                string ext3d = (Path.GetExtension(Model3DUpload.FileName) ?? "").ToLowerInvariant();
-                if (ext3d != ".glb" && ext3d != ".gltf")
-                {
-                    ViewBag.Error = "Định dạng mô hình 3D không hợp lệ! Chỉ chấp nhận .glb hoặc .gltf.";
-                    NapDanhMucChoSanPham(model.MaLoai, model.MaTH);
-                    return View(model);
-                }
-                if (Model3DUpload.ContentLength > 40 * 1024 * 1024)
-                {
-                    ViewBag.Error = "File mô hình 3D vượt quá 40MB!";
-                    NapDanhMucChoSanPham(model.MaLoai, model.MaTH);
-                    return View(model);
-                }
-                string file3dName = biDanh + ext3d;
-                string folder3d = Server.MapPath("~/Content/Models3D");
-                if (!Directory.Exists(folder3d)) Directory.CreateDirectory(folder3d);
-                Model3DUpload.SaveAs(Path.Combine(folder3d, file3dName));
-                model.Model3D_Path = "/Content/Models3D/" + file3dName;
-            }
-            else if (string.IsNullOrWhiteSpace(model.Model3D_Path))
-            {
-                model.Model3D_Path = "/Content/Models3D/iphone18promax.glb";
-            }
-
-            // Ghép các checkbox tính năng nổi bật bổ sung vào mô tả ngắn nếu có chọn (giới hạn 500 ký tự)
-            if (TinhNangExtra != null && TinhNangExtra.Length > 0)
-            {
-                string extraStr = " [Tính năng: " + string.Join(", ", TinhNangExtra) + "]";
-                if (string.IsNullOrWhiteSpace(model.MoTaNgan))
-                    model.MoTaNgan = extraStr.Trim();
-                else if (!model.MoTaNgan.Contains("[Tính năng:"))
-                    model.MoTaNgan = model.MoTaNgan.Trim() + extraStr;
-            }
-            if (model.MoTaNgan != null && model.MoTaNgan.Length > 500)
-            {
-                model.MoTaNgan = model.MoTaNgan.Substring(0, 500);
-            }
+            model.HinhChinh = imgFile ?? (string.IsNullOrWhiteSpace(model.HinhChinh) ? "iphone-16-pro-max.png" : model.HinhChinh.Trim());
+            model.Model3D_Path = model3dFile != null
+                ? "/Content/Models3D/" + model3dFile
+                : (string.IsNullOrWhiteSpace(model.Model3D_Path) ? "/Content/Models3D/iphone18promax.glb" : model.Model3D_Path.Trim());
 
             // Khởi tạo đầy đủ các cột NOT NULL / mặc định cho bảng SanPham
             model.NgayTao = DateTime.Now;
@@ -900,61 +901,46 @@ namespace Đồ_án_nhóm_7.Controllers
             model.SoLuotDanhGia = 0;
             if (string.IsNullOrWhiteSpace(model.NhanKhuyenMai))
                 model.NhanKhuyenMai = model.SanPhamHot ? "giamgia" : "moiramat";
-            if (string.IsNullOrWhiteSpace(model.CongSac))
-                model.CongSac = "USB-C";
-            if (string.IsNullOrWhiteSpace(model.TheSim))
-                model.TheSim = "2 SIM 5G";
+            if (string.IsNullOrWhiteSpace(model.CongSac)) model.CongSac = "USB-C";
+            if (string.IsNullOrWhiteSpace(model.TheSim)) model.TheSim = "2 SIM 5G";
 
             try
             {
-                db.SanPhams.Add(model);
-                db.SaveChanges();
-
-                // Lấy màu sắc đầu tiên và cắt <= 50 ký tự để tránh lỗi tràn cột HinhAnhSanPham.TenMau (nvarchar(50))
-                string mauChinh = "Mặc định";
-                if (!string.IsNullOrWhiteSpace(model.MauSac))
+                using (var tx = db.Database.BeginTransaction())
                 {
-                    var dau = model.MauSac.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries)
-                        .Select(m => m.Trim())
-                        .FirstOrDefault(m => !string.IsNullOrEmpty(m));
-                    if (!string.IsNullOrEmpty(dau))
-                        mauChinh = dau;
+                    db.SanPhams.Add(model);
+                    db.SaveChanges();
+
+                    string mauChinh = "Mặc định";
+                    if (!string.IsNullOrWhiteSpace(model.MauSac))
+                    {
+                        var dau = model.MauSac.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries)
+                            .Select(m => m.Trim())
+                            .FirstOrDefault(m => !string.IsNullOrEmpty(m));
+                        if (!string.IsNullOrEmpty(dau)) mauChinh = dau;
+                    }
+                    if (mauChinh.Length > 50) mauChinh = mauChinh.Substring(0, 50);
+
+                    db.HinhAnhSanPhams.Add(new HinhAnhSanPham
+                    {
+                        MaSP = model.MaSP,
+                        DuongDan = model.HinhChinh,
+                        TenMau = mauChinh,
+                        LaAnhChinh = true,
+                        ThuTu = 1
+                    });
+                    db.SaveChanges();
+                    tx.Commit();
                 }
-                if (mauChinh.Length > 50)
-                    mauChinh = mauChinh.Substring(0, 50);
-
-                // Tự động thêm 1 bản ghi vào HinhAnhSanPham
-                db.HinhAnhSanPhams.Add(new HinhAnhSanPham
-                {
-                    MaSP = model.MaSP,
-                    DuongDan = model.HinhChinh,
-                    TenMau = mauChinh,
-                    LaAnhChinh = true,
-                    ThuTu = 1
-                });
-                db.SaveChanges();
 
                 TempData["Success"] = "Đã thêm sản phẩm \"" + model.TenSP + "\" thành công!";
                 if (model.SoLuongTon <= 5)
-                {
                     TempData["Warning"] = "Cảnh báo tồn kho thấp: Sản phẩm \"" + model.TenSP + "\" chỉ có " + model.SoLuongTon + " máy trong kho.";
-                }
                 return RedirectToAction("DanhSachSanPham");
-            }
-            catch (DbEntityValidationException ex)
-            {
-                var errs = ex.EntityValidationErrors
-                    .SelectMany(e => e.ValidationErrors)
-                    .Select(e => e.PropertyName + ": " + e.ErrorMessage);
-                ViewBag.Error = "Dữ liệu sản phẩm không hợp lệ: " + string.Join("; ", errs);
-                NapDanhMucChoSanPham(model.MaLoai, model.MaTH);
-                return View(model);
             }
             catch (Exception ex)
             {
-                var inner = ex;
-                while (inner.InnerException != null) inner = inner.InnerException;
-                ViewBag.Error = "Không thể lưu sản phẩm vào CSDL: " + inner.Message;
+                ViewBag.Error = FormatDbError(ex);
                 NapDanhMucChoSanPham(model.MaLoai, model.MaTH);
                 return View(model);
             }
@@ -990,76 +976,26 @@ namespace Đồ_án_nhóm_7.Controllers
                 return RedirectToAction("DanhSachSanPham");
             }
 
-            if (string.IsNullOrWhiteSpace(model.TenSP) || string.IsNullOrWhiteSpace(model.MaSKU))
+            string err;
+            if (!ValidateAndNormalizeSanPham(model, model.MaSP, TinhNangExtra, out err))
             {
-                ViewBag.Error = "Tên sản phẩm và Mã SKU không được để trống!";
+                ViewBag.Error = err;
                 NapDanhMucChoSanPham(model.MaLoai, model.MaTH);
                 return View(model);
             }
 
-            string tenTrim = model.TenSP.Trim();
-            string skuTrim = model.MaSKU.Trim().ToUpper();
-            if (tenTrim.Length > 200) tenTrim = tenTrim.Substring(0, 200);
-            if (skuTrim.Length > 50) skuTrim = skuTrim.Substring(0, 50);
-
-            if (!db.LoaiSanPhams.Any(l => l.MaLoai == model.MaLoai))
+            string slug = TaoBiDanh(model.TenSP);
+            string imgFile, model3dFile;
+            if (!SaveValidatedUpload(HinhAnhUpload, "~/Images/product", slug, AllowedImageExts, MaxImageBytes, true, out imgFile, out err)
+                || !SaveValidatedUpload(Model3DUpload, "~/Content/Models3D", slug, AllowedModel3DExts, MaxModel3DBytes, false, out model3dFile, out err))
             {
-                ViewBag.Error = "Loại sản phẩm được chọn không hợp lệ hoặc không tồn tại!";
+                ViewBag.Error = err;
                 NapDanhMucChoSanPham(model.MaLoai, model.MaTH);
                 return View(model);
             }
 
-            if (!db.ThuongHieux.Any(t => t.MaTH == model.MaTH))
-            {
-                ViewBag.Error = "Thương hiệu được chọn không hợp lệ hoặc không tồn tại!";
-                NapDanhMucChoSanPham(model.MaLoai, model.MaTH);
-                return View(model);
-            }
-
-            if (model.GiaBan < 0 || model.GiaGoc < 0)
-            {
-                ViewBag.Error = "Giá bán và giá gốc không được âm!";
-                NapDanhMucChoSanPham(model.MaLoai, model.MaTH);
-                return View(model);
-            }
-
-            if (model.GiaGoc == 0 && model.GiaBan > 0)
-            {
-                model.GiaGoc = model.GiaBan;
-            }
-
-            if (model.GiaBan > model.GiaGoc)
-            {
-                ViewBag.Error = "Giá bán ưu đãi không được lớn hơn giá gốc niêm yết!";
-                NapDanhMucChoSanPham(model.MaLoai, model.MaTH);
-                return View(model);
-            }
-
-            if (model.SoLuongTon < 0)
-            {
-                ViewBag.Error = "Số lượng tồn kho không được âm!";
-                NapDanhMucChoSanPham(model.MaLoai, model.MaTH);
-                return View(model);
-            }
-
-            // Kiểm tra trùng Tên SP với sản phẩm khác
-            if (db.SanPhams.Any(s => s.MaSP != model.MaSP && s.TenSP.ToLower() == tenTrim.ToLower()))
-            {
-                ViewBag.Error = "Tên sản phẩm \"" + tenTrim + "\" đã bị trùng với sản phẩm khác!";
-                NapDanhMucChoSanPham(model.MaLoai, model.MaTH);
-                return View(model);
-            }
-
-            // Kiểm tra trùng Mã SKU với sản phẩm khác
-            if (db.SanPhams.Any(s => s.MaSP != model.MaSP && s.MaSKU.ToUpper() == skuTrim))
-            {
-                ViewBag.Error = "Mã SKU \"" + skuTrim + "\" đã bị trùng với sản phẩm khác!";
-                NapDanhMucChoSanPham(model.MaLoai, model.MaTH);
-                return View(model);
-            }
-
-            sp.TenSP = tenTrim;
-            sp.MaSKU = skuTrim;
+            sp.TenSP = model.TenSP;
+            sp.MaSKU = model.MaSKU;
             sp.MaLoai = model.MaLoai;
             sp.MaTH = model.MaTH;
             sp.GiaGoc = model.GiaGoc;
@@ -1079,7 +1015,7 @@ namespace Đồ_án_nhóm_7.Controllers
             sp.ChatLieu = model.ChatLieu;
             sp.ChongNuoc = model.ChongNuoc;
             sp.BaoHanh = model.BaoHanh;
-            sp.DiemAnTuTu = model.DiemAnTuTu < 0 ? 0 : model.DiemAnTuTu;
+            sp.DiemAnTuTu = model.DiemAnTuTu;
             sp.SanPhamMoi = model.SanPhamMoi;
             sp.SanPhamHot = model.SanPhamHot;
             sp.TraGop0PhanTram = model.TraGop0PhanTram;
@@ -1089,77 +1025,24 @@ namespace Đồ_án_nhóm_7.Controllers
             sp.TrangThai = model.TrangThai;
             sp.NgayCapNhat = DateTime.Now;
 
-            if (TinhNangExtra != null && TinhNangExtra.Length > 0)
-            {
-                string extraStr = " [Tính năng: " + string.Join(", ", TinhNangExtra) + "]";
-                if (string.IsNullOrWhiteSpace(sp.MoTaNgan))
-                    sp.MoTaNgan = extraStr.Trim();
-                else if (!sp.MoTaNgan.Contains("[Tính năng:"))
-                    sp.MoTaNgan = sp.MoTaNgan.Trim() + extraStr;
-            }
-            if (sp.MoTaNgan != null && sp.MoTaNgan.Length > 500)
-            {
-                sp.MoTaNgan = sp.MoTaNgan.Substring(0, 500);
-            }
+            if (imgFile != null) sp.HinhChinh = imgFile;
+            else if (!string.IsNullOrWhiteSpace(model.HinhChinh)) sp.HinhChinh = model.HinhChinh.Trim();
+            else if (string.IsNullOrWhiteSpace(sp.HinhChinh)) sp.HinhChinh = "iphone-16-pro-max.png";
 
-            if (HinhAnhUpload != null && HinhAnhUpload.ContentLength > 0)
-            {
-                string ext = Path.GetExtension(HinhAnhUpload.FileName);
-                string fileName = TaoBiDanh(tenTrim) + "-" + DateTime.Now.ToString("HHmmss") + ext;
-                string folder = Server.MapPath("~/Images/product");
-                if (!Directory.Exists(folder)) Directory.CreateDirectory(folder);
-                string fullPath = Path.Combine(folder, fileName);
-                HinhAnhUpload.SaveAs(fullPath);
-
-                sp.HinhChinh = fileName;
-            }
-            else if (!string.IsNullOrWhiteSpace(model.HinhChinh))
-            {
-                sp.HinhChinh = model.HinhAnh.Trim();
-            }
-            else if (string.IsNullOrWhiteSpace(sp.HinhChinh))
-            {
-                sp.HinhChinh = "iphone-16-pro-max.png";
-            }
-
-            if (Model3DUpload != null && Model3DUpload.ContentLength > 0)
-            {
-                string ext3d = Path.GetExtension(Model3DUpload.FileName);
-                string file3dName = TaoBiDanh(tenTrim) + ext3d;
-                string folder3d = Server.MapPath("~/Content/Models3D");
-                if (!Directory.Exists(folder3d)) Directory.CreateDirectory(folder3d);
-                Model3DUpload.SaveAs(Path.Combine(folder3d, file3dName));
-                sp.Model3D_Path = "/Content/Models3D/" + file3dName;
-            }
-            else if (!string.IsNullOrWhiteSpace(model.Model3D_Path))
-            {
-                sp.Model3D_Path = model.Model3D_Path.Trim();
-            }
+            if (model3dFile != null) sp.Model3D_Path = "/Content/Models3D/" + model3dFile;
+            else if (!string.IsNullOrWhiteSpace(model.Model3D_Path)) sp.Model3D_Path = model.Model3D_Path.Trim();
 
             try
             {
                 db.SaveChanges();
                 TempData["Success"] = "Đã cập nhật sản phẩm \"" + sp.TenSP + "\" thành công!";
                 if (sp.SoLuongTon <= 5)
-                {
                     TempData["Warning"] = "Cảnh báo tồn kho thấp: Sản phẩm \"" + sp.TenSP + "\" chỉ còn " + sp.SoLuongTon + " máy.";
-                }
                 return RedirectToAction("DanhSachSanPham");
-            }
-            catch (DbEntityValidationException ex)
-            {
-                var errs = ex.EntityValidationErrors
-                    .SelectMany(e => e.ValidationErrors)
-                    .Select(e => e.PropertyName + ": " + e.ErrorMessage);
-                ViewBag.Error = "Dữ liệu cập nhật không hợp lệ: " + string.Join("; ", errs);
-                NapDanhMucChoSanPham(model.MaLoai, model.MaTH);
-                return View(model);
             }
             catch (Exception ex)
             {
-                var inner = ex;
-                while (inner.InnerException != null) inner = inner.InnerException;
-                ViewBag.Error = "Không thể cập nhật sản phẩm trong CSDL: " + inner.Message;
+                ViewBag.Error = FormatDbError(ex);
                 NapDanhMucChoSanPham(model.MaLoai, model.MaTH);
                 return View(model);
             }

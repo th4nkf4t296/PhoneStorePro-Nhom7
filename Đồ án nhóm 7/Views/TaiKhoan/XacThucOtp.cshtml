@@ -493,14 +493,12 @@
         }
     }
 
-    @@media (prefers-reduced-motion: reduce) {
-        .otp-silk-path,
-        .otp-orbit-ring.is-spinning,
-        .otp-tile,
-        .otp-caret {
-            animation: none !important;
-            transition-duration: 0.01ms !important;
-        }
+    html[data-motion="off"] .otp-silk-path,
+    html[data-motion="off"] .otp-orbit-ring.is-spinning,
+    html[data-motion="off"] .otp-tile,
+    html[data-motion="off"] .otp-caret {
+        animation: none !important;
+        transition-duration: 0.01ms !important;
     }
 </style>
 
@@ -625,7 +623,7 @@
             const countdownText = document.getElementById('otpCountdownText');
             const btnResend = document.getElementById('btnResendOtp');
 
-            const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const reduceMotion = document.documentElement.getAttribute('data-motion') === 'off';
             let previousVal = '';
             let isVerifying = false;
             let cooldownLeft = @initialCooldown;

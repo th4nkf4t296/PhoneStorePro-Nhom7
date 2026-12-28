@@ -815,10 +815,23 @@ namespace Đồ_án_nhóm_7.Controllers
             if (biDanh.Length > 200) biDanh = biDanh.Substring(0, 200);
             model.BiDanh = biDanh;
 
-            // Upload hình ảnh sản phẩm (lưu vào ~/Images/product)
+            // Upload hình ảnh sản phẩm (lưu vào ~/Images/product) — kiểm tra định dạng & dung lượng
             if (HinhAnhUpload != null && HinhAnhUpload.ContentLength > 0)
             {
-                string ext = Path.GetExtension(HinhAnhUpload.FileName);
+                string ext = (Path.GetExtension(HinhAnhUpload.FileName) ?? "").ToLowerInvariant();
+                var allowedImg = new[] { ".png", ".jpg", ".jpeg", ".webp" };
+                if (!allowedImg.Contains(ext))
+                {
+                    ViewBag.Error = "Định dạng ảnh không hợp lệ! Chỉ chấp nhận .png, .jpg, .jpeg, .webp.";
+                    NapDanhMucChoSanPham(model.MaLoai, model.MaTH);
+                    return View(model);
+                }
+                if (HinhAnhUpload.ContentLength > 5 * 1024 * 1024)
+                {
+                    ViewBag.Error = "Dung lượng ảnh vượt quá 5MB! Vui lòng nén hoặc chọn ảnh nhẹ hơn.";
+                    NapDanhMucChoSanPham(model.MaLoai, model.MaTH);
+                    return View(model);
+                }
                 string fileName = biDanh + "-" + DateTime.Now.ToString("HHmmss") + ext;
                 string folder = Server.MapPath("~/Images/product");
                 if (!Directory.Exists(folder)) Directory.CreateDirectory(folder);
@@ -837,10 +850,22 @@ namespace Đồ_án_nhóm_7.Controllers
                 model.HinhChinh = model.HinhAnh.Trim();
             }
 
-            // Upload file mô hình 3D (.glb / .gltf) vào ~/Content/Models3D
+            // Upload file mô hình 3D (.glb / .gltf) vào ~/Content/Models3D — kiểm tra định dạng & dung lượng
             if (Model3DUpload != null && Model3DUpload.ContentLength > 0)
             {
-                string ext3d = Path.GetExtension(Model3DUpload.FileName);
+                string ext3d = (Path.GetExtension(Model3DUpload.FileName) ?? "").ToLowerInvariant();
+                if (ext3d != ".glb" && ext3d != ".gltf")
+                {
+                    ViewBag.Error = "Định dạng mô hình 3D không hợp lệ! Chỉ chấp nhận .glb hoặc .gltf.";
+                    NapDanhMucChoSanPham(model.MaLoai, model.MaTH);
+                    return View(model);
+                }
+                if (Model3DUpload.ContentLength > 40 * 1024 * 1024)
+                {
+                    ViewBag.Error = "File mô hình 3D vượt quá 40MB!";
+                    NapDanhMucChoSanPham(model.MaLoai, model.MaTH);
+                    return View(model);
+                }
                 string file3dName = biDanh + ext3d;
                 string folder3d = Server.MapPath("~/Content/Models3D");
                 if (!Directory.Exists(folder3d)) Directory.CreateDirectory(folder3d);
@@ -910,6 +935,10 @@ namespace Đồ_án_nhóm_7.Controllers
                 db.SaveChanges();
 
                 TempData["Success"] = "Đã thêm sản phẩm \"" + model.TenSP + "\" thành công!";
+                if (model.SoLuongTon <= 5)
+                {
+                    TempData["Warning"] = "Cảnh báo tồn kho thấp: Sản phẩm \"" + model.TenSP + "\" chỉ có " + model.SoLuongTon + " máy trong kho.";
+                }
                 return RedirectToAction("DanhSachSanPham");
             }
             catch (DbEntityValidationException ex)
@@ -1111,6 +1140,10 @@ namespace Đồ_án_nhóm_7.Controllers
             {
                 db.SaveChanges();
                 TempData["Success"] = "Đã cập nhật sản phẩm \"" + sp.TenSP + "\" thành công!";
+                if (sp.SoLuongTon <= 5)
+                {
+                    TempData["Warning"] = "Cảnh báo tồn kho thấp: Sản phẩm \"" + sp.TenSP + "\" chỉ còn " + sp.SoLuongTon + " máy.";
+                }
                 return RedirectToAction("DanhSachSanPham");
             }
             catch (DbEntityValidationException ex)
@@ -1246,11 +1279,19 @@ namespace Đồ_án_nhóm_7.Controllers
             }
 
             string trangThaiCu = dh.TrangThaiDonHang;
+            bool daGiaoCu = trangThaiCu == "Đã giao" || trangThaiCu == "Đã giao thành công";
+            bool muonHuy = trangThaiDonHang == "Đã hủy";
+            if (daGiaoCu && (trangThaiDonHang == "Chờ xác nhận" || muonHuy))
+            {
+                TempData["Error"] = "Không thể chuyển đơn hàng đã giao thành công ngược về \"" + trangThaiDonHang + "\"!";
+                return RedirectToAction("ChiTietDonHang", new { id = maDH });
+            }
+
             var nv = Session["NhanVien"] as NhanVien;
             if (nv != null) dh.MaNVXuLy = nv.MaNV;
 
             // Nếu chuyển từ trạng thái khác sang "Đã hủy" -> Hoàn lại tồn kho
-            if (trangThaiCu != "Đã hủy" && trangThaiDonHang == "Đã hủy")
+            if (trangThaiCu != "Đã hủy" && muonHuy)
             {
                 foreach (var ct in dh.ChiTietDonHangs)
                 {
@@ -1263,17 +1304,28 @@ namespace Đồ_án_nhóm_7.Controllers
                 }
                 dh.LyDoHuy = string.IsNullOrWhiteSpace(lyDoHuy) ? "Cửa hàng hủy đơn theo yêu cầu" : lyDoHuy.Trim();
             }
-            // Nếu khôi phục đơn từ "Đã hủy" sang trạng thái hoạt động -> Trừ lại tồn kho
-            else if (trangThaiCu == "Đã hủy" && trangThaiDonHang != "Đã hủy")
+            // Nếu khôi phục đơn từ "Đã hủy" sang trạng thái hoạt động -> Kiểm tra đủ tồn kho trước khi trừ!
+            else if (trangThaiCu == "Đã hủy" && !muonHuy)
             {
+                var thieu = new List<string>();
                 foreach (var ct in dh.ChiTietDonHangs)
                 {
                     var sp = db.SanPhams.Find(ct.MaSP);
-                    if (sp != null)
+                    if (sp == null || sp.SoLuongTon < ct.SoLuong)
                     {
-                        sp.SoLuongTon = Math.Max(0, sp.SoLuongTon - ct.SoLuong);
-                        sp.SoLuongDaBan += ct.SoLuong;
+                        thieu.Add((sp != null ? sp.TenSP : ("#" + ct.MaSP)) + " (còn " + (sp != null ? sp.SoLuongTon : 0) + ", cần " + ct.SoLuong + ")");
                     }
+                }
+                if (thieu.Any())
+                {
+                    TempData["Error"] = "Không thể khôi phục đơn hàng vì thiếu tồn kho: " + string.Join("; ", thieu);
+                    return RedirectToAction("ChiTietDonHang", new { id = maDH });
+                }
+                foreach (var ct in dh.ChiTietDonHangs)
+                {
+                    var sp = db.SanPhams.Find(ct.MaSP);
+                    sp.SoLuongTon -= ct.SoLuong;
+                    sp.SoLuongDaBan += ct.SoLuong;
                 }
             }
 
@@ -1401,6 +1453,21 @@ namespace Đồ_án_nhóm_7.Controllers
                 return View(model);
             }
 
+            if (model.GiaTriGiam <= 0)
+            {
+                ViewBag.Error = "Giá trị giảm giá phải lớn hơn 0!";
+                return View(model);
+            }
+            if ((model.LoaiGiamGia == "PhanTram" || model.LoaiGiamGia == "PHAN_TRAM") && model.GiaTriGiam > 100)
+            {
+                ViewBag.Error = "Phần trăm giảm giá không được vượt quá 100%!";
+                return View(model);
+            }
+            if (model.DonHangToiThieu < 0 || model.SoLuongMa < 0)
+            {
+                ViewBag.Error = "Đơn hàng tối thiểu và số lượng mã không được âm!";
+                return View(model);
+            }
             if (model.NgayKetThuc < model.NgayBatDau)
             {
                 ViewBag.Error = "Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu!";
@@ -1409,11 +1476,21 @@ namespace Đồ_án_nhóm_7.Controllers
 
             model.TenKM = model.TenKM.Trim();
             model.MaCode = codeTrim;
-            db.KhuyenMais.Add(model);
-            db.SaveChanges();
-
-            TempData["Success"] = "Đã thêm mã khuyến mãi \"" + model.MaCode + "\" thành công!";
-            return RedirectToAction("DanhSachKhuyenMai");
+            model.DaSuDung = 0;
+            try
+            {
+                db.KhuyenMais.Add(model);
+                db.SaveChanges();
+                TempData["Success"] = "Đã thêm mã khuyến mãi \"" + model.MaCode + "\" thành công!";
+                return RedirectToAction("DanhSachKhuyenMai");
+            }
+            catch (Exception ex)
+            {
+                var inner = ex;
+                while (inner.InnerException != null) inner = inner.InnerException;
+                ViewBag.Error = "Không thể thêm khuyến mãi: " + inner.Message;
+                return View(model);
+            }
         }
 
         [HttpGet]
@@ -1447,6 +1524,27 @@ namespace Đồ_án_nhóm_7.Controllers
                 return View(model);
             }
 
+            if (model.GiaTriGiam <= 0)
+            {
+                ViewBag.Error = "Giá trị giảm giá phải lớn hơn 0!";
+                return View(model);
+            }
+            if ((model.LoaiGiamGia == "PhanTram" || model.LoaiGiamGia == "PHAN_TRAM") && model.GiaTriGiam > 100)
+            {
+                ViewBag.Error = "Phần trăm giảm giá không được vượt quá 100%!";
+                return View(model);
+            }
+            if (model.DonHangToiThieu < 0 || model.SoLuongMa < km.DaSuDung)
+            {
+                ViewBag.Error = "Số lượng mã không được nhỏ hơn số lượt đã sử dụng (" + km.DaSuDung + ") và đơn tối thiểu không được âm!";
+                return View(model);
+            }
+            if (model.NgayKetThuc < model.NgayBatDau)
+            {
+                ViewBag.Error = "Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu!";
+                return View(model);
+            }
+
             km.TenKM = model.TenKM.Trim();
             km.MaCode = codeTrim;
             km.MoTa = model.MoTa;
@@ -1459,9 +1557,19 @@ namespace Đồ_án_nhóm_7.Controllers
             km.NgayKetThuc = model.NgayKetThuc;
             km.TrangThai = model.TrangThai;
 
-            db.SaveChanges();
-            TempData["Success"] = "Đã cập nhật mã khuyến mãi \"" + km.MaCode + "\" thành công!";
-            return RedirectToAction("DanhSachKhuyenMai");
+            try
+            {
+                db.SaveChanges();
+                TempData["Success"] = "Đã cập nhật mã khuyến mãi \"" + km.MaCode + "\" thành công!";
+                return RedirectToAction("DanhSachKhuyenMai");
+            }
+            catch (Exception ex)
+            {
+                var inner = ex;
+                while (inner.InnerException != null) inner = inner.InnerException;
+                ViewBag.Error = "Không thể cập nhật khuyến mãi: " + inner.Message;
+                return View(model);
+            }
         }
 
         [HttpPost]

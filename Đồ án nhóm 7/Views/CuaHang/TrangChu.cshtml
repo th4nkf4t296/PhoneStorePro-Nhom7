@@ -361,7 +361,7 @@
     .voucher-code-pill {
         background: linear-gradient(135deg, #e11d48 0%, #f43f5e 100%);
         color: #ffffff;
-        font-family: 'Space Grotesk', sans-serif;
+        font-family: var(--ps-font-display, 'Bricolage Grotesque', 'Be Vietnam Pro', sans-serif);
         font-size: 0.92rem;
         font-weight: 800;
         letter-spacing: 0.03em;
@@ -429,29 +429,29 @@
     <div class="container position-relative" style="z-index: 2;">
         <div class="row align-items-center g-4">
             <!-- Left Column: Focused Value Proposition (Max 4 Elements) -->
-            <div class="col-lg-6">
+            <div class="col-lg-6 hero-stagger">
                 <div class="hero-eyebrow-glass pixelfx-loop-host mb-3">
                     <canvas class="pixelfx-loop-canvas" data-pixelfx-loop="ambientEmber" aria-hidden="true"></canvas>
-                    <span class="badge bg-primary rounded-pill px-3 py-1 position-relative" style="z-index:1;">THẾ HỆ MỚI 2026</span>
-                    <span class="position-relative" style="z-index:1;">iPhone 18 Pro Max, Galaxy S26 Ultra &amp; iPhone Duo Màn Hình Gập</span>
+                    <span class="hero-eyebrow-chip rounded-pill px-3 py-1 position-relative" style="z-index:1;">Bộ sưu tập 2026</span>
+                    <span class="position-relative" style="z-index:1;">iPhone 18 Pro Max, Galaxy S26 Ultra &amp; iPhone Duo Gập</span>
                 </div>
 
                 <h1 class="hero-headline mb-3">
-                    Đỉnh Cao Kỷ Nguyên Mới <span class="hero-gradient-highlight" id="heroHighlightName">iPhone 18 Pro Max</span> Không Gian 3D
+                    Phòng trưng bày 3D <span class="hero-gradient-highlight" id="heroHighlightName">iPhone 18 Pro Max</span>
                 </h1>
 
-                <p class="text-light opacity-90 mb-4" style="font-size: clamp(0.92rem, 0.86rem + 0.3vw, 1.02rem); max-width: 54ch; line-height: 1.6;">
-                    Trải nghiệm xoay mô hình 3D WebGL thực tế: siêu phẩm <strong class="text-info">iPhone 18 Pro Max (A20 Pro 2nm)</strong>, Flagship <strong class="text-info">Galaxy S26 Ultra (Snapdragon 8 Elite Gen 5)</strong> cùng thiết kế đột phá của <strong class="text-warning">iPhone Duo gập kép</strong>.
+                <p class="text-light opacity-90 mb-4" style="font-size: clamp(0.92rem, 0.86rem + 0.3vw, 1.02rem); max-width: 52ch; line-height: 1.62;">
+                    Xoay trực tiếp mô hình 3D thực tế của iPhone 18 Pro Max, Galaxy S26 Ultra và iPhone Duo gập kép ngay trên trình duyệt trước khi chọn phiên bản phù hợp.
                 </p>
 
                 <div class="d-flex flex-wrap gap-3">
                     <a href="@Url.Action("ChiTietSanPham", "CuaHang", new { id = 23 })" id="heroBtn3DLink" class="btn btn-warning btn-lg rounded-pill ps-4 pe-3 py-2 fw-bold text-dark shadow-lg btn-magnetic d-inline-flex align-items-center gap-2">
                         <i class="fa-solid fa-cube"></i>
-                        <span>Trải Nghiệm 3D &amp; Đặt Ngay</span>
+                        <span>Khám phá 3D &amp; Đặt mua</span>
                         <span class="btn-cta-orb" aria-hidden="true"><i class="fa-solid fa-arrow-right small"></i></span>
                     </a>
                     <a href="@Url.Action("DanhSachSanPham", "CuaHang", new { maTH = 2 })" class="btn btn-outline-light btn-lg rounded-pill px-4 fw-bold btn-magnetic">
-                        <i class="fa-brands fa-android me-2 text-info"></i>Trọn Bộ Galaxy S26 Series
+                        <i class="fa-brands fa-android me-2 text-info"></i>Xem dòng Galaxy S26
                     </a>
                 </div>
             </div>
@@ -491,7 +491,7 @@
                         <div class="hero-orbit-badge hero-orbit-1 d-none d-md-flex align-items-center gap-2">
                             <i class="fa-solid fa-microchip text-info fs-5"></i>
                             <div class="text-start">
-                                <div class="text-info fw-bold" style="font-size:0.66rem;letter-spacing:0.04em;">VI XỬ LÝ 2NM</div>
+                                <div class="text-info fw-semibold" style="font-size:0.7rem;">Vi xử lý 2nm</div>
                                 <div class="fw-bold" id="heroSpecChip">Apple A20 Pro 2nm</div>
                             </div>
                         </div>
@@ -499,7 +499,7 @@
                         <div class="hero-orbit-badge hero-orbit-2 d-none d-md-flex align-items-center gap-2">
                             <i class="fa-solid fa-camera text-warning fs-5"></i>
                             <div class="text-start">
-                                <div class="text-warning fw-bold" style="font-size:0.66rem;letter-spacing:0.04em;">CAMERA PRO</div>
+                                <div class="text-warning fw-semibold" style="font-size:0.7rem;">Camera Pro</div>
                                 <div class="fw-bold" id="heroSpecCam">48MP Khẩu Độ Biến Thiên</div>
                             </div>
                         </div>
@@ -507,7 +507,7 @@
                         <div class="hero-orbit-badge hero-orbit-3 d-none d-lg-flex align-items-center gap-2">
                             <i class="fa-solid fa-bolt text-success fs-5"></i>
                             <div class="text-start">
-                                <div class="text-success fw-bold" style="font-size:0.66rem;letter-spacing:0.04em;">MÀN HÌNH &amp; PIN</div>
+                                <div class="text-success fw-semibold" style="font-size:0.7rem;">Màn hình &amp; Pin</div>
                                 <div class="fw-bold" id="heroSpecScreen">6.9" OLED • Pin 5400mAh</div>
                             </div>
                         </div>
@@ -556,10 +556,10 @@
 
 <div class="container mt-4">
     <!-- 2. TRUSTED BRAND LOGO WALL (Logo + Name below Hero) -->
-    <div class="bg-white p-4 rounded-4 shadow-sm border mb-5">
+    <div class="brand-wall-shell bg-white p-4 shadow-sm border mb-5">
         <div class="d-flex justify-content-between align-items-center mb-3 px-1">
-            <h2 class="h5 fw-bold text-dark mb-0"><i class="fa-solid fa-award text-primary me-2"></i>Hệ Sinh Thái Thương Hiệu Chính Hãng</h2>
-            <a href="@Url.Action("DanhSachSanPham", "CuaHang")" class="text-primary text-decoration-none fw-bold">Xem toàn bộ <i class="fa-solid fa-angle-right ms-1"></i></a>
+            <h2 class="h5 fw-bold text-dark mb-0"><i class="fa-solid fa-award text-primary me-2"></i>Hệ sinh thái thương hiệu chính hãng</h2>
+            <a href="@Url.Action("DanhSachSanPham", "CuaHang")" class="text-primary text-decoration-none fw-bold">Xem toàn bộ</a>
         </div>
         <div class="row row-cols-2 row-cols-sm-4 row-cols-lg-6 g-2 g-md-3">
             @foreach (var th in dsTH)
@@ -581,8 +581,8 @@
     <!-- 3. ASYMMETRIC 4-CELL 3D BENTO TECHNOLOGY GRID -->
     <div class="mb-5">
         <div class="mb-3">
-            <h2 class="h3 fw-bold mb-1">Công Nghệ Mua Sắm Tương Tác Thế Hệ Mới</h2>
-            <p class="text-secondary mb-0">Trải nghiệm trực quan từng góc cạnh sản phẩm trước khi đặt mua</p>
+            <h2 class="h3 fw-bold mb-1">Công nghệ mua sắm tương tác</h2>
+            <p class="text-secondary mb-0">Xoay mô hình 3D, so sánh thông số và nhận gợi ý máy theo đúng ngân sách</p>
         </div>
         <div class="row g-3">
             <!-- Cell 1: 7 Columns -->
@@ -594,7 +594,7 @@
                             Xoay mô hình 3D thực tế định dạng <code>.glb</code>, kiểm tra khung viền Titan, cụm camera lồi 3D và xem chế độ bung lớp linh kiện ngay trên trình duyệt.
                         </p>
                         <a href="@Url.Action("ChiTietSanPham", "CuaHang", new { id = 23 })" class="btn btn-info rounded-pill px-4 fw-bold text-dark">
-                            Mở phòng Lab 3D iPhone 18 Pro Max <i class="fa-solid fa-arrow-right ms-1"></i>
+                            Mở phòng Lab 3D
                         </a>
                     </div>
                     <div class="text-center flex-shrink-0">
@@ -614,7 +614,7 @@
                     </div>
                     <div>
                         <button type="button" onclick="$('#btnToggleAIChat').trigger('click');" class="btn btn-light rounded-pill px-4 fw-bold text-primary shadow-sm">
-                            <i class="fa-solid fa-wand-magic-sparkles me-1"></i>Trò chuyện với AI ngay
+                            <i class="fa-solid fa-wand-magic-sparkles me-1"></i>Hỏi trợ lý AI
                         </button>
                     </div>
                 </div>
@@ -631,17 +631,17 @@
                     </div>
                     <div class="d-flex gap-3 mt-3 pt-3 border-top">
                         <div>
-                            <div class="fw-bold text-primary fs-4">100%</div>
+                            <div class="fw-bold text-primary fs-4 bento-stat-num" data-odometer-target="100" data-odometer-suffix="%">100%</div>
                             <small class="text-muted fw-semibold">Nguyên Seal</small>
                         </div>
                         <div class="vr"></div>
                         <div>
-                            <div class="fw-bold text-success fs-4">0%</div>
+                            <div class="fw-bold text-success fs-4 bento-stat-num" data-odometer-target="0" data-odometer-suffix="%">0%</div>
                             <small class="text-muted fw-semibold">Lãi suất trả góp</small>
                         </div>
                         <div class="vr"></div>
                         <div>
-                            <div class="fw-bold text-danger fs-4">30 Ngày</div>
+                            <div class="fw-bold text-danger fs-4 bento-stat-num" data-odometer-target="30" data-odometer-suffix=" Ngày">30 Ngày</div>
                             <small class="text-muted fw-semibold">1 Đổi 1</small>
                         </div>
                     </div>
@@ -674,18 +674,18 @@
         <div class="lucky-promo-banner card-3d-tilt p-4 p-md-5 rounded-4 position-relative overflow-hidden">
             <div class="row align-items-center g-4 position-relative" style="z-index: 2;">
                 <div class="col-lg-8">
-                    <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill bg-warning bg-opacity-20 text-warning border border-warning border-opacity-50 small fw-bold mb-3">
-                        <i class="fa-solid fa-sparkles"></i> ĐẶC QUYỀN VÒNG QUAY MAY MẮN 2026
+                    <div class="lucky-eyebrow-pill d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mb-3">
+                        <i class="fa-solid fa-sparkles"></i> Vòng quay ưu đãi mỗi ngày
                     </div>
                     <h2 class="display-6 fw-bold text-white mb-2">
-                        Quay Thưởng Liền Tay <span style="color: #fbbf24;">Trúng Voucher 500K</span> &amp; FreeShip
+                        Quay thưởng liền tay <span class="lucky-headline-accent">trúng voucher đến 500K</span> &amp; FreeShip
                     </h2>
                     <p class="text-light opacity-90 mb-4" style="max-width: 58ch; font-size: 1.05rem; line-height: 1.6;">
                         Mỗi khách hàng được tặng <strong>3 lượt quay may mắn miễn phí</strong> mỗi ngày. 100% cơ hội trúng ngay Voucher giảm từ 50.000₫ đến 500.000₫ hoặc Miễn phí vận chuyển toàn quốc!
                     </p>
                     <div class="d-flex align-items-center gap-3 flex-wrap">
                         <button type="button" onclick="$('#btnOpenLuckySpin').trigger('click');" class="btn btn-warning rounded-pill px-4 py-2 fw-bold text-dark fs-6 btn-magnetic shadow-lg">
-                            <i class="fa-solid fa-dharmachakra fa-spin me-2"></i>Mở Vòng Quay May Mắn Ngay
+                            <i class="fa-solid fa-dharmachakra fa-spin me-2"></i>Mở vòng quay ngay
                         </button>
                         <span class="text-light opacity-75 small">
                             <i class="fa-solid fa-circle-check text-success me-1"></i>Voucher tích hợp thẳng vào giỏ hàng
@@ -719,17 +719,17 @@
                     <div class="col-lg-3 col-md-6">
                         <div class="voucher-3d-card h-100 d-flex flex-column justify-content-between">
                             <div>
-                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap mb-3">
                                     <span class="voucher-code-pill">@km.MaCode</span>
-                                    <span class="badge bg-white text-danger border border-danger-subtle fw-bold px-2 py-1">Còn @(km.SoLuongMa - km.DaSuDung) lượt</span>
+                                    <span class="badge bg-white text-danger border border-danger-subtle fw-bold px-2 py-1 text-nowrap flex-shrink-0">Còn @(km.SoLuongMa - km.DaSuDung) lượt</span>
                                 </div>
-                                <div class="fw-bold text-dark mb-1" style="font-size:1.08rem;">@km.TenKM</div>
-                                <div class="text-secondary mb-3" style="font-size:0.94rem;">
-                                    Đơn tối thiểu: <strong class="text-dark">@km.DonHangToiThieu.ToString("N0") ₫</strong>
+                                <div class="fw-bold text-dark mb-1" style="font-size:1.05rem;">@km.TenKM</div>
+                                <div class="text-secondary mb-3" style="font-size:0.92rem;">
+                                    Đơn tối thiểu: <strong class="text-dark text-nowrap">@km.DonHangToiThieu.ToString("N0") ₫</strong>
                                 </div>
                             </div>
-                            <button type="button" class="btn btn-danger rounded-pill fw-bold w-100 btn-copy-voucher" data-code="@km.MaCode">
-                                <i class="fa-regular fa-copy me-1"></i>Sao chép mã: @km.MaCode
+                            <button type="button" class="btn btn-danger rounded-pill fw-bold w-100 text-nowrap btn-copy-voucher" data-code="@km.MaCode">
+                                <i class="fa-regular fa-copy me-1"></i>Sao chép mã
                             </button>
                         </div>
                     </div>
@@ -742,8 +742,8 @@
     <div class="mb-5">
         <div class="d-flex justify-content-between align-items-center mb-3">
             <div>
-                <h2 class="h3 fw-bold mb-1"><i class="fa-solid fa-fire text-danger me-2"></i>Top Điện Thoại Bán Chạy Nhất</h2>
-                <span class="text-muted">Di chuột lên sản phẩm để cảm nhận hiệu ứng nghiêng 3D &amp; ánh sáng phản quang</span>
+                <h2 class="h3 fw-bold mb-1"><i class="fa-solid fa-fire text-danger me-2"></i>Điện thoại bán chạy nhất</h2>
+                <span class="text-muted">Các mẫu máy được chọn mua nhiều nhất trong tháng tại PhoneStore Pro</span>
             </div>
             <a href="@Url.Action("DanhSachSanPham", "CuaHang", new { sapXep = "ban-chay" })" class="btn btn-outline-primary rounded-pill px-4 fw-bold">
                 Xem tất cả <i class="fa-solid fa-arrow-right ms-1"></i>
@@ -870,9 +870,9 @@
                             </button>
                         </div>
                         <div class="card-body">
-                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                <span class="badge bg-light text-dark border fw-bold px-2 py-1" style="font-size:0.78rem;">@(sp.LoaiSanPham != null ? sp.LoaiSanPham.TenLoai : "")</span>
-                                <span class="text-muted fw-semibold" style="font-size:0.84rem;">Đã bán @sp.SoLuongDaBan</span>
+                            <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                                <span class="badge bg-light text-dark border fw-bold px-2 py-1 text-truncate" style="font-size:0.78rem; max-width: 65%;">@(sp.LoaiSanPham != null ? sp.LoaiSanPham.TenLoai : "")</span>
+                                <span class="text-muted fw-semibold text-nowrap flex-shrink-0" style="font-size:0.82rem;">Đã bán @sp.SoLuongDaBan</span>
                             </div>
                             <a href="@Url.Action("ChiTietSanPham", "CuaHang", new { id = sp.MaSP })" class="phone-title">@sp.TenSP</a>
                             <div class="spec-pills">
@@ -982,11 +982,15 @@
                 if (window.PhoneStoreToast) {
                     window.PhoneStoreToast.show({ title: 'Đã sao chép mã giảm giá', message: 'Mã ' + code + ' đã sẵn sàng dùng trong giỏ hàng!' });
                 }
-                const $btn = $(this);
-                $btn.removeClass('btn-danger').addClass('btn-success').html('<i class="fa-solid fa-check me-1"></i>Đã chép: ' + code);
-                setTimeout(function () {
-                    $btn.removeClass('btn-success').addClass('btn-danger').html('<i class="fa-regular fa-copy me-1"></i>Sao chép mã: ' + code);
-                }, 2000);
+                if (window.PhoneStoreMotion && window.PhoneStoreMotion.morphSuccess) {
+                    window.PhoneStoreMotion.morphSuccess(this, 'Đã sao chép', '<i class="fa-regular fa-copy me-1"></i>Sao chép mã', 1800);
+                } else {
+                    const $btn = $(this);
+                    $btn.removeClass('btn-danger').addClass('btn-success').html('<i class="fa-solid fa-check me-1"></i>Đã sao chép');
+                    setTimeout(function () {
+                        $btn.removeClass('btn-success').addClass('btn-danger').html('<i class="fa-regular fa-copy me-1"></i>Sao chép mã');
+                    }, 1800);
+                }
             });
 
             // 3. Three.js r128 GLSL Aurora Dome + Bokeh Constellation + Wireframe Crystal + Dual Comet-Arc Rings

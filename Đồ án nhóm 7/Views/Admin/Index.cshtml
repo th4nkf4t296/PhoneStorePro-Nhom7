@@ -488,7 +488,7 @@
                     <i class="fa-solid fa-file-invoice-dollar"></i>
                 </span>
             </div>
-            <div class="dash-kpi-number mb-2">@tongDonHang <span class="fs-6 fw-semibold" style="color:var(--adm-text-muted);">đơn</span></div>
+            <div class="dash-kpi-number mb-2" data-odometer-target="@tongDonHang"><span class="odometer-val">@tongDonHang</span> <span class="fs-6 fw-semibold" style="color:var(--adm-text-muted);">đơn</span></div>
             <div class="d-flex justify-content-between align-items-center small mb-1">
                 <span class="delta-pill amber"><i class="fa-solid fa-hourglass-half"></i>@ViewBag.DonChoXacNhan chờ duyệt</span>
                 <span class="fw-bold" style="color:var(--adm-text-muted);">@tyLeHoanThanh% giao</span>
@@ -508,7 +508,7 @@
                     <i class="fa-solid fa-mobile-screen-button"></i>
                 </span>
             </div>
-            <div class="dash-kpi-number mb-2">@ViewBag.TongSanPham <span class="fs-6 fw-semibold" style="color:var(--adm-text-muted);">mẫu</span></div>
+            <div class="dash-kpi-number mb-2" data-odometer-target="@ViewBag.TongSanPham"><span class="odometer-val">@ViewBag.TongSanPham</span> <span class="fs-6 fw-semibold" style="color:var(--adm-text-muted);">mẫu</span></div>
             <div class="d-flex flex-column gap-1">
                 @if (spSapHet.Any())
                 {
@@ -531,7 +531,7 @@
             <div class="d-flex justify-content-between align-items-center">
                 <div>
                     <span class="text-uppercase small fw-bold d-block" style="letter-spacing:0.06em;color:var(--adm-text-muted);">Thành Viên &amp; Góp Ý</span>
-                    <div class="dash-kpi-number mt-1">@ViewBag.TongKhachHang <span class="fs-6 fw-semibold" style="color:var(--adm-text-muted);">khách</span></div>
+                    <div class="dash-kpi-number mt-1" data-odometer-target="@ViewBag.TongKhachHang"><span class="odometer-val">@ViewBag.TongKhachHang</span> <span class="fs-6 fw-semibold" style="color:var(--adm-text-muted);">khách</span></div>
                 </div>
                 <span class="kpi-icon-orb text-dark" style="background:linear-gradient(135deg,#fbbf24,#f59e0b);">
                     <i class="fa-solid fa-users"></i>
@@ -661,14 +661,14 @@
         <div class="admin-glass-card p-4 h-100">
             <h6 class="fw-bold border-bottom pb-2 mb-3"><i class="fa-solid fa-calendar-check me-2 text-primary"></i>Bảng Thống Kê Doanh Thu Theo Tháng</h6>
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
+                <table class="table table-hover align-middle mb-0 admin-monthly-table">
                     <thead>
                         <tr>
-                            <th>Kỳ Thống Kê</th>
-                            <th class="text-center">Tổng Đơn</th>
-                            <th class="text-center">Thành Công</th>
-                            <th class="text-end">Tổng Giá Trị Đặt</th>
-                            <th class="text-end">Doanh Thu Thực Tế</th>
+                            <th>Kỳ</th>
+                            <th class="text-center">Đơn</th>
+                            <th class="text-center">Xong</th>
+                            <th class="text-end">Tổng đặt</th>
+                            <th class="text-end">Thực tế</th>
                         </tr>
                     </thead>
                     <tbody>

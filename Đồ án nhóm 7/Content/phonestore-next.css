@@ -1,7 +1,8 @@
 /* =====================================================================
-   PHONESTORE PRO — Deep Token-First Dual-Theme Engine (?v=2026v6)
+   PHONESTORE PRO — Deep Token-First Dual-Theme Engine (?v=2026v12)
    Design Systems: Apple Pearl Titanium (Light) x Linear Obsidian & Raycast (Dark)
-   Skills: awesome-design-md, deslop-please, impeccable, ui-ux-pro-max, ponytail
+   Motion & Agent UI: Motion.dev CSS linear() springs + affectUI micro-interactions
+   Skills: frontend-design, awesome-design-md, deslop-please, impeccable, ui-ux-pro-max, ponytail
    ===================================================================== */
 
 /* ---------------------------------------------------------------------
@@ -10,6 +11,11 @@
 :root,
 html[data-store-theme="light"] {
     color-scheme: light;
+    --ps-font-display: 'Bricolage Grotesque', 'Be Vietnam Pro', system-ui, sans-serif;
+    --ps-font-body: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+    --ps-spring-snappy: 460ms linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
+    --ps-spring-gentle: 560ms linear(0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%, 0.937 38.1%, 0.968 41.8%, 0.991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001 85.6%, 1);
+    --ps-spring-bouncy: 520ms linear(0, 0.012, 0.047 2%, 0.187, 0.371 6.1%, 0.924 12.3%, 1.141 15.8%, 1.219, 1.245 20.6%, 1.224 24.4%, 1.132 29.9%, 0.988 37.3%, 0.937 42%, 0.928 45.7%, 0.946 50.8%, 1.003 61.5%, 1.022 68.5%, 1.002 82.8%, 1);
     --ps-canvas: #f5f5f7;
     --ps-aura-1: rgba(0, 102, 204, 0.08);
     --ps-aura-2: rgba(56, 189, 248, 0.08);
@@ -108,8 +114,22 @@ html[data-store-theme] body {
     transition: background-color 0.24s ease, color 0.2s ease;
 }
 
-html[data-store-theme] :is(h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6) {
-    letter-spacing: -0.026em;
+html[data-store-theme] :is(h1, h2, h3, .h1, .h2, .h3, .hero-headline, .display-6),
+html[data-admin-theme] :is(h1, h2, h3, .dash-kpi-number) {
+    font-family: var(--ps-font-display);
+    letter-spacing: -0.028em;
+}
+html[data-store-theme] :is(h4, h5, h6, .h4, .h5, .h6) {
+    letter-spacing: -0.02em;
+}
+html[data-store-theme] body,
+html[data-admin-theme] body {
+    font-family: var(--ps-font-body);
+}
+html[data-store-theme] :is(a, button, input, select, textarea, [tabindex]):focus-visible,
+html[data-admin-theme] :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--ps-accent, var(--adm-accent, #2563eb));
+    outline-offset: 2px;
 }
 
 /* Top Promo Bar Theme Toggle */
@@ -199,7 +219,7 @@ html[data-store-theme] :is(h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6)
 .menu-level-3 li a > span:last-child {
     flex-shrink: 0;
     white-space: nowrap;
-    font-family: 'Space Grotesk', 'Be Vietnam Pro', sans-serif;
+    font-family: var(--ps-font-display);
     font-size: 0.84rem;
     font-weight: 800;
     font-variant-numeric: tabular-nums;
@@ -216,22 +236,75 @@ html[data-store-theme] :is(h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6)
     box-shadow: 0 8px 24px rgba(225, 29, 72, 0.08);
 }
 
-/* Elevated Product Cards & Price Hierarchy */
+/* Elevated Product Cards, Hardware-Gallery Radius Hierarchy & Ticket Notches */
+.brand-wall-shell {
+    border-radius: 14px !important;
+    box-shadow: none !important;
+}
+.brand-3d-tile {
+    border-radius: 10px !important;
+}
 .phone-card {
+    border-radius: 14px !important;
     border-color: var(--ps-border);
     background: var(--ps-surface-1);
     box-shadow: var(--ps-shadow-card);
 }
+.phone-card .img-wrap {
+    border-radius: 10px !important;
+}
 .phone-card:hover {
     border-color: var(--ps-border-glow);
     box-shadow: var(--ps-shadow-hover);
+}
+.voucher-3d-card {
+    border-radius: 12px !important;
+    border-left-width: 4px !important;
+    position: relative;
+}
+.voucher-3d-card::before,
+.voucher-3d-card::after {
+    content: "";
+    position: absolute;
+    top: 54%;
+    width: 14px;
+    height: 14px;
+    margin-top: -7px;
+    border-radius: 50%;
+    background: var(--ps-canvas);
+    border: 1px solid #fecdd3;
+    pointer-events: none;
+    z-index: 2;
+}
+.voucher-3d-card::before {
+    left: -8px;
+}
+.voucher-3d-card::after {
+    right: -8px;
+}
+.voucher-code-pill {
+    font-family: var(--ps-font-display) !important;
+    font-variant-numeric: tabular-nums;
+    font-size: 0.80rem !important;
+    padding: 4px 10px !important;
+    white-space: nowrap;
+}
+.lucky-eyebrow-pill {
+    background: rgba(251, 191, 36, 0.16);
+    color: #fde68a;
+    border: 1px solid rgba(251, 191, 36, 0.42);
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+.lucky-headline-accent {
+    color: #fbbf24;
 }
 .price-current {
     background: var(--ps-grad-price);
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
-    font-family: 'Space Grotesk', 'Be Vietnam Pro', sans-serif;
+    font-family: var(--ps-font-display);
     font-variant-numeric: tabular-nums;
 }
 .spec-pill {
@@ -243,19 +316,46 @@ html[data-store-theme] :is(h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6)
     border-color: rgba(41, 151, 255, 0.45);
 }
 
-/* Hero 3D Studio Highlights */
+/* Hero 3D Studio Highlights — Titanium Atmosphere & Choreographed Load Sequence */
 .hero-3d-section {
     background: radial-gradient(75% 65% at 72% 45%, #111d42 0%, #070c1c 56%, #05070e 100%) !important;
     border-bottom: 1px solid rgba(255, 255, 255, 0.09) !important;
 }
+.hero-3d-section::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+    opacity: 0.035;
+    pointer-events: none;
+    z-index: 1;
+}
+.hero-eyebrow-chip {
+    background: rgba(56, 189, 248, 0.16);
+    color: #bae6fd;
+    border: 1px solid rgba(125, 211, 252, 0.34);
+    font-weight: 700;
+    font-size: 0.78rem;
+}
 .hero-gradient-highlight {
-    background: var(--ps-grad-hero);
+    background: linear-gradient(115deg, #ffffff 0%, #bae6fd 58%, #38bdf8 100%);
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
-    color: #38bdf8;
+    color: #bae6fd;
     font-weight: 800;
 }
+@keyframes psHeroRise {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.hero-stagger > * {
+    animation: psHeroRise 0.65s var(--ps-ease-expo) both;
+}
+.hero-stagger > *:nth-child(1) { animation-delay: 0.06s; }
+.hero-stagger > *:nth-child(2) { animation-delay: 0.12s; }
+.hero-stagger > *:nth-child(3) { animation-delay: 0.18s; }
+.hero-stagger > *:nth-child(4) { animation-delay: 0.24s; }
 .hero-3d-pedestal {
     background: radial-gradient(circle at 50% 50%, rgba(41, 151, 255, 0.28) 0%, rgba(19, 25, 41, 0.72) 58%, transparent 100%) !important;
     border: 1px solid rgba(125, 211, 252, 0.34) !important;
@@ -652,7 +752,7 @@ html[data-store-theme="midnight"] .phone-card .card-body {
 }
 html[data-store-theme="midnight"] .phone-card .img-wrap {
     margin: 8px 8px 0;
-    border-radius: 13px;
+    border-radius: 10px !important;
     background: var(--ps-studio-pad);
     box-shadow: inset 0 0 24px rgba(15, 23, 42, 0.08);
 }
@@ -712,6 +812,11 @@ html[data-store-theme="midnight"] .voucher-3d-card {
     background: linear-gradient(145deg, #1f1426 0%, #101526 100%) !important;
     border-color: rgba(251, 113, 133, 0.34) !important;
     color: var(--ps-ink-1) !important;
+}
+html[data-store-theme="midnight"] .voucher-3d-card::before,
+html[data-store-theme="midnight"] .voucher-3d-card::after {
+    background: var(--ps-canvas);
+    border-color: rgba(251, 113, 133, 0.34);
 }
 html[data-store-theme="midnight"] .main-img-3d-box {
     background: var(--ps-studio-pad);
@@ -920,6 +1025,10 @@ html[data-admin-theme="obsidian"] body {
 .admin-glass-card:hover {
     box-shadow: 0 20px 44px -10px rgba(37, 99, 235, 0.22), 0 0 26px -12px rgba(56, 189, 248, 0.28) !important;
 }
+.admin-content .table :is(td, th).text-end {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
 .admin-content .table tbody tr {
     transition: background-color 0.18s ease;
 }
@@ -968,16 +1077,351 @@ html[data-admin-theme="obsidian"] body {
 }
 
 /* ---------------------------------------------------------------------
-   5. APP-CONTROLLED MOTION OPT-OUT GUARD (data-motion="off")
+   5. MOTION.DEV CSS linear() SPRINGS & affectUI MICRO-INTERACTIONS
    --------------------------------------------------------------------- */
-html[data-motion="off"] .btn-primary::after,
-html[data-motion="off"] .btn-danger::after,
-html[data-motion="off"] .btn-warning::after {
+
+/* Tactile Spring Press Physics */
+html[data-store-theme] :is(.btn-primary, .btn-danger, .btn-warning, .btn-outline-primary, .hero-switch-btn, .brand-3d-tile):active,
+html[data-admin-theme] :is(.btn-primary, .btn-danger, .rev-range-btn):active {
+    transform: scale(0.972);
+    transition: transform 140ms ease-out !important;
+}
+
+/* Smooth Spring Drawer / AI Window Reveal */
+.ai-chat-window {
+    transition: transform var(--ps-spring-snappy), opacity 220ms ease !important;
+}
+.ps-drawer-item {
+    transition: transform var(--ps-spring-gentle), border-color 0.2s ease, background-color 0.2s ease !important;
+}
+
+/* Motion layoutId-Style Sliding Spring Pill */
+.ps-spring-pill-host {
+    position: relative !important;
+    isolation: isolate;
+}
+.ps-spring-pill-host > .hero-switch-btn,
+.ps-spring-pill-host > .rev-range-btn {
+    position: relative;
+    z-index: 1;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+.ps-spring-pill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: 999px;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0;
+    transition: transform var(--ps-spring-snappy), width var(--ps-spring-snappy), height var(--ps-spring-snappy), opacity 180ms ease;
+    will-change: transform, width;
+}
+.hero-model-switcher .ps-spring-pill {
+    background: linear-gradient(135deg, #2563eb 0%, #0284c7 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 8px 20px -4px rgba(37, 99, 235, 0.56);
+}
+.rev-range-pills .ps-spring-pill {
+    background: linear-gradient(135deg, #2563eb 0%, #0284c7 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 12px rgba(37, 99, 235, 0.36);
+}
+.rev-range-pills.ps-spring-pill-host > .rev-range-btn.is-active {
+    color: #ffffff !important;
+}
+
+/* Optical Spotlight Cursor Glow (Phone cards, Bento cards & Admin KPIs only) */
+:is(.phone-card, .bento-3d-card, .admin-3d-kpi) {
+    position: relative;
+}
+:is(.phone-card, .bento-3d-card, .admin-3d-kpi)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 2;
+    opacity: 0;
+    background: radial-gradient(260px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(37, 99, 235, 0.11), transparent 70%);
+    transition: opacity 280ms ease;
+}
+html[data-store-theme="midnight"] :is(.phone-card, .bento-3d-card)::after,
+[data-admin-theme="obsidian"] .admin-3d-kpi::after {
+    background: radial-gradient(280px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(56, 189, 248, 0.20), transparent 68%);
+}
+:is(.phone-card, .bento-3d-card, .admin-3d-kpi):hover::after {
+    opacity: 1;
+}
+:is(.phone-card, .bento-3d-card, .admin-3d-kpi) > * {
+    position: relative;
+    z-index: 3;
+}
+.phone-card > .badge-discount,
+.phone-card > .badge-tragop {
+    position: absolute;
+    z-index: 5;
+}
+
+/* affectUI Stateful Morphing SVG Checkmark & Cart Badge Pop */
+@keyframes affectCheckDraw {
+    from { stroke-dashoffset: 24; }
+    to { stroke-dashoffset: 0; }
+}
+.affect-check-svg {
+    flex-shrink: 0;
+    vertical-align: -2px;
+}
+.affect-check-svg path {
+    stroke-dasharray: 24;
+    stroke-dashoffset: 24;
+    animation: affectCheckDraw 360ms var(--ps-ease-expo) forwards;
+}
+.btn.is-affect-done {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background-color 220ms ease, transform var(--ps-spring-bouncy);
+}
+@keyframes psBadgePop {
+    0% { transform: scale(1); }
+    42% { transform: scale(1.36); }
+    100% { transform: scale(1); }
+}
+.ps-badge-pop {
+    animation: psBadgePop var(--ps-spring-bouncy);
+}
+
+/* affectUI Live AI Agent Reasoning Trace Card */
+@keyframes affectPulse {
+    0%, 100% { transform: scale(0.92); opacity: 0.72; }
+    50% { transform: scale(1.22); opacity: 1; }
+}
+@keyframes affectShimmer {
+    0% { background-position: 100% 0; }
+    100% { background-position: -100% 0; }
+}
+.affect-trace-card {
+    margin: 0.35rem 0 0.55rem;
+    border-radius: 12px;
+    border: 1px solid rgba(15, 23, 42, 0.10);
+    background: #f8fafc;
+    overflow: hidden;
+    font-size: 0.78rem;
+    transition: border-color 240ms ease, background-color 240ms ease;
+}
+.affect-trace-header {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 11px;
+    border: 0;
+    background: transparent;
+    color: #334155;
+    font-weight: 600;
+    font-size: 0.78rem;
+    text-align: left;
+    cursor: pointer;
+}
+.affect-trace-pulse {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #2563eb;
+    flex-shrink: 0;
+    animation: affectPulse 1.25s ease-in-out infinite;
+}
+.affect-trace-card.is-complete .affect-trace-pulse {
+    background: #10b981;
+    animation: none;
+}
+.affect-trace-card.is-error .affect-trace-pulse {
+    background: #e11d48;
+    animation: none;
+}
+.affect-trace-title {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.affect-shimmer-text {
+    background: linear-gradient(90deg, #334155 0%, #2563eb 50%, #334155 100%);
+    background-size: 200% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: affectShimmer 1.6s linear infinite;
+}
+.affect-trace-meta {
+    font-size: 0.71rem;
+    color: #64748b;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.affect-trace-chevron {
+    font-size: 0.68rem;
+    color: #64748b;
+    transition: transform 240ms var(--ps-ease-expo);
+}
+.affect-trace-card.is-collapsed .affect-trace-chevron {
+    transform: rotate(-90deg);
+}
+.affect-trace-steps {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition: grid-template-rows 300ms var(--ps-ease-expo);
+}
+.affect-trace-card.is-collapsed .affect-trace-steps {
+    grid-template-rows: 0fr;
+}
+.affect-trace-steps-inner {
+    overflow: hidden;
+    padding: 0 11px 8px;
+}
+.affect-step-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 0;
+    color: #64748b;
+    transition: color 200ms ease;
+}
+.affect-step-row.is-active {
+    color: #0f172a;
+    font-weight: 600;
+}
+.affect-step-row.is-done {
+    color: #059669;
+}
+.affect-step-icon {
+    width: 15px;
+    height: 15px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.affect-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #cbd5e1;
+}
+.affect-step-row.is-active .affect-dot {
+    background: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.20);
+}
+.affect-step-row .affect-check-svg {
+    display: none;
+    width: 13px;
+    height: 13px;
+}
+.affect-step-row.is-done .affect-dot {
     display: none;
 }
-html[data-motion="off"] .store-theme-toggle,
-html[data-motion="off"] .phone-card,
-html[data-motion="off"] .admin-3d-kpi,
-html[data-motion="off"] .admin-glass-card {
+.affect-step-row.is-done .affect-check-svg {
+    display: block;
+}
+.affect-step-label {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.affect-step-tag {
+    font-size: 0.67rem;
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: rgba(15, 23, 42, 0.06);
+    color: #475569;
+    font-variant-numeric: tabular-nums;
+}
+.affect-product-card {
+    background: #ffffff;
+    border: 1px solid rgba(15, 23, 42, 0.12);
+    color: #0f172a;
+    transition: transform var(--ps-spring-snappy), border-color 180ms ease;
+}
+.affect-product-card:hover {
+    transform: translateY(-2px);
+    border-color: #2563eb;
+}
+.affect-product-card img {
+    background: #f4f7fc;
+    border-radius: 8px;
+    padding: 2px;
+}
+
+/* Midnight Dark Mode Support for affectUI Agent Trace & Product Suggestions */
+html[data-store-theme="midnight"] .affect-trace-card {
+    background: #101626;
+    border-color: rgba(255, 255, 255, 0.12);
+}
+html[data-store-theme="midnight"] .affect-trace-header {
+    color: #e2e8f0;
+}
+html[data-store-theme="midnight"] .affect-shimmer-text {
+    background: linear-gradient(90deg, #cbd5e1 0%, #57c1ff 50%, #cbd5e1 100%);
+    background-size: 200% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+html[data-store-theme="midnight"] :is(.affect-trace-meta, .affect-trace-chevron, .affect-step-row) {
+    color: #94a3b8;
+}
+html[data-store-theme="midnight"] .affect-step-row.is-active {
+    color: #f8fafc;
+}
+html[data-store-theme="midnight"] .affect-step-row.is-done {
+    color: #34d399;
+}
+html[data-store-theme="midnight"] .affect-step-tag {
+    background: rgba(255, 255, 255, 0.08);
+    color: #cbd5e1;
+}
+html[data-store-theme="midnight"] .affect-product-card {
+    background: var(--ps-surface-2);
+    border-color: var(--ps-border-strong);
+    color: var(--ps-ink-1);
+}
+html[data-store-theme="midnight"] .affect-product-card:hover {
+    border-color: #38bdf8;
+}
+html[data-store-theme="midnight"] .affect-product-card .affect-prod-title {
+    color: #f8fafc;
+}
+
+/* Compact Monthly Revenue Table in Admin (Fits all 5 columns cleanly at 1280×800) */
+.admin-monthly-table {
+    font-size: 0.82rem;
+}
+.admin-monthly-table :is(th, td) {
+    padding: 0.55rem 0.42rem !important;
+}
+.admin-monthly-table thead th {
+    font-size: 0.72rem;
+    white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------------
+   6. APP-CONTROLLED MOTION OPT-OUT GUARD (data-motion="off")
+   --------------------------------------------------------------------- */
+html[data-motion="off"] .hero-stagger > * {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+}
+html[data-motion="off"] .btn-primary::after,
+html[data-motion="off"] .btn-danger::after,
+html[data-motion="off"] .btn-warning::after,
+html[data-motion="off"] :is(.phone-card, .bento-3d-card, .admin-3d-kpi)::after {
+    display: none;
+}
+html[data-motion="off"] :is(.store-theme-toggle, .phone-card, .admin-3d-kpi, .admin-glass-card, .ps-spring-pill, .affect-trace-steps, .affect-trace-chevron, .ai-chat-window, .ps-drawer-item) {
     transition: none !important;
+}
+html[data-motion="off"] :is(.affect-trace-pulse, .affect-shimmer-text, .affect-check-svg path, .ps-badge-pop) {
+    animation: none !important;
+}
+html[data-motion="off"] .affect-check-svg path {
+    stroke-dashoffset: 0 !important;
 }

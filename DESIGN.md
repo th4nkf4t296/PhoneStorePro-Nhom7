@@ -39,22 +39,26 @@ Synthesized from **Apple** (photography-first gallery clarity, light pearl/parch
 
 > **Print Exception:** `Admin/InHoaDon.cshtml` remains intentionally pure-white print paper regardless of theme preference.
 
-## 2. Typography & Tabular Precision
-- **UI & Headings**: `Be Vietnam Pro`, `Plus Jakarta Sans`, sans-serif (`letter-spacing: -0.026em` on headings, `text-wrap: balance`, `text-wrap: pretty` on body copy).
-- **Numeric / Price / KPI Displays**: `Space Grotesk` with `font-variant-numeric: tabular-nums` and `white-space: nowrap` on every price tag, flyout item price, cart stepper, voucher savings, and dashboard KPI so digits never jitter or wrap `₫` onto a second line.
+## 2. Typography & Tabular Precision (`frontend-design`)
+- **Two-Family Vietnamese-Native Pairing**:
+  - **Display & Numeric (`--ps-font-display`)**: `Bricolage Grotesque` (weights `600/700/800`, fallback `Be Vietnam Pro`) for display headings (`h1–h3`, `.hero-headline`, `.display-6`), KPI counters, prices, and voucher codes (`letter-spacing: -0.028em`, `text-wrap: balance`).
+  - **UI & Body (`--ps-font-body`)**: `Be Vietnam Pro` (weights `400–800`) for body copy, labels, navigation, inputs, and `.phone-title` (`text-wrap: pretty`, `max-width <= 58ch`).
+- **Numeric Precision**: `font-variant-numeric: tabular-nums` and `white-space: nowrap` on every price tag, flyout item price, cart stepper, voucher savings, and dashboard KPI so digits never jitter or wrap `₫` onto a second line.
+- **Hardware-Gallery Radius Hierarchy**: `14px` architectural brand wall shell (`box-shadow: none`) and smartphone product cards (`.phone-card`), `12px` notched ticket vouchers (`.voucher-3d-card` with theme-aware semicircular perforation notches), `10px` inner media plinths and brand tiles.
+- **Hero Atmosphere & Restraint**: Subtle machined-metal SVG grain overlay (`opacity: 0.035`), titanium-ice gradient accent (`#fff → #bae6fd → #38bdf8`) instead of rainbow text, single choreographed load sequence (`.hero-stagger > *` gated solely by `html[data-motion="off"]`), visible `:focus-visible` keyboard outlines, and plain sentence-case active-voice microcopy without self-announcing UI chrome.
 
 ## 3. Optical Brandmark Specification (`logo-design-skill`)
 - **Asset**: [`phonestore-pro-mark.svg`](Đồ án nhóm 7/Images/brand/phonestore-pro-mark.svg) (`48×48` viewBox, reused via inline SVG `<symbol id="ps-brandmark">`).
 - **Construction**: Squircle housing with deep-sapphire-to-cyan gradient, geometric `'P'` stem, optically balanced camera-aperture counter, and upper-right specular node.
 - **Scale & Legibility**: Counter stays crisp down to `16×16` favicon scale; brand wordmark stays single-line in both Storefront and Admin headers.
 
-## 4. Dual-Buffer Procedural PixelFX & Motion Craft
-- **Engine**: [`phonestore-pixelfx.js`](Đồ án nhóm 7/Scripts/phonestore-pixelfx.js) using quantized `4px` grid snapping, **120Hz fixed-timestep simulation**, and **two passes** (Color + additive Light Bloom).
-- **Triggers**: `cartBurst`, `voucherSpark`, `levelUpAura`, `clickRipple`, `ambientEmber`.
-- **Restraint**: All CSS sheen sweeps and PixelFX loops are GPU-only (`transform`, `opacity`) and pause cleanly under `prefers-reduced-motion: reduce`, off-screen `IntersectionObserver`, or hidden tabs.
+## 4. Dual-Buffer Procedural PixelFX, Motion Springs & affectUI Micro-Interactions
+- **PixelFX Engine**: [`phonestore-pixelfx.js`](Đồ án nhóm 7/Scripts/phonestore-pixelfx.js) using quantized `4px` grid snapping, **120Hz fixed-timestep simulation**, and **two passes** (Color + additive Light Bloom).
+- **Motion.dev × affectUI Engine**: [`phonestore-motion-affect.js`](Đồ án nhóm 7/Scripts/phonestore-motion-affect.js) (`?v=2026v12`) bringing CSS `linear()` springs (`--ps-spring-snappy`, `--ps-spring-gentle`, `--ps-spring-bouncy`), `layoutId`-style sliding spring pills on `.hero-model-switcher` & `.rev-range-pills`, optical cursor spotlight rims on `.phone-card`/`.bento-3d-card`/`.admin-3d-kpi`, rolling odometer counters with exact server-text settle, stateful stroke-draw SVG checkmark button morphs, and the **affectUI live AI Agent Reasoning Trace card** inside `#aiChatWindow` (theme-safe in Light & Midnight Dark).
+- **Restraint**: All loops, springs, spotlights, and trace shimmers are GPU-only (`transform`, `opacity`) and pause cleanly under app-level `html[data-motion="off"]`.
 
 ## 5. Deslop & Engineering Guardrails (`deslop-please` + `ponytail` + `impeccable`)
 - **Zero inline theme leaks**: No `style="background:..."` or `style="border-color:... !important"` inside `.cshtml` views; use semantic classes (`.bento-soft-accent`, `.detail-price-panel`, `.menu-flyout-title`, `.menu-flyout-price`).
-- **Single deep theme module**: `Content/phonestore-next.css?v=2026v6` always loads right before `</head>` AFTER inline `<style>` in both `_Layout.cshtml` and `_LayoutAdmin.cshtml`.
+- **Single deep theme module**: `Content/phonestore-next.css?v=2026v12` always loads right before `</head>` AFTER inline `<style>` in both `_Layout.cshtml` and `_LayoutAdmin.cshtml`.
 - **Zero dark-mode blind spots**: Custom non-Bootstrap surfaces (`.antigravity-*`, `.otp-glass-*`, `.menu-level-3`, `.badge-tragop`, `.cmp-combo-*`, `.order-step-item`, `.api-*`, `.ps-drawer-*`, `.mobile-*`, `.cart-*`, `.checkout-confirm-dialog`) are explicitly mapped to semantic tokens.
 - **Zero regressions**: Preserve 100% of ASP.NET MVC 5 routes, rubric controls, 3D `.glb`, VietQR, OTP, Gemini AI, Web API, and Admin CRUD transactional safety.

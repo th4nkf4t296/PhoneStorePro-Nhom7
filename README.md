@@ -7,6 +7,20 @@
 - **Cao Tấn Phát** (2001240352)
 - **Lê Tấn Phát** (2001240356)
 
+## Bản nâng cấp v4 (`frontend-design` × Motion `linear()` Springs × affectUI — `?v=2026v12`)
+- **Typography & Thiết kế có chủ đích (`frontend-design`):**
+  - Cặp 2 font chuẩn tiếng Việt **`Bricolage Grotesque`** (tiêu đề trưng bày, KPI Admin, giá tiền, mã voucher) × **`Be Vietnam Pro`** (nội dung, nhãn, form).
+  - Phân cấp bo góc theo chất liệu: `14px` khung tường thương hiệu phẳng & thẻ sản phẩm, `12px` **vé voucher cắt răng cưa 2 bên** tự tiệp nền Sáng/Tối, `10px` ô ảnh & logo.
+  - Lớp hạt kim loại siêu mịn (`SVG feTurbulence`, `opacity: 0.035`) và gradient chữ **titanium-ice** cho Hero, chuỗi xuất hiện mượt `.hero-stagger`, `:focus-visible` rõ nét và microcopy ngắn gọn active-voice.
+- **Tầng chuyển động & tương tác AI (`Scripts/phonestore-motion-affect.js`):**
+  - **Motion CSS `linear()` Springs:** 3 đường cong lò xo thực (`--ps-spring-snappy`, `--ps-spring-gentle`, `--ps-spring-bouncy`) kèm phản hồi nhấn `:active { scale(0.972) }`.
+  - **Viên thuốc trượt `layoutId` (`.ps-spring-pill`):** trượt mượt giữa các nút trên thanh chọn mô hình 3D Hero và thanh kỳ biểu đồ Admin.
+  - **Đèn rọi quang học theo con trỏ (Optical Spotlight Rim)** trên `.phone-card`, `.bento-3d-card`, `.admin-3d-kpi`.
+  - **affectUI Odometer đếm số** khớp chính xác 100% dữ liệu server (`100%`, `0%`, `30 Ngày`, `đơn`, `mẫu`, `khách`).
+  - **affectUI Morph SVG Checkmark** trên nút `Sao chép mã` voucher.
+  - **affectUI Live AI Agent Reasoning Trace (`#aiChatWindow`):** hiển thị tiến trình 3 bước (`Đọc nhu cầu & ngân sách` → `Truy vấn kho máy SQL` → `Tổng hợp tư vấn Gemini AI`), tự thu gọn thành badge bấm mở lại được; thẻ gợi ý `.affect-product-card` chuẩn Dark Mode.
+- **Hoàn thiện chi tiết hiển thị:** Sửa nhãn vàng Vòng quay may mắn (`.lucky-eyebrow-pill`), giữ `₫` và `"Đã bán ..."` trên 1 dòng, và tối ưu bảng doanh thu tháng Admin 5 cột (`.admin-monthly-table`) vừa khít không cắt chữ ở `1280×800`.
+
 ## Bản nâng cấp v3 (Dual-Theme Flagship, 3D 60fps & Hóa đơn Email tự động)
 - **Hệ thống giao diện Dual-Theme phủ 31/31 View** (`DESIGN.md`, `Content/phonestore-next.css?v=2026v9`):
   - **Light Mode — Apple Pearl Titanium:** nền `#f5f5f7`, thẻ `#ffffff`, điểm nhấn Action Blue `#0066cc` / `#2563eb`.
